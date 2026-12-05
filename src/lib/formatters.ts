@@ -56,3 +56,38 @@ export const parseJsonArray = <T,>(value?: string | null): T[] => {
     return [];
   }
 };
+
+export const parseJsonValue = (value?: string | null): unknown => {
+  if (!value) return null;
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return null;
+  }
+};
+
+export const getTimeValue = (value?: string | null): number | null => {
+  if (!value) return null;
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? null : time;
+};
+
+export const compareNullable = (
+  first: string | number | null,
+  second: string | number | null,
+  direction: "asc" | "desc",
+): number => {
+  if (first === null && second === null) return 0;
+  if (first === null) return 1;
+  if (second === null) return -1;
+
+  const compare =
+    typeof first === "number" && typeof second === "number"
+      ? first - second
+      : String(first).localeCompare(String(second), undefined, {
+          sensitivity: "base",
+          numeric: true,
+        });
+
+  return direction === "asc" ? compare : -compare;
+};

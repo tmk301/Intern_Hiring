@@ -1,0 +1,327 @@
+import React, { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { RotateCcw, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { PaginationControls } from "@/components/ui/pagination-controls";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { AuditAction, AuditLog, AuditTargetType } from "@/lib/api";
+
+const AUDIT_ACTIONS: AuditAction[] = [
+  "USER_ROLE_UPDATED",
+  "USER_RESTRICTION_UPDATED",
+  "USER_DELETED",
+  "ADMIN_JOB_CREATED",
+  "ADMIN_JOB_UPDATED",
+  "ADMIN_JOB_TRASHED",
+  "ADMIN_JOB_RESTORED",
+  "ADMIN_JOB_DELETED",
+  "JOB_APPROVED",
+  "JOB_REJECTED",
+  "CATEGORY_CREATED",
+  "CATEGORY_UPDATED",
+  "CATEGORY_DELETED",
+  "RECRUITER_APPLICATION_APPROVED",
+  "RECRUITER_APPLICATION_REJECTED",
+  "RECRUITER_FORM_FIELD_CREATED",
+  "RECRUITER_FORM_FIELD_UPDATED",
+  "RECRUITER_FORM_FIELD_DELETED",
+];
+
+const AUDIT_TARGET_TYPES: AuditTargetType[] = [
+  "USER",
+  "JOB",
+  "CATEGORY_OPTION",
+  "RECRUITER_APPLICATION",
+  "RECRUITER_FORM_FIELD",
+];
+
+type AdminAuditLogsPanelProps = {
+  auditLogs: AuditLog[];
+  auditTotal: number;
+  auditPage: number;
+  auditPageSize: number;
+  auditAction: AuditAction | "";
+  auditTargetType: AuditTargetType | "";
+  auditActorEmail: string;
+  formatAdminDate: (value?: string | null) => string;
+  onActionChange: (value: AuditAction | "") => void;
+  onTargetTypeChange: (value: AuditTargetType | "") => void;
+  onActorEmailChange: (value: string) => void;
+  onResetFilters: () => void;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
+};
+
+export const AdminAuditLogsPanel: React.FC<AdminAuditLogsPanelProps> = ({
+  auditLogs,
+  auditTotal,
+  auditPage,
+  auditPageSize,
+  auditAction,
+  auditTargetType,
+  auditActorEmail,
+  formatAdminDate,
+  onActionChange,
+  onTargetTypeChange,
+  onActorEmailChange,
+  onResetFilters,
+  onPageChange,
+  onPageSizeChange,
+}) => {
+  const { t } = useTranslation();
+
+  const getAuditLogDescription = useCallback(
+    (log: AuditLog) => {
+      const metadata = log.metadata || {};
+      const title = metadata.title || "";
+      const jobId = metadata.jobId || String(log.targetId || "");
+      const hidden = metadata.hidden;
+
+      switch (log.action) {
+        case "USER_ROLE_UPDATED":
+          return t("admin.auditLogs.descriptions.USER_ROLE_UPDATED", {
+            email: metadata.email || "",
+            role: t("role." + metadata.newRole, { defaultValue: metadata.newRole }),
+            defaultValue: log.description,
+          });
+        case "USER_RESTRICTION_UPDATED":
+          return t("admin.auditLogs.descriptions.USER_RESTRICTION_UPDATED", {
+            email: metadata.email || "",
+            restricted:
+              metadata.restricted === "true"
+                ? t("admin.users.restricted")
+                : t("admin.users.active"),
+            defaultValue: log.description,
+          });
+        case "USER_DELETED":
+          return t("admin.auditLogs.descriptions.USER_DELETED", {
+            email: metadata.email || String(log.targetId || ""),
+            defaultValue: log.description,
+          });
+        case "ADMIN_JOB_CREATED":
+          return t("admin.auditLogs.descriptions.ADMIN_JOB_CREATED", {
+            title,
+            defaultValue: log.description,
+          });
+        case "ADMIN_JOB_UPDATED":
+          return t("admin.auditLogs.descriptions.ADMIN_JOB_UPDATED", {
+            title,
+            status:
+              hidden === "true"
+                ? t("admin.jobs.filters.hiddenOnly")
+                : t("admin.jobs.filters.visibleOnly"),
+            defaultValue: log.description,
+          });
+        case "ADMIN_JOB_TRASHED":
+          return t("admin.auditLogs.descriptions.ADMIN_JOB_TRASHED", {
+            title,
+            defaultValue: log.description,
+          });
+        case "ADMIN_JOB_RESTORED":
+          return t("admin.auditLogs.descriptions.ADMIN_JOB_RESTORED", {
+            title,
+            defaultValue: log.description,
+          });
+        case "ADMIN_JOB_DELETED":
+          return t("admin.auditLogs.descriptions.ADMIN_JOB_DELETED", {
+            jobId,
+            defaultValue: log.description,
+          });
+        case "JOB_APPROVED":
+          return t("admin.auditLogs.descriptions.JOB_APPROVED", {
+            title,
+            defaultValue: log.description,
+          });
+        case "JOB_REJECTED":
+          return t("admin.auditLogs.descriptions.JOB_REJECTED", {
+            title,
+            defaultValue: log.description,
+          });
+        case "CATEGORY_CREATED":
+          return t("admin.auditLogs.descriptions.CATEGORY_CREATED", {
+            label: metadata.label || "",
+            categoryKey: metadata.categoryKey || "",
+            defaultValue: log.description,
+          });
+        case "CATEGORY_UPDATED":
+          return t("admin.auditLogs.descriptions.CATEGORY_UPDATED", {
+            label: metadata.label || "",
+            categoryKey: metadata.categoryKey || "",
+            defaultValue: log.description,
+          });
+        case "CATEGORY_DELETED":
+          return t("admin.auditLogs.descriptions.CATEGORY_DELETED", {
+            categoryOptionId: metadata.categoryOptionId || String(log.targetId || ""),
+            defaultValue: log.description,
+          });
+        case "RECRUITER_APPLICATION_APPROVED":
+          return t("admin.auditLogs.descriptions.RECRUITER_APPLICATION_APPROVED", {
+            email: metadata.applicantEmail || "",
+            defaultValue: log.description,
+          });
+        case "RECRUITER_APPLICATION_REJECTED":
+          return t("admin.auditLogs.descriptions.RECRUITER_APPLICATION_REJECTED", {
+            email: metadata.applicantEmail || "",
+            defaultValue: log.description,
+          });
+        case "RECRUITER_FORM_FIELD_CREATED":
+          return t("admin.auditLogs.descriptions.RECRUITER_FORM_FIELD_CREATED", {
+            label: metadata.label || "",
+            name: metadata.name || "",
+            defaultValue: log.description,
+          });
+        case "RECRUITER_FORM_FIELD_UPDATED":
+          return t("admin.auditLogs.descriptions.RECRUITER_FORM_FIELD_UPDATED", {
+            label: metadata.label || "",
+            name: metadata.name || "",
+            defaultValue: log.description,
+          });
+        case "RECRUITER_FORM_FIELD_DELETED":
+          return t("admin.auditLogs.descriptions.RECRUITER_FORM_FIELD_DELETED", {
+            fieldId: metadata.fieldId || String(log.targetId || ""),
+            defaultValue: log.description,
+          });
+        default:
+          return log.description;
+      }
+    },
+    [t],
+  );
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("admin.auditLogs.title")}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:justify-end">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Select
+              value={auditAction || "all"}
+              onValueChange={(value) =>
+                onActionChange(value === "all" ? "" : (value as AuditAction))
+              }
+            >
+              <SelectTrigger className="w-full sm:w-44 h-10 bg-white">
+                <SelectValue placeholder={t("admin.auditLogs.action")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("admin.auditLogs.allActions")}</SelectItem>
+                {AUDIT_ACTIONS.map((action) => (
+                  <SelectItem key={action} value={action}>
+                    {t(`admin.auditLogs.actions.${action}`, { defaultValue: action })}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={auditTargetType || "all"}
+              onValueChange={(value) =>
+                onTargetTypeChange(value === "all" ? "" : (value as AuditTargetType))
+              }
+            >
+              <SelectTrigger className="w-full sm:w-44 h-10 bg-white">
+                <SelectValue placeholder={t("admin.auditLogs.targetType")} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("admin.auditLogs.allTargets")}</SelectItem>
+                {AUDIT_TARGET_TYPES.map((target) => (
+                  <SelectItem key={target} value={target}>
+                    {t(`admin.auditLogs.targets.${target}`, { defaultValue: target })}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="relative w-full sm:w-48">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input
+                type="text"
+                value={auditActorEmail}
+                onChange={(event) => onActorEmailChange(event.target.value)}
+                placeholder={t("admin.auditLogs.actorPlaceholder")}
+                className="pl-9 h-10 bg-white"
+              />
+            </div>
+            <Button
+              type="button"
+              variant="cta"
+              onClick={onResetFilters}
+              className="w-auto gap-2"
+              disabled={!auditAction && !auditTargetType && !auditActorEmail}
+            >
+              <RotateCcw className="h-4 w-4" />
+              {t("jobs.filters.reset")}
+            </Button>
+          </div>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("admin.auditLogs.time")}</TableHead>
+              <TableHead>{t("admin.auditLogs.actor")}</TableHead>
+              <TableHead>{t("admin.auditLogs.action")}</TableHead>
+              <TableHead>{t("admin.auditLogs.target")}</TableHead>
+              <TableHead>{t("common.description")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {auditLogs.map((log) => (
+              <TableRow key={log.id}>
+                <TableCell className="text-slate-500 text-xs">
+                  {formatAdminDate(log.createdAt)}
+                </TableCell>
+                <TableCell
+                  className="font-medium text-slate-800 max-w-[180px] truncate"
+                  title={log.actorEmail}
+                >
+                  {log.actorEmail}
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline">
+                    {t(`admin.auditLogs.actions.${log.action}`, { defaultValue: log.action })}
+                  </Badge>
+                </TableCell>
+                <TableCell
+                  className="text-slate-600 max-w-[150px] truncate"
+                  title={`${t(`admin.auditLogs.targets.${log.targetType}`, { defaultValue: log.targetType })} #${log.targetId ?? "-"}`}
+                >
+                  {t(`admin.auditLogs.targets.${log.targetType}`, {
+                    defaultValue: log.targetType,
+                  })}{" "}
+                  #{log.targetId ?? "-"}
+                </TableCell>
+                <TableCell>
+                  <div>{getAuditLogDescription(log)}</div>
+                  {log.metadata && Object.keys(log.metadata).length > 0 && (
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      {Object.entries(log.metadata)
+                        .map(([key, value]) => `${key}: ${value}`)
+                        .join(" · ")}
+                    </div>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {auditLogs.length === 0 && (
+          <p className="py-8 text-center text-muted-foreground">{t("admin.auditLogs.empty")}</p>
+        )}
+        <div className="text-sm text-muted-foreground">
+          <span>{t("admin.auditLogs.total", { count: auditTotal })}</span>
+        </div>
+        <PaginationControls
+          page={auditPage + 1}
+          totalPages={Math.max(1, Math.ceil(auditTotal / auditPageSize))}
+          onPageChange={onPageChange}
+          pageSize={auditPageSize}
+          onPageSizeChange={onPageSizeChange}
+        />
+      </CardContent>
+    </Card>
+  );
+};

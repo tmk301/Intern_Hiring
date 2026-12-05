@@ -52,7 +52,14 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { formatNumber } from "@/lib/formatters";
+import {
+  compareNullable,
+  formatDateOnly,
+  formatDateTime,
+  formatNumber,
+  getTimeValue,
+  parseJsonArray,
+} from "@/lib/formatters";
 import { useSanityInterfaceText } from "@/lib/sanityInterfaceText";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 
@@ -163,20 +170,6 @@ const isDeletedJob = (job: RecruiterJob) => Boolean(job.deleted_at);
 
 const isActiveJob = (job: RecruiterJob) => !isDeletedJob(job);
 
-const formatDate = (value?: string | null, locale = "en-US") => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(locale);
-};
-
-const formatDateOnly = (value?: string | null, locale = "en-US") => {
-  if (!value) return "-";
-  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
-  if (!year || !month || !day) return value;
-  return new Date(year, month - 1, day).toLocaleDateString(locale);
-};
-
 const getLocalDateInputValue = (date = new Date()) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -184,22 +177,8 @@ const getLocalDateInputValue = (date = new Date()) => {
   return `${year}-${month}-${day}`;
 };
 
-const getTimeValue = (value?: string | null) => {
-  if (!value) return null;
-  const time = new Date(value).getTime();
-  return Number.isNaN(time) ? null : time;
-};
-
-const parseCompanyAddresses = (value?: string | null): CompanyAddressRecord[] => {
-  if (!value) return [];
-
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
+const parseCompanyAddresses = (value?: string | null): CompanyAddressRecord[] =>
+  parseJsonArray<CompanyAddressRecord>(value);
 
 const formatCompanyAddressOption = (address: CompanyAddressRecord): string => {
   return [address.headOffice, address.detail, address.district, address.province]
@@ -209,19 +188,6 @@ const formatCompanyAddressOption = (address: CompanyAddressRecord): string => {
 
 const getJobStatusSortValue = (job: RecruiterJob) =>
   normalizeStatus(job.status);
-
-const compareNullable = (first: string | number | null, second: string | number | null, direction: SortDirection) => {
-  if (first === null && second === null) return 0;
-  if (first === null) return 1;
-  if (second === null) return -1;
-
-  const compare =
-    typeof first === "number" && typeof second === "number"
-      ? first - second
-      : String(first).localeCompare(String(second), undefined, { sensitivity: "base", numeric: true });
-
-  return direction === "asc" ? compare : -compare;
-};
 
 const compareJobs = (first: RecruiterJob, second: RecruiterJob, key: JobSortKey, direction: SortDirection) => {
   switch (key) {
@@ -1346,14 +1312,14 @@ const RecruiterDashboard: React.FC = () => {
                         <TableCell className="font-semibold text-slate-900 max-w-[200px] truncate" title={job.title || ""}>{job.title || "-"}</TableCell>
                         <TableCell className="text-slate-700 max-w-[150px] truncate" title={job.type || ""}>{job.type || "-"}</TableCell>
                         <TableCell className="text-center">
-                          {showingTrashedJobs ? formatDate(job.deleted_at, dateLocale) : formatDateOnly(job.applicationDeadline, dateLocale)}
+                          {showingTrashedJobs ? formatDateTime(job.deleted_at, i18n.resolvedLanguage) : formatDateOnly(job.applicationDeadline, i18n.resolvedLanguage)}
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className={getReviewStatusBadgeClassName(job.status)}>
                             {t(`recruiter.status.${status}`, { defaultValue: status })}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-slate-500 text-xs">{formatDate(job.created_at, dateLocale)}</TableCell>
+                        <TableCell className="text-slate-500 text-xs">{formatDateTime(job.created_at, i18n.resolvedLanguage)}</TableCell>
                         <TableCell>
                           <div className="flex flex-wrap justify-center gap-2">
                             {deleted ? (
@@ -1543,7 +1509,7 @@ const RecruiterDashboard: React.FC = () => {
                           {t(`recruiter.applications.statuses.${getReviewStatusTranslationKey(app.status)}`)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-slate-500 text-xs">{formatDate(app.appliedAt, dateLocale)}</TableCell>
+                      <TableCell className="text-slate-500 text-xs">{formatDateTime(app.appliedAt, i18n.resolvedLanguage)}</TableCell>
                       <TableCell>
                         <div className="flex flex-wrap justify-center gap-2">
                           {app.status !== "ACCEPTED" && renderApplicationAction(app, "ACCEPTED")}
@@ -1593,7 +1559,7 @@ const RecruiterDashboard: React.FC = () => {
                 <div key={version.id} className="rounded-lg border bg-white p-4 shadow-sm">
                   <div className="mb-3 flex items-center justify-between gap-3">
                     <div className="font-semibold text-slate-950">{version.label}</div>
-                    <div className="text-xs text-muted-foreground">{formatDate(version.createdAt, dateLocale)}</div>
+                    <div className="text-xs text-muted-foreground">{formatDateTime(version.createdAt, i18n.resolvedLanguage)}</div>
                   </div>
                   <div className="grid gap-3 md:grid-cols-2">
                     {JOB_SNAPSHOT_FIELDS.map((field) => {

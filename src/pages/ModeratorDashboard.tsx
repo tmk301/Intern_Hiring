@@ -69,45 +69,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea.tsx";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 import { useSanityInterfaceText } from "@/lib/sanityInterfaceText";
-
-const getErrorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
-
-const formatDate = (value?: string | null, locale = "en-US") => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(locale);
-};
-
-const parseJsonArray = <T,>(value?: string | null): T[] => {
-  if (!value) return [];
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-
-const compareNullable = (first: string | number | null, second: string | number | null, direction: "asc" | "desc") => {
-  if (first === null && second === null) return 0;
-  if (first === null) return 1;
-  if (second === null) return -1;
-
-  const compare =
-    typeof first === "number" && typeof second === "number"
-      ? first - second
-      : String(first).localeCompare(String(second), undefined, { sensitivity: "base", numeric: true });
-
-  return direction === "asc" ? compare : -compare;
-};
-
-const getTimeValue = (value?: string | null) => {
-  if (!value) return null;
-  const time = new Date(value).getTime();
-  return Number.isNaN(time) ? null : time;
-};
+import {
+  compareNullable,
+  formatDateTime,
+  getErrorMessage,
+  getTimeValue,
+  parseJsonArray,
+} from "@/lib/formatters";
 
 const isTrashedJob = (job: ModeratorJobPost) => Boolean(job.deletedAt);
 
@@ -231,10 +199,9 @@ const ModeratorDashboard: React.FC = () => {
     setAppPage(1);
   }, [appSort]);
 
-  const dateLocale = i18n.language?.startsWith("vi") ? "vi-VN" : "en-US";
   const formatModeratorDate = useCallback(
-    (value?: string | null) => formatDate(value, dateLocale),
-    [dateLocale],
+    (value?: string | null) => formatDateTime(value, i18n.resolvedLanguage),
+    [i18n.resolvedLanguage],
   );
 
   // Fetch all jobs
