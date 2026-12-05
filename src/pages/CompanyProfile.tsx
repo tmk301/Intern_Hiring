@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Building2, Globe, ImageIcon, Loader2, Mail, MapPin, Phone, Pencil } from "lucide-react";
@@ -11,6 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 import { isSafeGoogleMapsEmbedUrl } from "@/lib/urlSafety";
+import { parseJsonArray } from "@/lib/formatters";
 
 type CompanyAddress = {
   headOffice?: string;
@@ -20,42 +22,23 @@ type CompanyAddress = {
   isDefault?: boolean;
 };
 
-const parseJsonArray = <T,>(value?: string | null): T[] => {
-  if (!value) return [];
-
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-
 const CompanyProfile: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { companyId } = useParams();
   const { user } = useAuth();
-  const [company, setCompany] = useState<CompanyProfileData | null>(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!companyId) return;
-
-    let mounted = true;
-    setLoading(true);
-    companyApi.getCompanyProfile(companyId)
-      .then((data) => {
-        if (mounted) setCompany(data);
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
-      });
-
-    return () => {
-      mounted = false;
-    };
-  }, [companyId]);
+  const { data: company = null, isLoading: loading } = useQuery<CompanyProfileData | null>({
+    queryKey: ["companies", "detail", companyId],
+    queryFn: async () => {
+      try {
+        return await companyApi.getCompanyProfile(companyId!);
+      } catch {
+        return null;
+      }
+    },
+    enabled: Boolean(companyId),
+  });
 
   if (loading) {
     return (

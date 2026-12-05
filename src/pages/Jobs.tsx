@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Briefcase, CalendarDays, Loader2, MapPin, FileText, MoreVertical } from "lucide-react";
+import { Briefcase, CalendarDays, Loader2, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
 import { JobSearchFilters } from "@/components/jobs/JobSearchFilters";
@@ -26,13 +26,10 @@ import {
   type JobFilterOption,
   type JobFilterOptions,
   type JobFilterValue,
-  CURRENCY_OPTIONS,
   defaultJobFilterOptions,
-  getSalaryRangeOption,
   formatSalaryRangeLabel,
   JOB_TYPE_OPTIONS,
   WORK_MODE_OPTIONS,
-  USD_TO_VND_RATE,
 } from "@/components/jobs/jobFilterConfig";
 import { getVietnamProvinceOptions, getVietnamWardOptions } from "@/lib/vietnamProvinces";
 import { paginateItems } from "@/lib/pagination";
@@ -43,420 +40,68 @@ import { useSanityManagedInterface } from "@/lib/sanityInterfaceText";
 import { FavoriteJobButton } from "@/components/jobs/FavoriteJobButton";
 import { ApplyJobDialog } from "@/components/jobs/ApplyJobDialog";
 import { PaginationControls } from "@/components/ui/pagination-controls";
-
-const formatDateOnly = (value?: string | null, locale = "en-US") => {
-  if (!value) return "-";
-  try {
-    const d = new Date(value);
-    if (!Number.isNaN(d.getTime())) {
-      return d.toLocaleDateString(locale, { year: "numeric", month: "2-digit", day: "2-digit" });
-    }
-  } catch {
-    // ignore
-  }
-  return value;
-};
-
-const normalizeText = (value?: string | number | null) =>
-  String(value ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\u0111/g, "d")
-    .replace(/\u0110/g, "d")
-    .replace(/[^a-zA-Z0-9]+/g, " ")
-    .trim()
-    .toLowerCase();
-
-const extractNumbers = (text: string) => {
-  return text.match(/\d+/g) ?? [];
-};
-
-const getErrorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
-
-const getSearchText = (job: PublicJobPost) =>
-  [
-    job.title,
-    job.company,
-    job.employerName,
-    job.employerEmail,
-    job.location,
-    job.type,
-    job.salary,
-    job.description,
-  ].join(" ");
-
-const parseNumberToken = (token: string) => {
-  if (/^\d{1,3}([.,]\d{3})+$/.test(token)) {
-    return Number(token.replace(/[.,]/g, ""));
-  }
-  return Number(token.replace(",", "."));
-};
-
-const getSalaryNumbers = (value?: string | null) => {
-  const normalizedValue = normalizeText(value);
-  const hasMillionUnit = /\b(trieu|million|m)\b/.test(normalizedValue);
-  const hasThousandUnit = /\b(k|nghin|thousand)\b/.test(normalizedValue);
-  return (
-    value
-      ?.match(/\d+(?:[.,]\d+)*/g)
-      ?.map((item) => {
-        const parsedValue = parseNumberToken(item);
-        if (!Number.isFinite(parsedValue)) return null;
-        if (hasMillionUnit && parsedValue < 1_000) return parsedValue * 1_000_000;
-        if (hasThousandUnit && parsedValue < 100_000) return parsedValue * 1_000;
-        return parsedValue;
-      })
-      .filter((item): item is number => item !== null) ?? []
-  );
-};
-
-const matchesText = (source: string | null, selectedValue: string) => {
-  if (!selectedValue) return true;
-  const normalizedSource = normalizeText(source);
-  const normalizedSelected = normalizeText(selectedValue);
-  return Boolean(normalizedSelected && normalizedSource.includes(normalizedSelected));
-};
-
-const matchesFilterWithAliases = (source: string | null, selectedValue: string, options: JobFilterOption[]) => {
-  if (!selectedValue) return true;
-  if (!source) return false;
-  const normalizedSource = normalizeText(source);
-  const normalizedSelected = normalizeText(selectedValue);
-  if (normalizedSource.includes(normalizedSelected)) return true;
-  const option = options.find((item) => item.value === selectedValue);
-  if (option?.aliases) {
-    return option.aliases.some((alias) => normalizedSource.includes(normalizeText(alias)));
-  }
-  return false;
-};
-
-const matchesWorkMode = (job: PublicJobPost, selectedValue: string, options: JobFilterOption[]) => {
-  if (!selectedValue) return true;
-  if (matchesFilterWithAliases(job.mode, selectedValue, options)) return true;
-  return matchesFilterWithAliases(job.description, selectedValue, options);
-};
-
-const isJobInUsd = (job: PublicJobPost) => {
-  if (job.currency?.trim().toUpperCase() === "USD") return true;
-  if (job.salary) {
-    const norm = normalizeText(job.salary);
-    return norm.includes("usd") || norm.includes("dollar") || job.salary.includes("$");
-  }
-  return false;
-};
-
-const getJobSalaryInVnd = (job: PublicJobPost) => {
-  const salaryNumbers = getSalaryNumbers(job.salary);
-  if (salaryNumbers.length === 0) return [];
-  const isUsd = isJobInUsd(job);
-  if (isUsd) {
-    return salaryNumbers.map((val) => (val < 100_000 ? val * USD_TO_VND_RATE : val));
-  }
-  return salaryNumbers;
-};
-
-const matchesSalaryRange = (job: PublicJobPost, minSalary: number, maxSalary: number, isActive: boolean) => {
-  if (!isActive) return true;
-  const salaryNumbers = getJobSalaryInVnd(job);
-  if (salaryNumbers.length === 0) return false;
-  const jobMinSalary = Math.min(...salaryNumbers);
-  const jobMaxSalary = Math.max(...salaryNumbers);
-  return jobMaxSalary >= minSalary && jobMinSalary <= maxSalary;
-};
-
-const matchesCurrency = (job: PublicJobPost, selectedValue: string) => {
-  if (!selectedValue) return true;
-  if (job.currency) {
-    if (job.currency.trim().toUpperCase() === selectedValue.toUpperCase()) {
-      return true;
-    }
-  }
-  if (job.salary) {
-    const normalizedSalary = normalizeText(job.salary);
-    if (selectedValue.toUpperCase() === "USD") {
-      return normalizedSalary.includes("usd") || normalizedSalary.includes("dollar") || job.salary.includes("$");
-    } else if (selectedValue.toUpperCase() === "VND") {
-      return normalizedSalary.includes("vnd") || normalizedSalary.includes("dong") || normalizedSalary.includes("d");
-    }
-  }
-  return false;
-};
-
-const hasAnyPhrase = (source: string, phrases: string[]) =>
-  phrases.some((phrase) => source.includes(normalizeText(phrase)));
-
-const matchesExperience = (job: PublicJobPost, selectedValue: string) => {
-  if (!selectedValue) return true;
-  if (job.experience) {
-    const normalizedJobExp = normalizeText(job.experience);
-    const normalizedSelected = normalizeText(selectedValue);
-    if (normalizedJobExp === normalizedSelected) return true;
-  }
-  const normalizedSource = normalizeText(job.description);
-  if (!normalizedSource) return false;
-  switch (selectedValue) {
-    case "no-experience":
-      return hasAnyPhrase(normalizedSource, [
-        "Chưa có kinh nghiệm",
-        "Không yêu cầu kinh nghiệm",
-        "Không cần kinh nghiệm",
-        "No experience",
-        "Fresher",
-        "Entry level",
-      ]);
-    case "under-1-year":
-      return hasAnyPhrase(normalizedSource, [
-        "Dưới 1 năm",
-        "Ít hơn 1 năm",
-        "Less than 1 year",
-        "Under 1 year",
-      ]);
-    case "1-year":
-      return (
-        !hasAnyPhrase(normalizedSource, ["Dưới 1 năm", "Ít hơn 1 năm", "Less than 1 year", "Under 1 year"]) &&
-        hasAnyPhrase(normalizedSource, ["1 năm kinh nghiệm", "Kinh nghiệm 1 năm", "1 year experience", "Experience 1 year"])
-      );
-    case "2-years":
-      return hasAnyPhrase(normalizedSource, ["2 năm kinh nghiệm", "Kinh nghiệm 2 năm", "2 years experience", "Experience 2 years"]);
-    case "3-years":
-      return (
-        !hasAnyPhrase(normalizedSource, ["Trên 3 năm", "Hơn 3 năm", "More than 3 years", "Over 3 years"]) &&
-        hasAnyPhrase(normalizedSource, ["3 năm kinh nghiệm", "Kinh nghiệm 3 năm", "3 years experience", "Experience 3 years"])
-      );
-    case "over-3-years":
-      return hasAnyPhrase(normalizedSource, [
-        "Trên 3 năm",
-        "Hơn 3 năm",
-        "More than 3 years",
-        "Over 3 years",
-      ]);
-    default:
-      return false;
-  }
-};
-
-const getCandidateTexts = (selectedValue: string, options: JobFilterOption[], translate: (key: string) => string) => {
-  const option = options.find((item) => item.value === selectedValue || item.label === selectedValue);
-  return option
-    ? [option.label, option.value, option.labelKey ? translate(option.labelKey) : undefined, ...(option.aliases ?? [])].filter(Boolean) as string[]
-    : [selectedValue];
-};
-
-const matchesCity = (source: string | null, selectedValue: string, options: JobFilterOption[], translate: (key: string) => string) => {
-  if (!selectedValue) return true;
-  if (!source) return false;
-  const normalizedSource = normalizeText(source);
-  const candidates = getCandidateTexts(selectedValue, options, translate);
-  return candidates.some((candidate) => normalizedSource.includes(normalizeText(candidate)));
-};
-
-const matchesDistrict = (source: string | null, selectedValue: string, options: JobFilterOption[], translate: (key: string) => string) => {
-  if (!selectedValue) return true;
-  if (!source) return false;
-  const normalizedSource = normalizeText(source);
-  const candidates = getCandidateTexts(selectedValue, options, translate);
-  return candidates.some((candidate) => {
-    const normalizedCandidate = normalizeText(candidate);
-    const numbers = extractNumbers(normalizedCandidate);
-    if (numbers.length === 1) {
-      const targetNum = numbers[0];
-      const districtRegex = new RegExp(`(?<!\\b(phuong|p|xa)\\s*\\.?\\s*)\\b(quan|q|huyen|h|tx|dist|district)\\s*\\.?\\s*${targetNum}\\b`, "i");
-      return districtRegex.test(normalizedSource);
-    }
-    return normalizedSource.includes(normalizedCandidate);
-  });
-};
-
-const matchesWard = (source: string | null, selectedValue: string, options: JobFilterOption[], translate: (key: string) => string) => {
-  if (!selectedValue) return true;
-  if (!source) return false;
-  const normalizedSource = normalizeText(source);
-  const candidates = getCandidateTexts(selectedValue, options, translate);
-  return candidates.some((candidate) => {
-    const normalizedCandidate = normalizeText(candidate);
-    const numbers = extractNumbers(normalizedCandidate);
-    if (numbers.length === 1) {
-      const targetNum = numbers[0];
-      const wardRegex = new RegExp(`(?<!\\b(quan|q|huyen|h|tx|dist|district)\\s*\\.?\\s*)\\b(phuong|p|xa|ward)\\s*\\.?\\s*${targetNum}\\b`, "i");
-      return wardRegex.test(normalizedSource);
-    }
-    return normalizedSource.includes(normalizedCandidate);
-  });
-};
-
-const matchesLocationText = (source: string | null, selectedLocation: string) => {
-  if (!selectedLocation) return true;
-  if (!source) return false;
-  const normalizedSource = normalizeText(source);
-  const normalizedSelected = normalizeText(selectedLocation);
-  const numbers = extractNumbers(normalizedSelected);
-  if (numbers.length === 1) {
-    const targetNum = numbers[0];
-    if (normalizedSelected.includes("quan") || normalizedSelected.includes("q ") || /^q\d+$/.test(normalizedSelected) || normalizedSelected.includes("district")) {
-      const strictDistrictRegex = new RegExp(`(?<!\\b(phuong|p|xa)\\s*\\.?\\s*)\\b(quan|q|huyen|h|dist|district)\\s*\\.?\\s*${targetNum}\\b`, "i");
-      return strictDistrictRegex.test(normalizedSource);
-    }
-    if (normalizedSelected.includes("phuong") || normalizedSelected.includes("p ") || /^p\d+$/.test(normalizedSelected) || normalizedSelected.includes("ward")) {
-      const strictWardRegex = new RegExp(`(?<!\\b(quan|q|huyen|h|dist|district)\\s*\\.?\\s*)\\b(phuong|p|xa|ward)\\s*\\.?\\s*${targetNum}\\b`, "i");
-      return strictWardRegex.test(normalizedSource);
-    }
-  }
-  return normalizedSource.includes(normalizedSelected);
-};
-
-const filterJobs = (
-  jobs: PublicJobPost[],
-  value: JobFilterValue,
-  options: JobFilterOptions,
-  translate: (key: string) => string,
-) =>
-  jobs.filter((job) => {
-    const searchText = normalizeText(getSearchText(job));
-    const rawMinSalary = Number(value.salaryMin || 0);
-    const rawMaxSalary = Number(value.salaryMax || 50_000_000);
-    const minSalary = Math.min(rawMinSalary, rawMaxSalary);
-    const maxSalary = Math.max(rawMinSalary, rawMaxSalary);
-    const salaryFilterActive =
-      Boolean(value.salaryMin || value.salaryMax) && !(minSalary === 0 && maxSalary === 50_000_000);
-    return (
-      (!value.keyword || searchText.includes(normalizeText(value.keyword))) &&
-      matchesCity(job.location, value.city, options.cities, translate) &&
-      matchesDistrict(job.location, value.district, options.districts, translate) &&
-      matchesWard(job.location, value.ward, options.wards, translate) &&
-      matchesLocationText(job.location, value.location) &&
-      matchesWorkMode(job, value.workMode, options.workModes) &&
-      matchesFilterWithAliases(job.type, value.jobType, options.jobTypes) &&
-      matchesText(job.company, value.company) &&
-      matchesCurrency(job, value.currency) &&
-      matchesExperience(job, value.experience) &&
-      matchesSalaryRange(job, minSalary, maxSalary, salaryFilterActive)
-    );
-  });
+import { formatDateOnly, getErrorMessage } from "@/lib/formatters";
+import { filterJobs, matchesDistrict, matchesWard } from "@/lib/jobFilters";
+import { useFavoriteJobs } from "@/hooks/useFavoriteJobs";
 
 const Jobs: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const initialKeyword = searchParams.get("keyword") ?? "";
-  const [managedConfig, setManagedConfig] = useState<ManagedSiteConfig>(defaultManagedSiteConfig);
-  const [provinceOptions, setProvinceOptions] = useState<JobFilterOption[]>([]);
-  const [districtOptions, setDistrictOptions] = useState<JobFilterOption[]>([]);
-  const [wardOptions, setWardOptions] = useState<JobFilterOption[]>([]);
-  const [jobs, setJobs] = useState<PublicJobPost[]>([]);
   const [filterValue, setFilterValue] = useState<JobFilterValue>({
     ...emptyJobFilterValue,
     keyword: initialKeyword,
   });
-  const [loading, setLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { user, token } = useAuth();
   const navigate = useNavigate();
   const { text: uiText, pageContent } = useSanityManagedInterface("/jobs");
+  const { isJobFavorited, syncFavoriteInCache } = useFavoriteJobs();
   const [applyJobId, setApplyJobId] = useState<string | number | null>(null);
   const [selectedCvId, setSelectedCvId] = useState<string>("");
   const [isApplying, setIsApplying] = useState(false);
 
-  //làm tọa độ
   const [updateCoordJob, setUpdateCoordJob] = useState<PublicJobPost | null>(null);
   const [coords, setCoords] = useState({ lat: "", lng: "" });
   const [isUpdating, setIsUpdating] = useState(false);
 
   const [jobPage, setJobPage] = useState(1);
   const [jobPageSize, setJobPageSize] = useState(10);
-  const [favoriteJobIds, setFavoriteJobIds] = useState<Set<string | number>>(new Set());
 
   useEffect(() => {
     setFilterValue((current) => ({ ...current, keyword: initialKeyword }));
     setJobPage(1);
   }, [initialKeyword]);
 
-  useEffect(() => {
-    let mounted = true;
-    getVietnamProvinceOptions()
-      .then((options) => {
-        if (mounted) setProvinceOptions(options);
-      })
-      .catch(() => {
-        if (mounted) setProvinceOptions([]);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const { data: provinceOptions = [] } = useQuery<JobFilterOption[]>({
+    queryKey: ["geo", "provinces"],
+    queryFn: getVietnamProvinceOptions,
+    staleTime: 10 * 60_000,
+  });
 
-  useEffect(() => {
-    let mounted = true;
-    if (!filterValue.city) {
-      setDistrictOptions([]);
-      setWardOptions([]);
-      return () => {
-        mounted = false;
-      };
-    }
-    setDistrictOptions([]);
-    setWardOptions([]);
-    getVietnamWardOptions(filterValue.city)
-      .then((options) => {
-        if (mounted) setWardOptions(options);
-      })
-      .catch(() => {
-        if (mounted) setWardOptions([]);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, [filterValue.city]);
+  const { data: wardOptions = [] } = useQuery<JobFilterOption[]>({
+    queryKey: ["geo", "wards", filterValue.city],
+    queryFn: () => getVietnamWardOptions(filterValue.city),
+    enabled: Boolean(filterValue.city),
+    staleTime: 10 * 60_000,
+  });
 
-  useEffect(() => {
-    let mounted = true;
-    const loadData = async () => {
-      setLoading(true);
-      setErrorMessage(null);
-      try {
-        const [config, jobsResult] = await Promise.all([
-          loadManagedSiteConfig(),
-          jobApi.listJobs(),
-        ]);
-        if (!mounted) return;
-        setManagedConfig(config);
-        
-        // 🎯 ĐÃ ĐẢM BẢO SẠCH: Chỉ nhận dữ liệu trực tiếp trả về từ API Backend thật
-        setJobs(jobsResult || []);
-      } catch (error: unknown) {
-        if (!mounted) return;
-        setErrorMessage(getErrorMessage(error, "jobs.page.loadError"));
-        setJobs([]);
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    };
-    loadData();
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const { data: managedConfig = defaultManagedSiteConfig } = useQuery<ManagedSiteConfig>({
+    queryKey: ["siteConfig"],
+    queryFn: loadManagedSiteConfig,
+    staleTime: 5 * 60_000,
+  });
 
-  useEffect(() => {
-    if (!token || user?.role !== "CANDIDATE") {
-      setFavoriteJobIds(new Set());
-      return;
-    }
+  const {
+    data: jobs = [],
+    isLoading: loading,
+    error: jobsError,
+  } = useQuery<PublicJobPost[]>({
+    queryKey: ["jobs", "public"],
+    queryFn: () => jobApi.listJobs(),
+  });
 
-    let mounted = true;
-    candidateApi.listFavoriteJobs(token)
-      .then((favoriteJobs) => {
-        if (mounted) setFavoriteJobIds(new Set(favoriteJobs.map((job) => job.id)));
-      })
-      .catch(() => {
-        if (mounted) setFavoriteJobIds(new Set());
-      });
-
-    return () => {
-      mounted = false;
-    };
-  }, [token, user?.role]);
+  const errorMessage = jobsError ? getErrorMessage(jobsError, t("jobs.page.loadError")) : null;
 
   const handleFilterChange = (nextValue: JobFilterValue) => {
     setFilterValue(nextValue);
@@ -464,13 +109,10 @@ const Jobs: React.FC = () => {
   };
 
   const handleFavoriteChange = (updatedJob: PublicJobPost, isFavorited: boolean) => {
-    setFavoriteJobIds((current) => {
-      const next = new Set(current);
-      if (isFavorited) next.add(updatedJob.id);
-      else next.delete(updatedJob.id);
-      return next;
-    });
-    setJobs((current) => current.map((job) => (String(job.id) === String(updatedJob.id) ? updatedJob : job)));
+    syncFavoriteInCache(updatedJob, isFavorited);
+    queryClient.setQueryData<PublicJobPost[]>(["jobs", "public"], (current = []) =>
+      current.map((job) => (String(job.id) === String(updatedJob.id) ? updatedJob : job)),
+    );
   };
 
   const filterOptions = useMemo<JobFilterOptions>(() => {
@@ -478,10 +120,10 @@ const Jobs: React.FC = () => {
     return {
       ...managedConfig.filters,
       cities: provinceOptions,
-      districts: districtOptions,
+      districts: [],
       wards: wardOptions,
     };
-  }, [managedConfig.filters, provinceOptions, districtOptions, wardOptions]);
+  }, [managedConfig.filters, provinceOptions, wardOptions]);
 
   const filteredJobs = useMemo(() => {
     const baseFiltered = filterJobs(jobs, filterValue, filterOptions, t);
@@ -513,33 +155,18 @@ const Jobs: React.FC = () => {
     [filteredJobs, jobPage, jobPageSize],
   );
 
-  const mapCenterPosition = useMemo(() => {
-    if (filteredJobs.length > 0) {
-      const firstJob = filteredJobs[0];
-      if (firstJob.latitude && firstJob.longitude) {
-        return {
-          lat: Number(firstJob.latitude),
-          lng: Number(firstJob.longitude),
-        };
-      }
-    }
-    return null;
-  }, [filteredJobs]);
-
-  const dateLocale = i18n.language?.startsWith("vi") ? "vi-VN" : "en-US";
-
   const handleUpdateCoords = async () => {
     if (!updateCoordJob || !token) return;
     setIsUpdating(true);
     try {
       const updatedJob = await jobApi.updateJobCoordinates(token, updateCoordJob.id, Number(coords.lat), Number(coords.lng));
-      setJobs((currentJobs) =>
+      queryClient.setQueryData<PublicJobPost[]>(["jobs", "public"], (currentJobs = []) =>
         currentJobs.map((job) => (String(job.id) === String(updatedJob.id) ? updatedJob : job)),
       );
       toast.success(t("jobs.toast.coordUpdateSuccess"));
       setUpdateCoordJob(null);
       setCoords({ lat: "", lng: "" });
-    } catch (error) {
+    } catch {
       toast.error(t("jobs.toast.coordUpdateError"));
     } finally {
       setIsUpdating(false);
@@ -653,7 +280,7 @@ const Jobs: React.FC = () => {
                         </div>
                         <FavoriteJobButton
                           jobId={job.id}
-                          isFavorited={favoriteJobIds.has(job.id)}
+                          isFavorited={isJobFavorited(job.id)}
                           onFavoriteChange={handleFavoriteChange}
                           className="self-start relative z-10"
                         />
@@ -668,13 +295,13 @@ const Jobs: React.FC = () => {
                         {job.createdAt && (
                           <span className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1">
                             <CalendarDays className="h-4 w-4 text-primary" />
-                            {new Date(job.createdAt).toLocaleDateString(dateLocale)}
+                            {formatDateOnly(job.createdAt, i18n.resolvedLanguage)}
                           </span>
                         )}
                         {job.applicationDeadline && (
                           <span className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1">
                             <CalendarDays className="h-4 w-4 text-primary" />
-                            {uiText("jobs.page.applicationDeadline", t("jobs.page.applicationDeadline"))}: {formatDateOnly(job.applicationDeadline, dateLocale)}
+                            {uiText("jobs.page.applicationDeadline", t("jobs.page.applicationDeadline"))}: {formatDateOnly(job.applicationDeadline, i18n.resolvedLanguage)}
                           </span>
                         )}
                       </div>

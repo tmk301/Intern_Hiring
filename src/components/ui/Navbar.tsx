@@ -27,6 +27,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { isAdminRole, isCandidateRole, isModeratorRole, isRecruiterRole } from "@/lib/roles";
+import { normalizeLanguage } from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NotificationButton } from "./NotificationButton";
@@ -44,12 +45,16 @@ const Navbar = () => {
   const hasMember = isUserMember(user);
   const membershipLabel = t(hasMember ? "nav.membership" : "nav.upgradeMembership");
   const { navbar } = useSanityManagedInterface("/");
-  const showModeratorLink = isModeratorRole(user?.role) && location.pathname !== "/moderator";
   const showProfileLink = location.pathname !== "/profile";
-  const showAdminLink = isAdminRole(user?.role) && location.pathname !== "/admin";
-  const showRecruiterLink = isRecruiterRole(user?.role) && location.pathname !== "/recruiter";
-  const showApplicationsLink = isCandidateRole(user?.role) && location.pathname !== "/applications";
   const showRecruitmentNavItem = !isAuthenticated || isCandidateRole(user?.role);
+  const isEnglish = normalizeLanguage(i18n.resolvedLanguage || i18n.language) === "en";
+
+  const roleNavLinks = [
+    { visible: isAdminRole(user?.role) && location.pathname !== "/admin", to: "/admin", label: t("nav.admin") },
+    { visible: isRecruiterRole(user?.role) && location.pathname !== "/recruiter", to: "/recruiter", label: t("nav.recruiter") },
+    { visible: isModeratorRole(user?.role) && location.pathname !== "/moderator", to: "/moderator", label: t("nav.moderator") },
+    { visible: isCandidateRole(user?.role) && location.pathname !== "/applications", to: "/applications", label: t("nav.candidate") },
+  ].filter((item) => item.visible);
 
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
 
@@ -74,7 +79,7 @@ const Navbar = () => {
     .filter((item) => item.isVisible !== false && Boolean(item.path || item.targetId))
     .map((item) => ({
       ...item,
-      label: i18n.language.startsWith("en")
+      label: isEnglish
         ? item.labelEn || item.label || item.labelVi || ""
         : item.labelVi || item.label || item.labelEn || "",
     }))
@@ -112,7 +117,7 @@ const Navbar = () => {
   };
 
   const brandName = navbar.isEnabled
-    ? (i18n.language.startsWith("en")
+    ? (isEnglish
         ? navbar.brandNameEn || navbar.brandName || navbar.brandNameVi || "InternHiring"
         : navbar.brandNameVi || navbar.brandName || navbar.brandNameEn || "InternHiring")
     : "InternHiring";
@@ -159,26 +164,11 @@ const Navbar = () => {
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    {showAdminLink && (
-                      <DropdownMenuItem asChild>
-                        <Link to="/admin">{t("nav.admin")}</Link>
+                    {roleNavLinks.map((link) => (
+                      <DropdownMenuItem key={link.to} asChild>
+                        <Link to={link.to}>{link.label}</Link>
                       </DropdownMenuItem>
-                    )}
-                    {showRecruiterLink && (
-                      <DropdownMenuItem asChild>
-                        <Link to="/recruiter">{t("nav.recruiter")}</Link>
-                      </DropdownMenuItem>
-                    )}
-                    {showModeratorLink && (
-                      <DropdownMenuItem asChild>
-                        <Link to="/moderator">{t("nav.moderator")}</Link>
-                      </DropdownMenuItem>
-                    )}
-                    {showApplicationsLink && (
-                      <DropdownMenuItem asChild>
-                        <Link to="/applications">{t("nav.candidate")}</Link>
-                      </DropdownMenuItem>
-                    )}
+                    ))}
                     {showProfileLink && (
                       <DropdownMenuItem asChild>
                         <Link to="/profile">{t("nav.profile")}</Link>
@@ -260,40 +250,26 @@ const Navbar = () => {
                         <div className="mb-2">
                           <NotificationButton user={user} token={token} mobile />
                         </div>
-                        {showAdminLink && (
-                          <Link to="/admin" className="mb-2 flex items-center gap-2 rounded-md p-2 hover:bg-muted transition">
-                            <UserIcon className="h-4 w-4" />
-                            <span className="text-sm font-medium">{t("nav.admin")}</span>
-                          </Link>
-                        )}
-                        {showRecruiterLink && (
-                          <Link to="/recruiter" className="mb-2 flex items-center gap-2 rounded-md p-2 hover:bg-muted transition">
-                            <UserIcon className="h-4 w-4" />
-                            <span className="text-sm font-medium">{t("nav.recruiter")}</span>
-                          </Link>
-                        )}
-                        {showModeratorLink && (
-                          <Link to="/moderator" className="mb-2 flex items-center gap-2 rounded-md p-2 hover:bg-muted transition">
-                            <UserIcon className="h-4 w-4" />
-                            <span className="text-sm font-medium">{t("nav.moderator")}</span>
-                          </Link>
-                        )}
-                        {showApplicationsLink && (
-                          <Link to="/applications" className="mb-2 flex items-center gap-2 rounded-md p-2 hover:bg-muted transition">
-                            <UserIcon className="h-4 w-4" />
-                            <span className="text-sm font-medium">{t("nav.candidate")}</span>
-                          </Link>
-                        )}
+                        {roleNavLinks.map((link) => (
+                          <SheetClose asChild key={link.to}>
+                            <Link to={link.to} className="mb-2 flex items-center gap-2 rounded-md p-2 hover:bg-muted transition">
+                              <UserIcon className="h-4 w-4" />
+                              <span className="text-sm font-medium">{link.label}</span>
+                            </Link>
+                          </SheetClose>
+                        ))}
                         {showProfileLink && (
-                          <Link to="/profile" className="flex items-center gap-2 mb-2 rounded-md p-2 hover:bg-muted transition">
-                            <Avatar className="h-8 w-8">
-                              <AvatarImage src={user?.avatarUrl} />
-                              <AvatarFallback>
-                                {user?.firstName?.charAt(0) || <UserIcon className="h-4 w-4" />}
-                              </AvatarFallback>
-                            </Avatar>
-                            <span className="text-sm font-medium flex items-center gap-2">{user?.firstName}{hasMember && <MemberBadge size="sm" />}</span>
-                          </Link>
+                          <SheetClose asChild>
+                            <Link to="/profile" className="flex items-center gap-2 mb-2 rounded-md p-2 hover:bg-muted transition">
+                              <Avatar className="h-8 w-8">
+                                <AvatarImage src={user?.avatarUrl} />
+                                <AvatarFallback>
+                                  {user?.firstName?.charAt(0) || <UserIcon className="h-4 w-4" />}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span className="text-sm font-medium flex items-center gap-2">{user?.firstName}{hasMember && <MemberBadge size="sm" />}</span>
+                            </Link>
+                          </SheetClose>
                         )}
                         <SheetClose asChild>
                           <Link

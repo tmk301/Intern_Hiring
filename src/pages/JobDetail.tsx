@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,7 +11,6 @@ import {
   Globe,
   Mail,
   Phone,
-  FileText,
   Loader2,
   DollarSign,
   ClipboardList,
@@ -20,14 +20,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { isSafeGoogleMapsEmbedUrl } from "@/lib/urlSafety";
@@ -42,113 +34,62 @@ import {
 import {
   JOB_TYPE_OPTIONS,
   WORK_MODE_OPTIONS,
-  CURRENCY_OPTIONS,
   defaultJobFilterOptions,
-  getSalaryRangeOption,
   formatSalaryRangeLabel
 } from "@/components/jobs/jobFilterConfig";
 import { FavoriteJobButton } from "@/components/jobs/FavoriteJobButton";
 import { ApplyJobDialog } from "@/components/jobs/ApplyJobDialog";
-
-const getErrorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
-
-const formatDateOnly = (value?: string | null, locale = "en-US") => {
-  if (!value) return "-";
-  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
-  if (!year || !month || !day) return value;
-  return new Date(year, month - 1, day).toLocaleDateString(locale);
-};
+import { formatDateOnly, getErrorMessage } from "@/lib/formatters";
+import { useFavoriteJobs } from "@/hooks/useFavoriteJobs";
 
 const JobDetail: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { jobId } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user, token } = useAuth();
+  const { isJobFavorited, syncFavoriteInCache } = useFavoriteJobs();
 
-  const [job, setJob] = useState<PublicJobPost | null>(null);
-  const [company, setCompany] = useState<CompanyProfile | null>(null);
-  const [isFavorited, setIsFavorited] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  // States for CV selection dialog
   const [isApplyOpen, setIsApplyOpen] = useState(false);
   const [selectedCvId, setSelectedCvId] = useState<string>("");
   const [isApplying, setIsApplying] = useState(false);
 
-  const dateLocale = i18n.language?.startsWith("vi") ? "vi-VN" : "en-US";
   const normalizedRole = user?.role?.toUpperCase();
   const canViewManagedJob = Boolean(token && (normalizedRole === "ADMIN" || normalizedRole === "MODERATOR"));
 
-  useEffect(() => {
-    if (!jobId) return;
+  const jobQueryKey = ["jobs", "detail", jobId, canViewManagedJob ? "managed" : "public"] as const;
 
-    let mounted = true;
-    const fetchJobAndCompany = async () => {
-      setLoading(true);
-      setErrorMsg(null);
+  const {
+    data: job = null,
+    isLoading: loading,
+    error: jobError,
+  } = useQuery<PublicJobPost>({
+    queryKey: jobQueryKey,
+    queryFn: () =>
+      canViewManagedJob && token
+        ? jobApi.getManagedJobDetail(token, jobId!)
+        : jobApi.getJobDetail(jobId!),
+    enabled: Boolean(jobId),
+  });
+
+  const { data: company = null } = useQuery<CompanyProfile | null>({
+    queryKey: ["companies", "byRecruiter", job?.recruiterId],
+    queryFn: async () => {
       try {
-        const jobData = canViewManagedJob && token
-          ? await jobApi.getManagedJobDetail(token, jobId)
-          : await jobApi.getJobDetail(jobId);
-        if (!mounted) return;
-        setJob(jobData);
-
-        // Fetch company profile by recruiterId if available
-        if (jobData.recruiterId) {
-          try {
-            const companyData = await companyApi.getCompanyProfileByRecruiter(jobData.recruiterId);
-            if (mounted) {
-              setCompany(companyData);
-            }
-          } catch {
-            // Recruiter might not have created a company profile yet, catch silently
-            console.log("No company profile found for this recruiter");
-          }
-        }
-      } catch (err: unknown) {
-        if (mounted) {
-          setErrorMsg(getErrorMessage(err, "jobs.page.loadError"));
-        }
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
+        return await companyApi.getCompanyProfileByRecruiter(job!.recruiterId!);
+      } catch {
+        return null;
       }
-    };
+    },
+    enabled: Boolean(job?.recruiterId),
+  });
 
-    fetchJobAndCompany();
-    return () => {
-      mounted = false;
-    };
-  }, [canViewManagedJob, jobId, token]);
-
-  useEffect(() => {
-    if (!jobId || !token || user?.role !== "CANDIDATE") {
-      setIsFavorited(false);
-      return;
-    }
-
-    let mounted = true;
-    candidateApi.listFavoriteJobs(token)
-      .then((favoriteJobs) => {
-        if (mounted) {
-          setIsFavorited(favoriteJobs.some((favoriteJob) => String(favoriteJob.id) === String(jobId)));
-        }
-      })
-      .catch(() => {
-        if (mounted) setIsFavorited(false);
-      });
-
-    return () => {
-      mounted = false;
-    };
-  }, [jobId, token, user?.role]);
+  const errorMsg = jobError ? getErrorMessage(jobError, t("jobs.page.loadError")) : null;
+  const isFavorited = job ? isJobFavorited(job.id) : false;
 
   const handleFavoriteChange = (updatedJob: PublicJobPost, nextIsFavorited: boolean) => {
-    setJob(updatedJob);
-    setIsFavorited(nextIsFavorited);
+    syncFavoriteInCache(updatedJob, nextIsFavorited);
+    queryClient.setQueryData<PublicJobPost>(jobQueryKey, updatedJob);
   };
 
   const handleOpenApplyModal = () => {
@@ -340,7 +281,7 @@ const JobDetail: React.FC = () => {
                   <CalendarDays className="h-4 w-4 text-slate-400 mt-0.5 shrink-0" />
                   <div>
                     <span className="font-semibold text-slate-700 block">{t("jobs.page.applicationDeadline")}</span>
-                    <span className="text-slate-600">{formatDateOnly(job.applicationDeadline, dateLocale)}</span>
+                    <span className="text-slate-600">{formatDateOnly(job.applicationDeadline, i18n.resolvedLanguage)}</span>
                   </div>
                 </div>
 
@@ -350,7 +291,7 @@ const JobDetail: React.FC = () => {
                     <div>
                       <span className="font-semibold text-slate-700 block">{t("recruiter.jobs.createdAt")}</span>
                       <span className="text-slate-600">
-                        {new Date(job.createdAt).toLocaleDateString(dateLocale)}
+                        {formatDateOnly(job.createdAt, i18n.resolvedLanguage)}
                       </span>
                     </div>
                   </div>
