@@ -1,148 +1,50 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle } from "lucide-react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { RoleRoute } from "./components/auth/RoleRoute";
 import Navbar from "./components/ui/Navbar";
-import Home from "./pages/Home";
-import Jobs from "./pages/Jobs";
-import JobDetail from "./pages/JobDetail";
-import Auth from "./pages/Auth";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Profile from "./pages/Profile";
-import Purchase from "./pages/Purchase";
-import ResetPasswordPage from "./pages/ResetPassword";
-import AdminDashboard from "./pages/AdminDashboard";
-import AdminCompanyReview from "./pages/AdminCompanyReview";
-import AdminUserProfile from "./pages/AdminUserProfile";
-import CompanyProfile from "./pages/CompanyProfile";
-import RecruiterDashboard from "./pages/RecruiterDashboard";
-import RecruiterVerification from "./pages/RecruiterVerification";
-import ModeratorDashboard from "./pages/ModeratorDashboard.tsx";
-import Applications from "./pages/Applications";
-import NotFound from "./pages/NotFound";
-import { isAdminRole, isCandidateRole, isModeratorRole, isRecruiterRole } from "./lib/roles";
+import { USER_ROLES } from "./lib/roles";
 import { SanityCustomSections } from "./components/sanity/SanityPageSections";
 import { useSanityManagedInterface } from "./lib/sanityInterfaceText";
 import { LoadingScreen } from "./components/ui/LoadingScreen";
 import { defaultLoadingScreenConfig, loadManagedSiteConfig, type LoadingScreenConfig } from "./lib/siteConfig";
 import { globalLoadingEvents } from "./lib/globalLoading";
-const queryClient = new QueryClient();
 
-const AdminRoute = ({ children }: { children: JSX.Element }) => {
-  const { user, isAuthenticated, isLoading } = useAuth();
+const Home = lazy(() => import("./pages/Home"));
+const Jobs = lazy(() => import("./pages/Jobs"));
+const JobDetail = lazy(() => import("./pages/JobDetail"));
+const Auth = lazy(() => import("./pages/Auth"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Purchase = lazy(() => import("./pages/Purchase"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPassword"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AdminCompanyReview = lazy(() => import("./pages/AdminCompanyReview"));
+const AdminUserProfile = lazy(() => import("./pages/AdminUserProfile"));
+const CompanyProfile = lazy(() => import("./pages/CompanyProfile"));
+const RecruiterDashboard = lazy(() => import("./pages/RecruiterDashboard"));
+const RecruiterVerification = lazy(() => import("./pages/RecruiterVerification"));
+const ModeratorDashboard = lazy(() => import("./pages/ModeratorDashboard"));
+const Applications = lazy(() => import("./pages/Applications"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
-  if (isLoading) {
-    return <LoadingScreen />;
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (!isAdminRole(user?.role)) {
-    return <Navigate to="/" replace />;
-  }
-  
-
-  return children;
-};
-
-// Moderator Route
-const ModeratorRoute = ({ children }: { children: JSX.Element }) => {
-  const { user, isAuthenticated, isLoading } = useAuth();
-  
-  if (isLoading) {
-    return <LoadingScreen />;
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (!isModeratorRole(user?.role)) {
-    return <Navigate to="/" replace />;
-  }
-
-  return children;
-};
-
-const AdminOrModeratorRoute = ({ children }: { children: JSX.Element }) => {
-  const { user, isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return <LoadingScreen />;
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (!isAdminRole(user?.role) && !isModeratorRole(user?.role)) {
-    return <Navigate to="/" replace />;
-  }
-
-  return children;
-};
-
-const RecruiterRoute = ({ children }: { children: JSX.Element }) => {
-  const { user, isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return <LoadingScreen />;
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (!isRecruiterRole(user?.role)) {
-    return <Navigate to="/" replace />;
-  }
-
-  return children;
-};
-
-const CandidateRoute = ({ children }: { children: JSX.Element }) => {
-  const { user, isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return <LoadingScreen />;
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (!isCandidateRole(user?.role)) {
-    return <Navigate to="/" replace />;
-  }
-
-  return children;
-};
-
-const CandidateOrRecruiterRoute = ({ children }: { children: JSX.Element }) => {
-  const { user, isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return <LoadingScreen />;
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (!isCandidateRole(user?.role) && !isRecruiterRole(user?.role)) {
-    return <Navigate to="/" replace />;
-  }
-
-  return children;
-};
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
 
 const RestrictedAccountBanner = () => {
   const { restrictedMessage } = useAuth();
@@ -183,9 +85,9 @@ const managedPageRoutes = new Set([
   "/", "/jobs", "/jobs/:jobId", "/profile", "/applications", "/recruiter-verification", "/companies/:companyId", "/reset-password", "/admin", "/admin/users/:userId", "/admin/company-reviews/:applicationId", "/recruiter", "/moderator",
 ]);
 
-const SanityContentGate = ({children}: {children: React.ReactNode}) => {
+const SanityContentGate = ({ children }: { children: React.ReactNode }) => {
   const { t } = useTranslation();
-  const {pathname, search} = useLocation();
+  const { pathname, search } = useLocation();
   const normalizedPath = getNormalizedRoutePath(pathname);
   const routePath = managedPageRoutes.has(normalizedPath) ? normalizedPath : "/";
   const homeInterface = useSanityManagedInterface("/");
@@ -294,46 +196,50 @@ const SanityContentGate = ({children}: {children: React.ReactNode}) => {
 };
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <AuthProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <ScrollToTop />
-          <SanityContentGate>
-            <Navbar />
-            <div className="pt-16">
-              <RestrictedAccountBanner />
-              <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/jobs" element={<Jobs />} />
-              <Route path="/jobs/:jobId" element={<JobDetail />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/profile" element={<Profile />} />
-              <Route path="/purchase" element={<Purchase />} />
-              <Route path="/membership" element={<Purchase />} />
-              <Route path="/companies/:companyId" element={<CompanyProfile />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-              <Route path="/admin/users/:userId" element={<AdminRoute><AdminUserProfile /></AdminRoute>} />
-              <Route path="/admin/company-reviews/:applicationId" element={<AdminOrModeratorRoute><AdminCompanyReview /></AdminOrModeratorRoute>} />
-              <Route path="/recruiter" element={<RecruiterRoute><RecruiterDashboard /></RecruiterRoute>} />
-              <Route path="/recruiter-verification" element={<CandidateOrRecruiterRoute><RecruiterVerification /></CandidateOrRecruiterRoute>} />
-              <Route path="/moderator" element={<ModeratorRoute><ModeratorDashboard /></ModeratorRoute>} />
-              <Route path="/applications" element={<CandidateRoute><Applications /></CandidateRoute>} />
-              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-              <Route path="*" element={<NotFound />} />
-              </Routes>
-              <SanityCustomSections />
-            </div>
-          </SanityContentGate>
-        </BrowserRouter>
-      </AuthProvider>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <AuthProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <ScrollToTop />
+            <SanityContentGate>
+              <Navbar />
+              <div className="pt-16">
+                <RestrictedAccountBanner />
+                <Suspense fallback={<LoadingScreen />}>
+                  <Routes>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/jobs" element={<Jobs />} />
+                    <Route path="/jobs/:jobId" element={<JobDetail />} />
+                    <Route path="/auth" element={<Auth />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/register" element={<Register />} />
+                    <Route path="/profile" element={<Profile />} />
+                    <Route path="/purchase" element={<Purchase />} />
+                    <Route path="/membership" element={<Purchase />} />
+                    <Route path="/companies/:companyId" element={<CompanyProfile />} />
+                    <Route path="/reset-password" element={<ResetPasswordPage />} />
+                    <Route path="/admin" element={<RoleRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminDashboard /></RoleRoute>} />
+                    <Route path="/admin/users/:userId" element={<RoleRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminUserProfile /></RoleRoute>} />
+                    <Route path="/admin/company-reviews/:applicationId" element={<RoleRoute allowedRoles={[USER_ROLES.ADMIN, USER_ROLES.MODERATOR]}><AdminCompanyReview /></RoleRoute>} />
+                    <Route path="/recruiter" element={<RoleRoute allowedRoles={[USER_ROLES.RECRUITER]}><RecruiterDashboard /></RoleRoute>} />
+                    <Route path="/recruiter-verification" element={<RoleRoute allowedRoles={[USER_ROLES.CANDIDATE, USER_ROLES.RECRUITER]}><RecruiterVerification /></RoleRoute>} />
+                    <Route path="/moderator" element={<RoleRoute allowedRoles={[USER_ROLES.MODERATOR]}><ModeratorDashboard /></RoleRoute>} />
+                    <Route path="/applications" element={<RoleRoute allowedRoles={[USER_ROLES.CANDIDATE]}><Applications /></RoleRoute>} />
+                    {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </Suspense>
+                <SanityCustomSections />
+              </div>
+            </SanityContentGate>
+          </BrowserRouter>
+        </AuthProvider>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ErrorBoundary>
 );
 
 export default App;

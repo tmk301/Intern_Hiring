@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { authApi, isApiError, type ApiUser } from '../lib/api';
 import { isRestrictedAccount } from '../lib/roles';
@@ -23,8 +23,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [restrictedMessage, setRestrictedMessage] = useState<string | null>(null);
+  const lastFetchedTokenRef = useRef<string | null>(null);
+  const inFlightTokenRef = useRef<string | null>(null);
 
   const clearSession = useCallback(async () => {
+    lastFetchedTokenRef.current = null;
+    inFlightTokenRef.current = null;
     await supabase.auth.signOut();
     setToken(null);
     setUser(null);
@@ -35,13 +39,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setRestrictedMessage("auth.restrictedMessage");
   }, [clearSession]);
 
-  const fetchUserProfile = useCallback(async (accessToken: string) => {
+  const fetchUserProfile = useCallback(async (accessToken: string, force = false) => {
+    if (!force && (lastFetchedTokenRef.current === accessToken || inFlightTokenRef.current === accessToken)) {
+      return;
+    }
+    inFlightTokenRef.current = accessToken;
     try {
       const userData = await authApi.getMe(accessToken);
       if (isRestrictedAccount(userData)) {
         await handleRestrictedSession();
         return;
       }
+      lastFetchedTokenRef.current = accessToken;
       setUser(userData);
     } catch (error) {
       if (isApiError(error) && error.status === 403) {
@@ -51,6 +60,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       console.error('Error fetching user profile:', error);
       setUser(null);
+    } finally {
+      if (inFlightTokenRef.current === accessToken) {
+        inFlightTokenRef.current = null;
+      }
     }
   }, [handleRestrictedSession]);
 
@@ -80,15 +93,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     initializeAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!mounted) return;
       if (session) {
         setToken(session.access_token);
         await fetchUserProfile(session.access_token);
       } else {
+        lastFetchedTokenRef.current = null;
+        inFlightTokenRef.current = null;
         setToken(null);
         setUser(null);
       }
-      setIsLoading(false);
+      if (mounted) {
+        setIsLoading(false);
+      }
     });
 
     return () => {
@@ -110,7 +128,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const refreshUser = async () => {
     if (token) {
-      await fetchUserProfile(token);
+      await fetchUserProfile(token, true);
     }
   };
 
