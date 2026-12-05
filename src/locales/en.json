@@ -196,8 +196,8 @@
     "firstNameShort": "First name is too short",
     "lastNameShort": "Last name is too short",
     "passwordMismatch": "Password confirmation does not match",
-    "invalidFormat": "Định dạng không hợp lệ",
-    "invalidRegex": "Regex không hợp lệ"
+    "invalidFormat": "Invalid format",
+    "invalidRegex": "Invalid regex"
   },
   "gender": {
     "MALE": "Male",
@@ -263,6 +263,7 @@
     "heroSecurity": "Accounts are verified through Supabase Auth and synced with candidate profiles.",
     "title": "Log in",
     "description": "Enter your email and password to access your account.",
+    "emailPlaceholder": "name@example.com",
     "passwordLabel": "Password",
     "passwordPlaceholder": "Enter password",
     "showPassword": "Show password",
@@ -433,6 +434,12 @@
       "experience": "Experience",
       "reset": "Reset filters",
       "options": {
+        "cities": {
+          "hoChiMinh": "Ho Chi Minh City",
+          "haNoi": "Hanoi",
+          "daNang": "Da Nang",
+          "remote": "Remote"
+        },
         "workModes": {
           "onsite": "On-site",
           "hybrid": "Hybrid",
@@ -466,6 +473,11 @@
           "twoYears": "2 years",
           "threeYears": "3 years",
           "overThreeYears": "Over 3 years"
+        },
+        "districts": {
+          "district1": "District 1",
+          "district3": "District 3",
+          "thuDuc": "Thu Duc City"
         }
       }
     },
@@ -476,6 +488,7 @@
       "noCv": "You don't have any CVs",
       "noCvDesc": "Please upload a CV before applying.",
       "goToProfile": "Upload CV",
+      "defaultBadge": "Default",
       "submit": "Submit Application",
       "loginRequired": "Please log in to apply",
       "candidateOnly": "Only Candidate accounts can apply",
@@ -555,7 +568,9 @@
       "ward": "Ward/Commune/Special zone",
       "wardPlaceholder": "Select Ward/Commune/Special zone",
       "wardPlaceholderDisabled": "Select Province first",
-      "submit": "Post job"
+      "submit": "Post job",
+      "editTitle": "Edit job post",
+      "saveChanges": "Save changes"
     },
     "types": {
       "Internship": "Internship",
@@ -575,7 +590,7 @@
       "edit": "Edit",
       "history": "History",
       "allStatuses": "All statuses",
-      "searchPlaceholder": "Tìm kiếm tiêu đề, công ty..."
+      "searchPlaceholder": "Search title, company..."
     },
     "applications": {
       "approve": "Approve",
@@ -621,7 +636,19 @@
       "showSuccess": "Job post visible.",
       "statusError": "Could not update job status.",
       "deleteSuccess": "Job post moved to trash.",
-      "deleteError": "Could not move job post to trash."
+      "deleteError": "Could not move job post to trash.",
+      "loadApplicationsError": "Could not load applicants list.",
+      "updateApplicationStatusSuccess": "Application status updated.",
+      "updateApplicationStatusError": "Failed to update application status.",
+      "loadHistoryError": "Could not load change history.",
+      "updateSuccess": "Job post updated."
+    },
+    "history": {
+      "dialogTitle": "Job post change history",
+      "dialogDescription": "— highlighted orange cells show changes compared to the previous version.",
+      "empty": "No changes recorded yet.",
+      "currentVersion": "Current",
+      "versionLabel": "Version {{number}}"
     }
   },
   "profile": {
@@ -707,7 +734,7 @@
     "emailNotificationsDescription": "Receive important account and application updates by email.",
     "emailNotificationsSaved": "Email notification preference saved.",
     "emailNotificationsSaveError": "Could not save email notification preference.",
-    "cv_upload_time": "Ngày tải lên"
+    "cv_upload_time": "Uploaded on"
   },
   "avatarCrop": {
     "title": "Crop avatar",
@@ -755,11 +782,11 @@
       "dialogTitle": "Company Profile Details",
       "reviewNote": "Review Note",
       "reviewNotePlaceholder": "Enter reason if rejecting the request...",
-      "emptyGallery": "Không có hình ảnh."
+      "emptyGallery": "No images available."
     },
-    "collapse": "Thu gọn",
-    "expand": "Mở rộng",
-    "rejectReasonPlaceholder": "Nhập lý do nếu từ chối yêu cầu..."
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "rejectReasonPlaceholder": "Enter reason if rejecting the request..."
   },
   "candidateDashboard": {
     "title": "Candidate dashboard",
@@ -963,6 +990,7 @@
       "actions": {
         "USER_ROLE_UPDATED": "Updated role",
         "USER_RESTRICTION_UPDATED": "Updated restriction",
+        "USER_DELETED": "Deleted user",
         "ADMIN_JOB_CREATED": "Created admin job",
         "ADMIN_JOB_TRASHED": "Moved job to trash",
         "ADMIN_JOB_RESTORED": "Restored job",
@@ -989,6 +1017,7 @@
       "descriptions": {
         "USER_ROLE_UPDATED": "Updated user role for {{email}} to {{role}}",
         "USER_RESTRICTION_UPDATED": "Updated status of {{email}} to {{restricted}}",
+        "USER_DELETED": "Deleted user {{email}}",
         "ADMIN_JOB_CREATED": "Created job post: {{title}}",
         "ADMIN_JOB_UPDATED": "Updated visibility of job post {{title}} to {{status}}",
         "ADMIN_JOB_TRASHED": "Moved job post {{title}} to trash",
@@ -1005,7 +1034,7 @@
         "RECRUITER_FORM_FIELD_UPDATED": "Updated recruiter form field: {{label}} ({{name}})",
         "RECRUITER_FORM_FIELD_DELETED": "Deleted recruiter form field ID #{{fieldId}}"
       },
-      "testDescription": "Nhà tuyển dụng đã xem xét hồ sơ của bạn cho vị trí Frontend Developer Intern."
+      "testDescription": "The recruiter has reviewed your application for the Frontend Developer Intern position."
     },
     "emailFormat": {
       "title": "Email format",
@@ -1175,10 +1204,13 @@
     "loadingTitle": "InternHiring",
     "loadingMessage": "Loading data. Please wait a moment.",
     "loadingInterface": "Loading interface",
-    "processingOverlay": "Processing request"
+    "processingOverlay": "Processing request",
+    "errorBoundaryTitle": "Something went wrong",
+    "errorBoundaryDescription": "An unexpected error occurred while rendering this page. Please reload or return to the home page.",
+    "reloadPage": "Reload page"
   },
   "companyProfile": {
-    "noMap": "Chưa cấu hình bản đồ vị trí.",
-    "viewOnGoogleMaps": "Xem trên Google Maps"
+    "noMap": "No location map configured.",
+    "viewOnGoogleMaps": "View on Google Maps"
   }
 }

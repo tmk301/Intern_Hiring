@@ -41,6 +41,7 @@ import { toast } from "sonner";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 import { useSanityManagedInterface } from "@/lib/sanityInterfaceText";
 import { FavoriteJobButton } from "@/components/jobs/FavoriteJobButton";
+import { ApplyJobDialog } from "@/components/jobs/ApplyJobDialog";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 
 const formatDateOnly = (value?: string | null, locale = "en-US") => {
@@ -728,101 +729,42 @@ const Jobs: React.FC = () => {
         </div>}
       </section>}
 
-      {/* MỚI THÊM: Giao diện Modal Chọn CV nộp đơn */}
-      <Dialog 
-        open={!!applyJobId} 
+      <ApplyJobDialog
+        open={Boolean(applyJobId)}
         onOpenChange={(open) => {
           if (!open) {
             setApplyJobId(null);
             setSelectedCvId("");
           }
         }}
-      >
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-[500px] overflow-hidden">
-          <DialogHeader>
-            <DialogTitle>Chọn CV ứng tuyển</DialogTitle>
-            <DialogDescription>
-              Vui lòng chọn 1 CV từ hồ sơ của bạn để nộp cho vị trí này.
-            </DialogDescription>
-          </DialogHeader>
+        cvList={user?.cvList ?? []}
+        selectedCvId={selectedCvId}
+        onSelectCv={setSelectedCvId}
+        onSubmit={submitApplication}
+        isSubmitting={isApplying}
+      />
 
-          <div className="min-w-0 py-4">
-            {!user?.cvList || user.cvList.length === 0 ? (
-              <div className="text-center py-6 border-2 border-dashed rounded-lg bg-slate-50">
-                <FileText className="mx-auto h-8 w-8 text-muted-foreground mb-3" />
-                <p className="text-sm font-medium text-slate-900">Bạn chưa có CV nào</p>
-                <p className="text-sm text-muted-foreground mt-1 mb-4">Vui lòng tải lên CV trước khi nộp đơn.</p>
-                <Button variant="outline" onClick={() => navigate("/profile")}>
-                  Đến trang cá nhân để tải lên CV
-                </Button>
-              </div>
-            ) : (
-              <div className="max-h-[300px] w-full min-w-0 space-y-3 overflow-x-hidden overflow-y-auto pr-2">
-                {user.cvList.map((cv) => (
-                  <div
-                    key={cv.id}
-                    onClick={() => setSelectedCvId(cv.id)}
-                    className={`flex w-full min-w-0 max-w-full items-center gap-4 overflow-hidden p-4 border rounded-xl cursor-pointer transition-all ${
-                      selectedCvId === cv.id 
-                        ? "border-primary bg-primary/5 shadow-sm" 
-                        : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                    }`}
-                  >
-                    <div className={`shrink-0 p-2 rounded-lg ${selectedCvId === cv.id ? "bg-primary/10 text-primary" : "bg-slate-100 text-slate-500"}`}>
-                      <FileText className="h-6 w-6" />
-                    </div>
-                    <div className="min-w-0 flex-1 basis-0 overflow-hidden">
-                      <p title={cv.name} className={`block max-w-full truncate text-sm font-semibold ${selectedCvId === cv.id ? "text-primary" : "text-slate-900"}`}>
-                        {cv.name}
-                      </p>
-                      <p className="text-xs text-slate-500 mt-1">
-                        Ngày tải lên: {new Date(cv.uploadedAt).toLocaleDateString('vi-VN')}
-                        {cv.isDefault && <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">Default</span>}
-                      </p>
-                    </div>
-                    <div className={`h-5 w-5 rounded-full border-2 flex items-center justify-center shrink-0 ${selectedCvId === cv.id ? "border-primary" : "border-slate-300"
-                      }`}>
-                      {selectedCvId === cv.id && <div className="h-2.5 w-2.5 rounded-full bg-primary" />}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setApplyJobId(null)}>Hủy bỏ</Button>
-            <Button
-              onClick={submitApplication}
-              disabled={!selectedCvId || isApplying || !user?.cvList?.length}
-            >
-              {isApplying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Gửi hồ sơ
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-         
-         <Dialog open={!!updateCoordJob} onOpenChange={(open) => !open && setUpdateCoordJob(null)}>
+      <Dialog open={!!updateCoordJob} onOpenChange={(open) => !open && setUpdateCoordJob(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cập nhật tọa độ (x, y)</DialogTitle>
+            <DialogTitle>{t("jobs.toast.coordUpdateSuccess")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <Input 
-              placeholder="Latitude (x)" 
-              value={coords.lat} 
-              onChange={e => setCoords(prev => ({...prev, lat: e.target.value}))} 
+            <Input
+              placeholder="Latitude (x)"
+              value={coords.lat}
+              onChange={(e) => setCoords((prev) => ({ ...prev, lat: e.target.value }))}
             />
-            <Input 
-              placeholder="Longitude (y)" 
-              value={coords.lng} 
-              onChange={e => setCoords(prev => ({...prev, lng: e.target.value}))} 
+            <Input
+              placeholder="Longitude (y)"
+              value={coords.lng}
+              onChange={(e) => setCoords((prev) => ({ ...prev, lng: e.target.value }))}
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setUpdateCoordJob(null)}>Hủy</Button>
+            <Button variant="outline" onClick={() => setUpdateCoordJob(null)}>{t("common.cancel")}</Button>
             <Button onClick={handleUpdateCoords} disabled={isUpdating}>
-              {isUpdating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Lưu"}
+              {isUpdating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : t("common.save")}
             </Button>
           </DialogFooter>
         </DialogContent>

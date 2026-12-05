@@ -52,6 +52,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { formatNumber } from "@/lib/formatters";
 import { useSanityInterfaceText } from "@/lib/sanityInterfaceText";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 
@@ -152,8 +153,7 @@ const emptyJobFormValue: JobFormValue = {
   description: "",
 };
 
-const formatCurrencyAmount = (value: number) =>
-  new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(value);
+const formatCurrencyAmount = (value: number) => formatNumber(value);
 
 const normalizeStatus = (status?: string | null) => status?.trim().toUpperCase() || "PENDING";
 

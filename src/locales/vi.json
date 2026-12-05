@@ -261,6 +261,7 @@
     "heroSecurity": "Tài khoản được xác thực qua Supabase Auth và đồng bộ với hồ sơ ứng viên.",
     "title": "Đăng nhập",
     "description": "Nhập email và mật khẩu để truy cập tài khoản của bạn.",
+    "emailPlaceholder": "ten@example.com",
     "passwordLabel": "Mật khẩu",
     "passwordPlaceholder": "Nhập mật khẩu",
     "showPassword": "Hiện mật khẩu",
@@ -485,6 +486,7 @@
       "noCv": "Bạn chưa có CV nào",
       "noCvDesc": "Vui lòng tải lên CV trước khi nộp đơn.",
       "goToProfile": "Tải lên CV",
+      "defaultBadge": "Mặc định",
       "submit": "Gửi hồ sơ",
       "loginRequired": "Vui lòng đăng nhập để nộp đơn",
       "candidateOnly": "Chỉ tài khoản Ứng viên mới có thể nộp đơn",
@@ -728,8 +730,8 @@
     "companyAddress": "Địa chỉ",
     "emailNotifications": "Thông báo qua email",
     "emailNotificationsDescription": "Nhận cập nhật quan trọng về tài khoản và hồ sơ qua email.",
-    "emailNotificationsSaved": "Da luu tuy chon thong bao qua email.",
-    "emailNotificationsSaveError": "Khong the luu tuy chon thong bao qua email.",
+    "emailNotificationsSaved": "Đã lưu tùy chọn thông báo qua email.",
+    "emailNotificationsSaveError": "Không thể lưu tùy chọn thông báo qua email.",
     "cv_upload_time": "Ngày tải lên"
   },
   "avatarCrop": {
@@ -826,6 +828,7 @@
     "roleUpdateSuccess": "Đã cập nhật vai trò người dùng.",
     "roleUpdateForbidden": "Bạn không có quyền cập nhật vai trò người dùng này.",
     "roleUpdateError": "Không thể cập nhật vai trò người dùng.",
+    "roleChangeAdminConfirm": "Cấp quyền quản trị viên cho người dùng này?",
     "roleAdminLocked": "Hệ thống chỉ có một admin, không thể cấp vai trò admin cho người dùng khác.",
     "revokeRecruiterConfirm": "Thu hồi quyền tuyển dụng của người dùng này?",
     "revokeRecruiterSuccess": "Đã thu hồi quyền tuyển dụng.",
@@ -868,6 +871,7 @@
       "restrict": "Hạn chế",
       "unrestrict": "Bỏ hạn chế",
       "setRole": "Chọn vai trò",
+      "revokeRecruiter": "Thu hồi quyền tuyển dụng",
       "allRoles": "Tất cả vai trò",
       "allStatuses": "Tất cả trạng thái",
       "reviewCompanyRequest": "Duyệt xác thực công ty"
@@ -984,6 +988,7 @@
       "actions": {
         "USER_ROLE_UPDATED": "Cập nhật vai trò",
         "USER_RESTRICTION_UPDATED": "Cập nhật hạn chế",
+        "USER_DELETED": "Xóa người dùng",
         "ADMIN_JOB_CREATED": "Tạo bài đăng admin",
         "ADMIN_JOB_TRASHED": "Đưa bài vào thùng rác",
         "ADMIN_JOB_RESTORED": "Khôi phục bài đăng",
@@ -1010,6 +1015,7 @@
       "descriptions": {
         "USER_ROLE_UPDATED": "Cập nhật vai trò của {{email}} thành {{role}}",
         "USER_RESTRICTION_UPDATED": "Cập nhật trạng thái của {{email}} thành {{restricted}}",
+        "USER_DELETED": "Đã xóa người dùng {{email}}",
         "ADMIN_JOB_CREATED": "Tạo tin tuyển dụng: {{title}}",
         "ADMIN_JOB_UPDATED": "Cập nhật trạng thái hiển thị của tin tuyển dụng {{title}} thành {{status}}",
         "ADMIN_JOB_TRASHED": "Đưa tin tuyển dụng {{title}} vào thùng rác",
@@ -1196,7 +1202,10 @@
     "loadingTitle": "InternHiring",
     "loadingMessage": "Đang tải dữ liệu, vui lòng chờ trong giây lát.",
     "loadingInterface": "Đang tải giao diện",
-    "processingOverlay": "Đang xử lý yêu cầu"
+    "processingOverlay": "Đang xử lý yêu cầu",
+    "errorBoundaryTitle": "Đã xảy ra lỗi hiển thị",
+    "errorBoundaryDescription": "Một lỗi không mong muốn vừa xảy ra khi hiển thị trang. Vui lòng tải lại trang hoặc quay về trang chủ.",
+    "reloadPage": "Tải lại trang"
   },
   "companyProfile": {
     "noMap": "Chưa cấu hình bản đồ vị trí.",

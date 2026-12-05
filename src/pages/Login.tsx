@@ -237,12 +237,12 @@ const Login = () => {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel style={loginLabelStyle}>Email</FormLabel>
+                        <FormLabel style={loginLabelStyle}>{t("common.email")}</FormLabel>
                         <FormControl>
                           <div className="relative">
                             <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                             <Input
-                              placeholder="ten@example.com"
+                              placeholder={t("login.emailPlaceholder")}
                               className="h-10 pl-10"
                               style={loginInputStyle}
                               {...field}

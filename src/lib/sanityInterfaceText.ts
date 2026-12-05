@@ -462,8 +462,8 @@ const mergeProfileDefaultTextItems = (
       result[key] = {
         ...currentItem,
         ...profileDefaultItem,
-        valueVi: profileDefaultItem.value,
-        valueEn: profileDefaultItem.value,
+        valueVi: currentItem?.valueVi ?? profileDefaultItem.valueVi ?? profileDefaultItem.value,
+        valueEn: currentItem?.valueEn ?? profileDefaultItem.valueEn,
         textColor: currentItem?.textColor,
         backgroundColor: currentItem?.backgroundColor,
         borderColor: currentItem?.borderColor,
@@ -620,12 +620,12 @@ export const useSanityInterfaceText = (routePath: string) => {
 
   return useCallback(
     (key: string, fallback: string) => {
-      if (isLoading) return "";
+      if (isLoading) return fallback;
       const item = managedInterface.textItems[key];
-      const value = item ? selectLocalizedValue(item, i18n.language) : managedInterface.texts[key];
+      const value = item ? selectLocalizedValue(item, i18n.resolvedLanguage || i18n.language) : managedInterface.texts[key];
       return value === undefined ? fallback : value;
     },
-    [i18n.language, isLoading, managedInterface.textItems, managedInterface.texts],
+    [i18n.language, i18n.resolvedLanguage, isLoading, managedInterface.textItems, managedInterface.texts],
   );
 };
 
@@ -660,12 +660,12 @@ export const useSanityManagedInterface = (routePath: string) => {
 
   const text = useCallback(
     (key: string, fallback: string) => {
-      if (isLoading) return "";
+      if (isLoading) return fallback;
       const item = managedInterface.textItems[key];
-      const value = item ? selectLocalizedValue(item, i18n.language) : managedInterface.texts[key];
+      const value = item ? selectLocalizedValue(item, i18n.resolvedLanguage || i18n.language) : managedInterface.texts[key];
       return value === undefined ? fallback : value;
     },
-    [i18n.language, isLoading, managedInterface.textItems, managedInterface.texts],
+    [i18n.language, i18n.resolvedLanguage, isLoading, managedInterface.textItems, managedInterface.texts],
   );
 
   const textColor = useCallback(

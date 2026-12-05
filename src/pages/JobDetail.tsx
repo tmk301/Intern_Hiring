@@ -48,6 +48,7 @@ import {
   formatSalaryRangeLabel
 } from "@/components/jobs/jobFilterConfig";
 import { FavoriteJobButton } from "@/components/jobs/FavoriteJobButton";
+import { ApplyJobDialog } from "@/components/jobs/ApplyJobDialog";
 
 const getErrorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
@@ -471,8 +472,7 @@ const JobDetail: React.FC = () => {
         </div>
       </section>
 
-      {/* Apply Modal Selection */}
-      <Dialog
+      <ApplyJobDialog
         open={isApplyOpen}
         onOpenChange={(open) => {
           if (!open) {
@@ -480,87 +480,12 @@ const JobDetail: React.FC = () => {
             setSelectedCvId("");
           }
         }}
-      >
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>{t("jobs.apply.dialogTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("jobs.apply.dialogDescription")}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="py-4">
-            {!user?.cvList || user.cvList.length === 0 ? (
-              <div className="text-center py-6 border-2 border-dashed rounded-lg bg-slate-50">
-                <FileText className="mx-auto h-8 w-8 text-muted-foreground mb-3" />
-                <p className="text-sm font-medium text-slate-900">{t("jobs.apply.noCv")}</p>
-                <p className="text-sm text-muted-foreground mt-1 mb-4">
-                  {t("jobs.apply.noCvDesc")}
-                </p>
-                <Button variant="outline" onClick={() => navigate("/profile")}>
-                  {t("jobs.apply.goToProfile")}
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2">
-                {user.cvList.map((cv) => (
-                  <div
-                    key={cv.id}
-                    onClick={() => setSelectedCvId(cv.id)}
-                    className={`flex items-center gap-4 p-4 border rounded-xl cursor-pointer transition-all ${
-                      selectedCvId === cv.id
-                        ? "border-primary bg-primary/5 shadow-sm"
-                        : "border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                    }`}
-                  >
-                    <div
-                      className={`p-2 rounded-lg ${
-                        selectedCvId === cv.id ? "bg-primary/10 text-primary" : "bg-slate-100 text-slate-500"
-                      }`}
-                    >
-                      <FileText className="h-6 w-6" />
-                    </div>
-                    <div className="flex-1 overflow-hidden">
-                      <p className={`text-sm font-semibold truncate ${selectedCvId === cv.id ? "text-primary" : "text-slate-900"}`}>
-                        {cv.name}
-                      </p>
-                      <p className="text-xs text-slate-500 mt-1">
-                        {t("profile.cv_upload_time")}:{" "}
-                        {new Date(cv.uploadedAt).toLocaleDateString(dateLocale)}
-                        {cv.isDefault && (
-                          <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">
-                            Default
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                    <div
-                      className={`h-5 w-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                        selectedCvId === cv.id ? "border-primary" : "border-slate-300"
-                      }`}
-                    >
-                      {selectedCvId === cv.id && <div className="h-2.5 w-2.5 rounded-full bg-primary" />}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsApplyOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              onClick={submitApplication}
-              disabled={!selectedCvId || isApplying || !user?.cvList?.length}
-            >
-              {isApplying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {t("jobs.apply.submit")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        cvList={user?.cvList ?? []}
+        selectedCvId={selectedCvId}
+        onSelectCv={setSelectedCvId}
+        onSubmit={submitApplication}
+        isSubmitting={isApplying}
+      />
       <SanityPageSections routePath="/jobs/:jobId" placement="bottom" />
     </main>
   );

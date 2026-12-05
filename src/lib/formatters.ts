@@ -1,0 +1,58 @@
+import { getResolvedLanguage, normalizeLanguage } from "@/lib/i18n";
+
+export const getAppLocale = (language?: string | null): "vi-VN" | "en-US" =>
+  normalizeLanguage(language ?? getResolvedLanguage()) === "en" ? "en-US" : "vi-VN";
+
+export const getErrorMessage = (error: unknown, fallback: string): string =>
+  error instanceof Error && error.message ? error.message : fallback;
+
+export const formatDateOnly = (value?: string | number | Date | null, language?: string | null): string => {
+  if (value === null || value === undefined || value === "") return "-";
+  const locale = getAppLocale(language);
+
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+    const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+    if (year && month && day) {
+      return new Date(year, month - 1, day).toLocaleDateString(locale, {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      });
+    }
+  }
+
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleDateString(locale, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+};
+
+export const formatDateTime = (value?: string | number | Date | null, language?: string | null): string => {
+  if (value === null || value === undefined || value === "") return "-";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString(getAppLocale(language));
+};
+
+export const formatNumber = (value: number, language?: string | null): string =>
+  new Intl.NumberFormat(getAppLocale(language), { maximumFractionDigits: 0 }).format(value);
+
+export const formatCurrency = (amount: number, currency = "VND", language?: string | null): string =>
+  new Intl.NumberFormat(getAppLocale(language), {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(amount);
+
+export const parseJsonArray = <T,>(value?: string | null): T[] => {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+};

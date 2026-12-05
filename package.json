@@ -8,6 +8,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "preview": "vite preview",
     "sanity:dev": "npm --prefix sanity-studio run dev",
     "sanity:deploy": "npm --prefix sanity-studio run deploy"
