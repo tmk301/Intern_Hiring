@@ -40,7 +40,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useSanityInterfaceText } from "@/lib/sanityInterfaceText";
 
@@ -172,7 +172,6 @@ const getDominantImageColor = (imageUrl: string) =>
 const Profile = () => {
   const { user, token, refreshUser, isLoading } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
   const { t } = useTranslation();
   const uiText = useSanityInterfaceText("/profile");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -269,11 +268,7 @@ const Profile = () => {
           setCompanyProfile(null);
           const error = companyResult.reason as unknown;
           if (!isApiError(error) || (error.status !== 400 && error.status !== 404)) {
-            toast({
-              title: t("toast.error"),
-              description: getErrorMessage(error, t("profile.companyProfileLoadError")),
-              variant: "destructive",
-            });
+            toast.error(getErrorMessage(error, t("profile.companyProfileLoadError")));
           }
         }
 
@@ -286,7 +281,7 @@ const Profile = () => {
     return () => {
       mounted = false;
     };
-  }, [shouldShowCompanyProfile, t, toast, token]);
+  }, [shouldShowCompanyProfile, token]);
 
   useEffect(() => {
     setEmailNotificationsEnabled(user?.emailNotificationsEnabled ?? false);
@@ -340,22 +335,18 @@ const Profile = () => {
     if (files.length === 0) return;
 
     if (cvList.length + files.length > MAX_CVS) {
-      toast({
-        title: t("toast.error"),
-        description: t("profile.resumeMaxCountError", { count: MAX_CVS }),
-        variant: "destructive",
-      });
+      toast.error(t("profile.resumeMaxCountError", { count: MAX_CVS }));
       return;
     }
 
     const allowed = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
     if (files.some((file) => !allowed.includes(file.type))) {
-      toast({ title: t("toast.error"), description: t("profile.resumeTypeError"), variant: "destructive" });
+      toast.error(t("profile.resumeTypeError"));
       return;
     }
 
     if (files.some((file) => file.size > 10 * 1024 * 1024)) {
-      toast({ title: t("toast.error"), description: t("profile.resumeSizeError"), variant: "destructive" });
+      toast.error(t("profile.resumeSizeError"));
       return;
     }
 
@@ -387,10 +378,10 @@ const Profile = () => {
       await userApi.updateProfile(token, { cvList: updatedCvList });
 
       await refreshUser();
-      toast({ title: t("toast.success"), description: t("profile.resumeUploadSuccess") });
+      toast.success(t("profile.resumeUploadSuccess"));
     } catch (err: unknown) {
       console.error('Resume upload failed:', err);
-      toast({ title: t("toast.error"), description: getErrorMessage(err, t("profile.resumeUploadError")), variant: "destructive" });
+      toast.error(getErrorMessage(err, t("profile.resumeUploadError")));
     } finally {
       setIsUploadingResume(false);
     }
@@ -408,9 +399,9 @@ const Profile = () => {
       await userApi.updateProfile(token, { cvList: updatedCvList });
       await refreshUser();
 
-      toast({ title: t("toast.success"), description: t("profile.resumeDeleteSuccess") });
+      toast.success(t("profile.resumeDeleteSuccess"));
     } catch (err: unknown) {
-      toast({ title: t("toast.error"), description: t("profile.resumeDeleteError"), variant: "destructive" });
+      toast.error(t("profile.resumeDeleteError"));
     }
   };
 
@@ -424,9 +415,9 @@ const Profile = () => {
       await userApi.updateProfile(token, { cvList: updatedCvList });
       await refreshUser();
 
-      toast({ title: t("toast.success"), description: t("profile.defaultCvSuccess") });
+      toast.success(t("profile.defaultCvSuccess"));
     } catch (err: unknown) {
-      toast({ title: t("toast.error"), description: t("profile.defaultCvError"), variant: "destructive" });
+      toast.error(t("profile.defaultCvError"));
     }
   };
 
@@ -470,14 +461,10 @@ const Profile = () => {
       await refreshUser();
       setIsCropDialogOpen(false);
       setCropImageSrc("");
-      toast({ title: t("toast.success"), description: t("profile.avatarUploadSuccess") });
+      toast.success(t("profile.avatarUploadSuccess"));
     } catch (err: unknown) {
       console.error("Avatar upload failed:", err);
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("profile.avatarUploadError")),
-        variant: "destructive",
-      });
+      toast.error(getErrorMessage(err, t("profile.avatarUploadError")));
     } finally {
       setIsUploading(false);
     }
@@ -489,11 +476,11 @@ const Profile = () => {
 
     // Validate file
     if (!file.type.startsWith("image/")) {
-      toast({ title: t("toast.error"), description: t("profile.avatarTypeError"), variant: "destructive" });
+      toast.error(t("profile.avatarTypeError"));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast({ title: t("toast.error"), description: t("profile.avatarSizeError"), variant: "destructive" });
+      toast.error(t("profile.avatarSizeError"));
       return;
     }
 
@@ -510,11 +497,7 @@ const Profile = () => {
   const handleSave = async () => {
     const normalizedDob = parseProfileDate(formData.dob);
     if (normalizedDob === undefined) {
-      toast({
-        title: t("toast.error"),
-        description: t("profile.dobFormatError"),
-        variant: "destructive",
-      });
+      toast.error(t("profile.dobFormatError"));
       return;
     }
 
@@ -527,13 +510,9 @@ const Profile = () => {
 
       await refreshUser();
       setIsEditing(false);
-      toast({ title: t("toast.success"), description: t("profile.profileUpdateSuccess") });
+      toast.success(t("profile.profileUpdateSuccess"));
     } catch (err: unknown) {
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("profile.profileUpdateError")),
-        variant: "destructive",
-      });
+      toast.error(getErrorMessage(err, t("profile.profileUpdateError")));
     } finally {
       setIsSaving(false);
     }
@@ -541,15 +520,15 @@ const Profile = () => {
 
   const handleChangePassword = async () => {
     if (!passwordData.currentPassword) {
-      toast({ title: t("toast.error"), description: t("profile.currentPasswordRequired"), variant: "destructive" });
+      toast.error(t("profile.currentPasswordRequired"));
       return;
     }
     if (passwordData.newPassword.length < 6) {
-      toast({ title: t("toast.error"), description: t("validation.passwordMin"), variant: "destructive" });
+      toast.error(t("validation.passwordMin"));
       return;
     }
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      toast({ title: t("toast.error"), description: t("validation.passwordMismatch"), variant: "destructive" });
+      toast.error(t("validation.passwordMismatch"));
       return;
     }
 
@@ -561,7 +540,7 @@ const Profile = () => {
       });
 
       if (verifyError) {
-        toast({ title: t("toast.error"), description: t("profile.currentPasswordInvalid"), variant: "destructive" });
+        toast.error(t("profile.currentPasswordInvalid"));
         return;
       }
 
@@ -572,13 +551,9 @@ const Profile = () => {
       if (error) throw error;
 
       setPasswordData({ currentPassword: "", newPassword: "", confirmPassword: "" });
-      toast({ title: t("toast.success"), description: t("profile.passwordChanged") });
+      toast.success(t("profile.passwordChanged"));
     } catch (err: unknown) {
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("profile.passwordChangeError")),
-        variant: "destructive",
-      });
+      toast.error(getErrorMessage(err, t("profile.passwordChangeError")));
     } finally {
       setIsChangingPassword(false);
     }
@@ -589,14 +564,10 @@ const Profile = () => {
     try {
       await userApi.updateProfile(token, { themeColor });
       await refreshUser();
-      toast({ title: t("toast.success"), description: successMessage });
+      toast.success(successMessage);
       return true;
     } catch (err: unknown) {
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("profile.themeColorSaveError")),
-        variant: "destructive",
-      });
+      toast.error(getErrorMessage(err, t("profile.themeColorSaveError")));
       return false;
     } finally {
       setIsSavingTheme(false);
@@ -634,17 +605,10 @@ const Profile = () => {
     try {
       await userApi.updateProfile(token, { emailNotificationsEnabled: checked });
       await refreshUser();
-      toast({
-        title: t("toast.success"),
-        description: t("profile.emailNotificationsSaved"),
-      });
+      toast.success(t("profile.emailNotificationsSaved"));
     } catch (err: unknown) {
       setEmailNotificationsEnabled(previousValue);
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("profile.emailNotificationsSaveError")),
-        variant: "destructive",
-      });
+      toast.error(getErrorMessage(err, t("profile.emailNotificationsSaveError")));
     } finally {
       setIsSavingEmailNotifications(false);
     }
@@ -652,7 +616,7 @@ const Profile = () => {
 
   const handleMatchAvatarColor = async () => {
     if (!user.avatarUrl) {
-      toast({ title: t("toast.error"), description: t("profile.avatarColorMissing"), variant: "destructive" });
+      toast.error(t("profile.avatarColorMissing"));
       return;
     }
 
@@ -661,13 +625,9 @@ const Profile = () => {
       const themeColor = await getDominantImageColor(user.avatarUrl);
       await userApi.updateProfile(token, { themeColor });
       await refreshUser();
-      toast({ title: t("toast.success"), description: t("profile.avatarColorMatched") });
+      toast.success(t("profile.avatarColorMatched"));
     } catch (err: unknown) {
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("profile.avatarColorMatchError")),
-        variant: "destructive",
-      });
+      toast.error(getErrorMessage(err, t("profile.avatarColorMatchError")));
     } finally {
       setIsSavingTheme(false);
     }

@@ -36,8 +36,8 @@ import {
 } from "@/components/jobs/jobFilterConfig";
 import { getVietnamProvinceOptions, getVietnamWardOptions } from "@/lib/vietnamProvinces";
 import { paginateItems } from "@/lib/pagination";
-import { useAuth } from "@/context/AuthContext"; // MỚI THÊM
-import { useToast } from "@/hooks/use-toast"; // MỚI THÊM
+import { useAuth } from "@/context/AuthContext";
+import { toast } from "sonner";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 import { useSanityManagedInterface } from "@/lib/sanityInterfaceText";
 import { FavoriteJobButton } from "@/components/jobs/FavoriteJobButton";
@@ -344,14 +344,12 @@ const Jobs: React.FC = () => {
   const [jobs, setJobs] = useState<PublicJobPost[]>([]);
   const [filterValue, setFilterValue] = useState<JobFilterValue>({
     ...emptyJobFilterValue,
-    city: "79",
     keyword: initialKeyword,
   });
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { user, token } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
   const { text: uiText, pageContent } = useSanityManagedInterface("/jobs");
   const [applyJobId, setApplyJobId] = useState<string | number | null>(null);
   const [selectedCvId, setSelectedCvId] = useState<string>("");
@@ -425,7 +423,7 @@ const Jobs: React.FC = () => {
         setJobs(jobsResult || []);
       } catch (error: unknown) {
         if (!mounted) return;
-        setErrorMessage(getErrorMessage(error, t("jobs.page.loadError")));
+        setErrorMessage(getErrorMessage(error, "jobs.page.loadError"));
         setJobs([]);
       } finally {
         if (mounted) {
@@ -437,7 +435,7 @@ const Jobs: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     if (!token || user?.role !== "CANDIDATE") {
@@ -537,11 +535,11 @@ const Jobs: React.FC = () => {
       setJobs((currentJobs) =>
         currentJobs.map((job) => (String(job.id) === String(updatedJob.id) ? updatedJob : job)),
       );
-      toast({ title: t("toast.success"), description: t("jobs.toast.coordUpdateSuccess") });
+      toast.success(t("jobs.toast.coordUpdateSuccess"));
       setUpdateCoordJob(null);
       setCoords({ lat: "", lng: "" });
     } catch (error) {
-      toast({ title: t("toast.error"), description: t("jobs.toast.coordUpdateError"), variant: "destructive" });
+      toast.error(t("jobs.toast.coordUpdateError"));
     } finally {
       setIsUpdating(false);
     }
@@ -549,12 +547,12 @@ const Jobs: React.FC = () => {
 
   const handleOpenApplyModal = (jobId: string | number) => {
     if (!user || !token) {
-      toast({ description: t("jobs.toast.loginRequired"), variant: "default" });
+      toast.info(t("jobs.toast.loginRequired"));
       navigate("/login");
       return;
     }
     if (user.role !== "CANDIDATE") {
-      toast({ description: t("jobs.toast.candidateOnly"), variant: "destructive" });
+      toast.error(t("jobs.toast.candidateOnly"));
       return;
     }
     const defaultCv = user.cvList?.find((cv) => cv.isDefault) ?? user.cvList?.[0];
@@ -567,17 +565,11 @@ const Jobs: React.FC = () => {
     setIsApplying(true);
     try {
       await candidateApi.applyJob(token, applyJobId, selectedCvId);
-      toast({ title: t("toast.success"), description: t("jobs.toast.applySuccess") });
+      toast.success(t("jobs.toast.applySuccess"));
       setApplyJobId(null);
       setSelectedCvId("");
     } catch (error: unknown) {
-
-
-      toast({ 
-        title: t("toast.error"), 
-        description: getErrorMessage(error, t("jobs.apply.error")),
-        variant: "destructive" 
-      });
+      toast.error(getErrorMessage(error, t("jobs.apply.error")));
     } finally {
       setIsApplying(false);
     }
@@ -603,7 +595,7 @@ const Jobs: React.FC = () => {
           options={filterOptions}
           value={filterValue}
           onChange={handleFilterChange}
-          onReset={() => handleFilterChange({ ...emptyJobFilterValue, city: "79" })}
+          onReset={() => handleFilterChange({ ...emptyJobFilterValue })}
         />}
 
         {pageContent.resultsVisible !== false && <div id="ket-qua-tim-kiem" className="space-y-6">
@@ -620,7 +612,9 @@ const Jobs: React.FC = () => {
           </Card>
         ) : errorMessage ? (
           <Card>
-            <CardContent className="py-10 text-center text-sm text-destructive">{errorMessage}</CardContent>
+            <CardContent className="py-10 text-center text-sm text-destructive">
+              {errorMessage === "jobs.page.loadError" ? t("jobs.page.loadError") : errorMessage}
+            </CardContent>
           </Card>
         ) : filteredJobs.length === 0 ? (
           <Card>

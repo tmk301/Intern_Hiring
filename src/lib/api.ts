@@ -1,4 +1,5 @@
 import { endGlobalLoading, startGlobalLoading } from "@/lib/globalLoading";
+import i18n from "@/lib/i18n";
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") || "http://localhost:8080";
@@ -58,8 +59,7 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
-  const method = options.method?.toUpperCase() || "GET";
-  const shouldUseGlobalLoading = globalLoading || ["POST", "PUT", "PATCH", "DELETE"].includes(method);
+  const shouldUseGlobalLoading = Boolean(globalLoading);
 
   signal?.addEventListener("abort", () => controller.abort(), { once: true });
 
@@ -72,7 +72,7 @@ export async function apiRequest<T>(
       signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
-        "Accept-Language": localStorage.getItem("i18nextLng") || "vi",
+        "Accept-Language": i18n.resolvedLanguage || i18n.language || "vi",
         ...headers,
       },
     });
@@ -333,6 +333,7 @@ export type RecruiterJobChangeLog = {
 export type AuditAction =
   | "USER_ROLE_UPDATED"
   | "USER_RESTRICTION_UPDATED"
+  | "USER_DELETED"
   | "ADMIN_JOB_CREATED"
   | "ADMIN_JOB_UPDATED"
   | "ADMIN_JOB_TRASHED"
@@ -612,9 +613,10 @@ export const recruiterApi = {
       headers: authHeaders(token),
     }),
 
-  listJobs: (token: string) =>
+  listJobs: (token: string, includeTrash = false) =>
     apiRequest<RecruiterJobPost[]>("/api/recruiter/jobs", {
       headers: authHeaders(token),
+      params: { includeTrash },
     }),
 
   createJob: (token: string, data: RecruiterJobPayload) =>
@@ -649,11 +651,16 @@ export const recruiterApi = {
       headers: authHeaders(token),
     }),
 
+  restoreJob: (token: string, id: string | number) =>
+    apiRequest<RecruiterJobPost>(`/api/recruiter/jobs/${encodeURIComponent(String(id))}/restore`, {
+      method: "PATCH",
+      headers: authHeaders(token),
+    }),
+
   // Duyet CV ứng tuyển cho một job cụ thể
   listJobApplications: (token: string, jobId: string | number) =>
     apiRequest<CandidateApplication[]>(`/api/recruiter/jobs/${encodeURIComponent(String(jobId))}/applications`, {
       headers: authHeaders(token),
-      params: jobId ? { jobId } : undefined,
     }),
 
   updateApplicationStatus: (token: string, jobId: string | number, applicationId: string | number, status: CandidateApplication["status"]) =>

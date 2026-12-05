@@ -29,7 +29,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import { isSafeGoogleMapsEmbedUrl } from "@/lib/urlSafety";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 import {
   jobApi,
@@ -63,7 +64,6 @@ const JobDetail: React.FC = () => {
   const { jobId } = useParams();
   const navigate = useNavigate();
   const { user, token } = useAuth();
-  const { toast } = useToast();
 
   const [job, setJob] = useState<PublicJobPost | null>(null);
   const [company, setCompany] = useState<CompanyProfile | null>(null);
@@ -108,7 +108,7 @@ const JobDetail: React.FC = () => {
         }
       } catch (err: unknown) {
         if (mounted) {
-          setErrorMsg(getErrorMessage(err, t("jobs.page.loadError")));
+          setErrorMsg(getErrorMessage(err, "jobs.page.loadError"));
         }
       } finally {
         if (mounted) {
@@ -121,7 +121,7 @@ const JobDetail: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [canViewManagedJob, jobId, t, token]);
+  }, [canViewManagedJob, jobId, token]);
 
   useEffect(() => {
     if (!jobId || !token || user?.role !== "CANDIDATE") {
@@ -152,12 +152,12 @@ const JobDetail: React.FC = () => {
 
   const handleOpenApplyModal = () => {
     if (!user || !token) {
-      toast({ description: t("jobs.apply.loginRequired"), variant: "default" });
+      toast.info(t("jobs.apply.loginRequired"));
       navigate("/login");
       return;
     }
     if (user.role !== "CANDIDATE") {
-      toast({ description: t("jobs.apply.candidateOnly"), variant: "destructive" });
+      toast.error(t("jobs.apply.candidateOnly"));
       return;
     }
     const defaultCv = user.cvList?.find((cv) => cv.isDefault) ?? user.cvList?.[0];
@@ -171,15 +171,11 @@ const JobDetail: React.FC = () => {
     setIsApplying(true);
     try {
       await candidateApi.applyJob(token, job.id, selectedCvId);
-      toast({ title: t("toast.success"), description: t("jobs.apply.success") });
+      toast.success(t("jobs.apply.success"));
       setIsApplyOpen(false);
       setSelectedCvId("");
     } catch (err: unknown) {
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("jobs.apply.error")),
-        variant: "destructive"
-      });
+      toast.error(getErrorMessage(err, t("jobs.apply.error")));
     } finally {
       setIsApplying(false);
     }
@@ -198,7 +194,9 @@ const JobDetail: React.FC = () => {
       <div className="container mx-auto px-4 py-16 text-center">
         <Card className="mx-auto max-w-md p-6">
           <h2 className="text-xl font-bold text-destructive mb-4">{t("toast.error")}</h2>
-          <p className="text-slate-600 mb-6">{errorMsg || t("jobs.page.emptyTitle")}</p>
+          <p className="text-slate-600 mb-6">
+            {errorMsg === "jobs.page.loadError" ? t("jobs.page.loadError") : (errorMsg || t("jobs.page.emptyTitle"))}
+          </p>
           <Button onClick={() => navigate(-1)}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             {t("common.back")}
@@ -442,7 +440,7 @@ const JobDetail: React.FC = () => {
             )}
 
             {/* Google Map Card */}
-            {company && company.mapUrl && (
+            {company && isSafeGoogleMapsEmbedUrl(company.mapUrl) && (
               <Card className="border-slate-100 shadow-sm overflow-hidden">
                 <CardHeader className="py-4">
                   <CardTitle className="text-sm font-bold flex items-center gap-2">

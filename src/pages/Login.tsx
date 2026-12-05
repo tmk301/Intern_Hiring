@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { authApi, isApiError } from "@/lib/api";
 import { isAdminRole, isModeratorRole, isRecruiterRole, isRestrictedAccount } from "@/lib/roles";
 import { defaultManagedSiteConfig, loadLoginHeroConfig, type LoginHeroConfig } from "@/lib/siteConfig";
+import { isSafeImageUrl } from "@/lib/urlSafety";
 import { useAuth } from "@/context/AuthContext";
 import ResetPasswordDialog from "@/components/ResetPasswordDialog";
 import {
@@ -194,7 +195,7 @@ const Login = () => {
             className="hidden bg-cover bg-center p-8 md:flex md:flex-col md:justify-between"
             style={{
               backgroundColor: loginHero.backgroundColor,
-              backgroundImage: loginHero.imageUrl
+              backgroundImage: isSafeImageUrl(loginHero.imageUrl)
                 ? `linear-gradient(180deg, ${loginHero.backgroundColor}dd, ${loginHero.backgroundColor}f2), url(${loginHero.imageUrl})`
                 : undefined,
               color: loginHero.textColor,

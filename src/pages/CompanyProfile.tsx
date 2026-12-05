@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
+import { isSafeGoogleMapsEmbedUrl } from "@/lib/urlSafety";
 
 type CompanyAddress = {
   headOffice?: string;
@@ -204,7 +205,7 @@ const CompanyProfile: React.FC = () => {
             </CardHeader>
             <Separator />
             <CardContent className="p-4">
-              {company.mapUrl ? (
+              {isSafeGoogleMapsEmbedUrl(company.mapUrl) ? (
                 <div className="w-full overflow-hidden rounded-lg border bg-white p-1">
                   <iframe
                     src={company.mapUrl}

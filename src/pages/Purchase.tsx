@@ -1184,6 +1184,7 @@ export const Purchase = () => {
                 >
                   {t("paymentTitle")}
                 </h2>
+                {import.meta.env.DEV && (
                 <div
                   className="my-6 grid grid-cols-3 gap-1.5 rounded-lg border border-border bg-secondary p-[5px]"
                   role="group"
@@ -1222,6 +1223,7 @@ export const Purchase = () => {
                     </button>
                   ))}
                 </div>
+                )}
                 <div id="payment-content">
                   {paymentTab === "STRIPE" ? (
                     <div className="grid gap-5">

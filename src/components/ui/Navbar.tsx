@@ -1,4 +1,3 @@
-import { MembershipModal } from "@/components/MembershipModal";
 import { MemberBadge } from "@/components/MemberBadge";
 import { isUserMember } from "@/lib/api";
 import React, { useState } from "react";
@@ -53,7 +52,6 @@ const Navbar = () => {
   const showRecruitmentNavItem = !isAuthenticated || isCandidateRole(user?.role);
 
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
-  const [isMembershipModalOpen, setIsMembershipModalOpen] = useState(false);
 
   const handleLogoutClick = () => {
     setIsLogoutDialogOpen(true);
@@ -358,10 +356,6 @@ const Navbar = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <MembershipModal
-        isOpen={isMembershipModalOpen}
-        onClose={() => setIsMembershipModalOpen(false)}
-      />
     </nav>
   );
 };
