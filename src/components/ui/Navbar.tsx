@@ -10,6 +10,9 @@ import {
   Sheet,
   SheetClose,
   SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 import {
@@ -222,12 +225,16 @@ const Navbar = () => {
           <div className="xl:hidden">
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <Menu className="h-5 w-5" />
+                <Button variant="ghost" size="icon" aria-label={t("nav.menu")}>
+                  <Menu className="h-5 w-5" aria-hidden="true" />
                 </Button>
               </SheetTrigger>
 
               <SheetContent side="right" className="w-64">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>{brandName}</SheetTitle>
+                  <SheetDescription>{t("nav.menu")}</SheetDescription>
+                </SheetHeader>
                 <div className="mt-6 flex flex-col gap-4">
                   <LanguageSwitcher />
 
@@ -288,20 +295,24 @@ const Navbar = () => {
                       </>
                     ) : (
                       <>
-                        <Button
-                          variant="cta"
-                          className="w-full mb-2 bg-primary text-primary-foreground hover:bg-primary-dark"
-                          onClick={() => navigate("/login")}
-                        >
-                          {t("nav.login")}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="w-full border-primary bg-white text-primary hover:bg-primary/10 hover:text-primary"
-                          onClick={() => navigate("/register")}
-                        >
-                          {t("nav.register")}
-                        </Button>
+                        <SheetClose asChild>
+                          <Button
+                            variant="cta"
+                            className="w-full mb-2 bg-primary text-primary-foreground hover:bg-primary-dark"
+                            onClick={() => navigate("/login")}
+                          >
+                            {t("nav.login")}
+                          </Button>
+                        </SheetClose>
+                        <SheetClose asChild>
+                          <Button
+                            variant="outline"
+                            className="w-full border-primary bg-white text-primary hover:bg-primary/10 hover:text-primary"
+                            onClick={() => navigate("/register")}
+                          >
+                            {t("nav.register")}
+                          </Button>
+                        </SheetClose>
                       </>
                     )}
                   </div>

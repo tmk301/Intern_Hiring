@@ -200,7 +200,7 @@ export default function ResetPasswordDialog({ open, onOpenChange }: Props) {
                         <Input
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            placeholder="ten@example.com"
+                            placeholder={t("login.emailPlaceholder")}
                             className="mt-2"
                             disabled={isSubmitting}
                         />

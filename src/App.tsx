@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { RoleRoute } from "./components/auth/RoleRoute";
 import Navbar from "./components/ui/Navbar";
+import { SiteFooter } from "./components/ui/SiteFooter";
 import { USER_ROLES } from "./lib/roles";
 import { SanityCustomSections } from "./components/sanity/SanityPageSections";
 import { useSanityManagedInterface } from "./lib/sanityInterfaceText";
@@ -204,33 +205,36 @@ const App = () => (
             <ScrollToTop />
             <SanityContentGate>
               <Navbar />
-              <div className="pt-16">
+              <div className="flex min-h-screen flex-col pt-16">
                 <RestrictedAccountBanner />
-                <Suspense fallback={<LoadingScreen />}>
-                  <Routes>
-                    <Route path="/" element={<Home />} />
-                    <Route path="/jobs" element={<Jobs />} />
-                    <Route path="/jobs/:jobId" element={<JobDetail />} />
-                    <Route path="/auth" element={<Auth />} />
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/register" element={<Register />} />
-                    <Route path="/profile" element={<Profile />} />
-                    <Route path="/purchase" element={<Purchase />} />
-                    <Route path="/membership" element={<Purchase />} />
-                    <Route path="/companies/:companyId" element={<CompanyProfile />} />
-                    <Route path="/reset-password" element={<ResetPasswordPage />} />
-                    <Route path="/admin" element={<RoleRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminDashboard /></RoleRoute>} />
-                    <Route path="/admin/users/:userId" element={<RoleRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminUserProfile /></RoleRoute>} />
-                    <Route path="/admin/company-reviews/:applicationId" element={<RoleRoute allowedRoles={[USER_ROLES.ADMIN, USER_ROLES.MODERATOR]}><AdminCompanyReview /></RoleRoute>} />
-                    <Route path="/recruiter" element={<RoleRoute allowedRoles={[USER_ROLES.RECRUITER]}><RecruiterDashboard /></RoleRoute>} />
-                    <Route path="/recruiter-verification" element={<RoleRoute allowedRoles={[USER_ROLES.CANDIDATE, USER_ROLES.RECRUITER]}><RecruiterVerification /></RoleRoute>} />
-                    <Route path="/moderator" element={<RoleRoute allowedRoles={[USER_ROLES.MODERATOR]}><ModeratorDashboard /></RoleRoute>} />
-                    <Route path="/applications" element={<RoleRoute allowedRoles={[USER_ROLES.CANDIDATE]}><Applications /></RoleRoute>} />
-                    {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </Suspense>
+                <div className="flex flex-1 flex-col">
+                  <Suspense fallback={<LoadingScreen />}>
+                    <Routes>
+                      <Route path="/" element={<Home />} />
+                      <Route path="/jobs" element={<Jobs />} />
+                      <Route path="/jobs/:jobId" element={<JobDetail />} />
+                      <Route path="/auth" element={<Auth />} />
+                      <Route path="/login" element={<Login />} />
+                      <Route path="/register" element={<Register />} />
+                      <Route path="/profile" element={<Profile />} />
+                      <Route path="/purchase" element={<Purchase />} />
+                      <Route path="/membership" element={<Purchase />} />
+                      <Route path="/companies/:companyId" element={<CompanyProfile />} />
+                      <Route path="/reset-password" element={<ResetPasswordPage />} />
+                      <Route path="/admin" element={<RoleRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminDashboard /></RoleRoute>} />
+                      <Route path="/admin/users/:userId" element={<RoleRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminUserProfile /></RoleRoute>} />
+                      <Route path="/admin/company-reviews/:applicationId" element={<RoleRoute allowedRoles={[USER_ROLES.ADMIN, USER_ROLES.MODERATOR]}><AdminCompanyReview /></RoleRoute>} />
+                      <Route path="/recruiter" element={<RoleRoute allowedRoles={[USER_ROLES.RECRUITER]}><RecruiterDashboard /></RoleRoute>} />
+                      <Route path="/recruiter-verification" element={<RoleRoute allowedRoles={[USER_ROLES.CANDIDATE, USER_ROLES.RECRUITER]}><RecruiterVerification /></RoleRoute>} />
+                      <Route path="/moderator" element={<RoleRoute allowedRoles={[USER_ROLES.MODERATOR]}><ModeratorDashboard /></RoleRoute>} />
+                      <Route path="/applications" element={<RoleRoute allowedRoles={[USER_ROLES.CANDIDATE]}><Applications /></RoleRoute>} />
+                      {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
+                </div>
                 <SanityCustomSections />
+                <SiteFooter />
               </div>
             </SanityContentGate>
           </BrowserRouter>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -46,6 +46,7 @@ const Login = () => {
   const [isResetOpen, setIsResetOpen] = useState(false);
   const [loginHero, setLoginHero] = useState<LoginHeroConfig>(defaultManagedSiteConfig.loginHero);
   const [isHeroLoading, setIsHeroLoading] = useState(true);
+  const hasLoadedHeroRef = useRef(false);
   const navigate = useNavigate();
   const loginSchema = useMemo(
     () =>
@@ -90,10 +91,15 @@ const Login = () => {
   useEffect(() => {
     let mounted = true;
 
-    setIsHeroLoading(true);
+    if (!hasLoadedHeroRef.current) {
+      setIsHeroLoading(true);
+    }
     loadLoginHeroConfig(i18n.language)
       .then((hero) => {
-        if (mounted) setLoginHero(hero);
+        if (mounted) {
+          setLoginHero(hero);
+          hasLoadedHeroRef.current = true;
+        }
       })
       .finally(() => {
         if (mounted) setIsHeroLoading(false);
@@ -185,9 +191,9 @@ const Login = () => {
     >
       <div className="container mx-auto flex min-h-[calc(100dvh-4rem)] items-center justify-center px-3 py-4 sm:px-4">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0.92, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
+          transition={{ duration: 0.15 }}
           className="grid w-full max-w-5xl overflow-hidden rounded-xl border shadow-strong md:grid-cols-[1fr_0.85fr]"
           style={{ backgroundColor: loginHero.formBackgroundColor }}
         >

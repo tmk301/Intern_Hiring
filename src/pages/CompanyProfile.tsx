@@ -12,7 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 import { isSafeGoogleMapsEmbedUrl } from "@/lib/urlSafety";
-import { parseJsonArray } from "@/lib/formatters";
+import { formatCompanySize, parseJsonArray } from "@/lib/formatters";
 
 type CompanyAddress = {
   headOffice?: string;
@@ -67,7 +67,9 @@ const CompanyProfile: React.FC = () => {
 
           <div className="overflow-hidden rounded-lg border bg-white">
             {company.coverUrl ? (
-              <img src={company.coverUrl} alt="" className="h-56 w-full object-cover" />
+              <div className="flex h-56 w-full items-center justify-center bg-slate-100">
+                <img src={company.coverUrl} alt="" className="h-full w-full object-contain" />
+              </div>
             ) : (
               <div className="flex h-56 w-full items-center justify-center bg-slate-100">
                 <ImageIcon className="h-10 w-10 text-muted-foreground" />
@@ -120,7 +122,7 @@ const CompanyProfile: React.FC = () => {
               </div>
               <div>
                 <div className="text-xs font-semibold text-muted-foreground">{t("recruiterVerification.fields.companySize")}</div>
-                <div className="mt-1 text-sm">{company.companySize}</div>
+                <div className="mt-1 text-sm">{formatCompanySize(company.companySize, t)}</div>
               </div>
               <div>
                 <div className="text-xs font-semibold text-muted-foreground">{t("profile.companyPhone")}</div>

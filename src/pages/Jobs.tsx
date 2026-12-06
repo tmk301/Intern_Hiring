@@ -271,9 +271,9 @@ const Jobs: React.FC = () => {
                     onClick={() => navigate(`/jobs/${job.id}`)}
                   >
                     <CardHeader className="space-y-3">
-                      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                        <div>
-                          <CardTitle className="text-xl" style={{color: pageContent.jobCardTitleColor ? String(pageContent.jobCardTitleColor) : undefined}}>{job.title || t("jobs.page.untitled")}</CardTitle>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <CardTitle className="text-xl leading-snug" style={{color: pageContent.jobCardTitleColor ? String(pageContent.jobCardTitleColor) : undefined}}>{job.title || t("jobs.page.untitled")}</CardTitle>
                           <p className="mt-1 text-sm font-medium text-slate-700" style={{color: pageContent.jobCardTextColor ? String(pageContent.jobCardTextColor) : undefined}}>
                             {job.company || job.employerName || t("jobs.page.notProvided")}
                           </p>
@@ -282,26 +282,26 @@ const Jobs: React.FC = () => {
                           jobId={job.id}
                           isFavorited={isJobFavorited(job.id)}
                           onFavoriteChange={handleFavoriteChange}
-                          className="self-start relative z-10"
+                          className="shrink-0 relative z-10"
                         />
                       </div>
                       <div className="flex flex-wrap gap-2.5 text-sm text-muted-foreground">
                         {job.location && (
-                          <span className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1">
-                            <MapPin className="h-4 w-4 text-primary" />
-                            {job.location}
+                          <span className="flex items-start gap-1.5 rounded-2xl bg-secondary px-3 py-1 leading-snug">
+                            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                            <span>{job.location}</span>
                           </span>
                         )}
                         {job.createdAt && (
                           <span className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1">
-                            <CalendarDays className="h-4 w-4 text-primary" />
-                            {formatDateOnly(job.createdAt, i18n.resolvedLanguage)}
+                            <CalendarDays className="h-4 w-4 shrink-0 text-primary" />
+                            <span>{formatDateOnly(job.createdAt, i18n.resolvedLanguage)}</span>
                           </span>
                         )}
                         {job.applicationDeadline && (
                           <span className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1">
-                            <CalendarDays className="h-4 w-4 text-primary" />
-                            {uiText("jobs.page.applicationDeadline", t("jobs.page.applicationDeadline"))}: {formatDateOnly(job.applicationDeadline, i18n.resolvedLanguage)}
+                            <CalendarDays className="h-4 w-4 shrink-0 text-primary" />
+                            <span>{uiText("jobs.page.applicationDeadline", t("jobs.page.applicationDeadline"))}: {formatDateOnly(job.applicationDeadline, i18n.resolvedLanguage)}</span>
                           </span>
                         )}
                       </div>

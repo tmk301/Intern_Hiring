@@ -39,7 +39,7 @@ import {
 } from "@/components/jobs/jobFilterConfig";
 import { FavoriteJobButton } from "@/components/jobs/FavoriteJobButton";
 import { ApplyJobDialog } from "@/components/jobs/ApplyJobDialog";
-import { formatDateOnly, getErrorMessage } from "@/lib/formatters";
+import { formatCompanySize, formatDateOnly, getErrorMessage } from "@/lib/formatters";
 import { useFavoriteJobs } from "@/hooks/useFavoriteJobs";
 
 const JobDetail: React.FC = () => {
@@ -321,8 +321,8 @@ const JobDetail: React.FC = () => {
             {company && (
               <Card className="border-slate-100 shadow-sm overflow-hidden">
                 {company.coverUrl && (
-                  <div className="h-24 w-full bg-slate-200">
-                    <img src={company.coverUrl} alt="" className="h-full w-full object-cover" />
+                  <div className="h-32 w-full bg-slate-100">
+                    <img src={company.coverUrl} alt="" className="h-full w-full object-contain" />
                   </div>
                 )}
                 <CardContent className="p-5 space-y-4 text-sm relative">
@@ -344,7 +344,7 @@ const JobDetail: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <Building2 className="h-4 w-4 text-slate-400 shrink-0" />
                       <span className="text-slate-600">
-                        {t("recruiterVerification.fields.companySize")}: {company.companySize || "-"}
+                        {t("recruiterVerification.fields.companySize")}: {formatCompanySize(company.companySize, t)}
                       </span>
                     </div>
 

@@ -235,7 +235,8 @@
     "recruitment": "Recruitment",
     "recruiter": "Recruiter",
     "candidate": "Candidate",
-    "auditLog": "Audit log"
+    "auditLog": "Audit log",
+    "menu": "Navigation menu"
   },
   "notifications": {
     "buttonLabel": "Notifications",

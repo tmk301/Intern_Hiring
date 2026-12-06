@@ -91,3 +91,21 @@ export const compareNullable = (
 
   return direction === "asc" ? compare : -compare;
 };
+
+const COMPANY_SIZE_KEYS: Record<string, string> = {
+  "1": "recruiterVerification.companySizes.micro",
+  "2": "recruiterVerification.companySizes.small",
+  "3": "recruiterVerification.companySizes.medium",
+  "4": "recruiterVerification.companySizes.large",
+};
+
+export const formatCompanySize = (
+  value: string | null | undefined,
+  translate: (key: string) => string,
+): string => {
+  if (!value) return "-";
+  const trimmed = value.trim();
+  const code = trimmed.split(" - ")[0]?.trim();
+  const translationKey = code ? COMPANY_SIZE_KEYS[code] : undefined;
+  return translationKey ? translate(translationKey) : trimmed;
+};

@@ -46,12 +46,12 @@ const Home: React.FC = () => {
     const [featuredJobPage, setFeaturedJobPage] = useState(1);
     const [featuredJobPageSize, setFeaturedJobPageSize] = useState(5);
 
-    const { data: featuredJobs = [] } = useQuery<PublicJobPost[]>({
+    const { data: featuredJobs = [], isLoading: isFeaturedJobsLoading } = useQuery<PublicJobPost[]>({
         queryKey: ["jobs", "featured"],
         queryFn: () => jobApi.listFeaturedJobs(),
     });
 
-    const { data: approvedCompanies = [] } = useQuery<CompanyProfile[]>({
+    const { data: approvedCompanies = [], isLoading: isCompaniesLoading } = useQuery<CompanyProfile[]>({
         queryKey: ["companies", "approved"],
         queryFn: () => companyApi.listCompanies(),
     });
@@ -207,7 +207,13 @@ const Home: React.FC = () => {
                         <h2 className="text-2xl font-bold">{uiText("home.featuredJobsTitle", t("home.featuredJobsTitle"))}</h2>
                         <Button variant="cta" size="lg" className="flex items-center gap-2" onClick={() => navigate("/jobs")}>{uiText("home.viewAll", t("home.viewAll"))} <ArrowRight className="ml-1 h-4 w-4" /></Button>
                     </div>
-                    {featuredJobs.length > 0 ? (
+                    {isFeaturedJobsLoading ? (
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            {[0, 1, 2].map((index) => (
+                                <Card key={index} className="h-52 animate-pulse border bg-card/60" />
+                            ))}
+                        </div>
+                    ) : featuredJobs.length > 0 ? (
                         <>
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                             {paginatedFeaturedJobs.items.map((job) => {
@@ -307,7 +313,13 @@ const Home: React.FC = () => {
                             {uiText("home.partnersSubtitle", t("home.partnersSubtitle"))}
                         </p>
                     </div>
-                    {partnerRows.length > 0 ? (
+                    {isCompaniesLoading ? (
+                        <div className="mt-12 grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4">
+                            {[0, 1, 2, 3].map((index) => (
+                                <div key={index} className="h-24 animate-pulse rounded-lg bg-slate-100" />
+                            ))}
+                        </div>
+                    ) : partnerRows.length > 0 ? (
                         <div className="mt-12 space-y-10 overflow-hidden">
                             {partnerRows.map((row, rowIndex) => (
                                 <div
@@ -339,7 +351,7 @@ const Home: React.FC = () => {
                                                         }
                                                     }}
                                                 >
-                                                    <img src={company.logoUrl} alt={isDuplicate ? "" : companyName} className="max-h-12 object-contain" loading="lazy" />
+                                                    <img src={company.logoUrl} alt={isDuplicate ? "" : companyName} className="max-h-12 object-contain" />
                                                 </motion.div>
                                             );
                                         })}

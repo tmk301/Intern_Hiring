@@ -233,7 +233,8 @@
     "recruitment": "Tuyển dụng",
     "recruiter": "Tuyển dụng",
     "candidate": "Ứng viên",
-    "auditLog": "Nhật ký chỉnh sửa"
+    "auditLog": "Nhật ký chỉnh sửa",
+    "menu": "Menu điều hướng"
   },
   "notifications": {
     "delete": "Xóa thông báo",
@@ -368,7 +369,7 @@
     "partnersEmpty": "Các hồ sơ công ty đã được duyệt sẽ hiển thị tại đây.",
     "recruiterCtaTitle": "Bạn là nhà tuyển dụng? Hãy tiến hành xác thực với chúng tôi.",
     "recruiterCtaButton": "Yêu cầu xác thực",
-    "footer": "© 2026 InternHiring MSC Center. All rights reserved.",
+    "footer": "© 2026 InternHiring MSC Center. Bảo lưu mọi quyền.",
     "employerRequest": {
       "loginRequired": "Vui lòng đăng nhập trước khi gửi yêu cầu xác thực nhà tuyển dụng.",
       "loadFormError": "Không thể tải cấu hình form.",
