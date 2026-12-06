@@ -33,7 +33,7 @@ import {
 } from "@/features/purchase/purchaseUtils";
 import { PlanCardsSection } from "@/features/purchase/PlanCardsSection";
 import { OrderHistoryTable } from "@/features/purchase/OrderHistoryTable";
-import { PurchaseCheckout, type CardFormState } from "@/features/purchase/PurchaseCheckout";
+import { PurchaseCheckout } from "@/features/purchase/PurchaseCheckout";
 import { PurchaseSuccess } from "@/features/purchase/PurchaseSuccess";
 
 const STEPS = ["PLANS", "CHECKOUT", "SUCCESS"] as const;
@@ -48,7 +48,6 @@ export const Purchase = () => {
   const verifiedSession = useRef<string | null>(null);
   const initialRequestId = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const copyTimeout = useRef<ReturnType<typeof setTimeout>>();
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -61,16 +60,6 @@ export const Purchase = () => {
     useState<UserSubscriptionResponse | null>(null);
   const [myOrders, setMyOrders] = useState<OrderResponse[]>([]);
   const [step, setStep] = useState<"PLANS" | "CHECKOUT" | "SUCCESS">("PLANS");
-  const [paymentTab, setPaymentTab] = useState<"STRIPE" | "QR" | "CARD">("STRIPE");
-  const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [cardForm, setCardForm] = useState<CardFormState>({
-    cardNumber: "",
-    holderName: user
-      ? `${user.lastName || ""} ${user.firstName || ""}`.trim().toUpperCase()
-      : "",
-    expiry: "",
-    cvv: "",
-  });
 
   const orderExpiresAt = getOrderExpiryTime(order);
   const orderStatus = order?.status;
@@ -142,8 +131,6 @@ export const Purchase = () => {
       initialRequestId.current += 1;
     };
   }, [fetchInitialData]);
-
-  useEffect(() => () => clearTimeout(copyTimeout.current), []);
 
   useEffect(() => {
     if (step !== "CHECKOUT" || orderStatus !== "PENDING") return;
@@ -223,15 +210,9 @@ export const Purchase = () => {
     try {
       const newOrder = await purchaseApi.checkout(token, {
         planId,
-        paymentMethod:
-          paymentTab === "QR"
-            ? "VIETQR_BANK_TRANSFER"
-            : paymentTab === "CARD"
-              ? "CREDIT_CARD"
-              : "STRIPE",
+        paymentMethod: "STRIPE",
       });
       setOrder(newOrder);
-      setPaymentTab("STRIPE");
       setStep("CHECKOUT");
       window.scrollTo({ top: 0, behavior: "instant" });
     } catch (error) {
@@ -269,7 +250,6 @@ export const Purchase = () => {
   const handleResumeOrder = (item: OrderResponse) => {
     setOrder(item);
     setSelectedPlanId(item.planId);
-    setPaymentTab("STRIPE");
     setStep("CHECKOUT");
     window.scrollTo({ top: 0, behavior: "instant" });
   };
@@ -297,47 +277,7 @@ export const Purchase = () => {
 
   const handleBackToPlans = () => {
     setStep("PLANS");
-    setPaymentTab("STRIPE");
     void fetchInitialData();
-  };
-
-  const handleConfirmPayment = async () => {
-    if (!token || !order) return;
-    if (getOrderRemainingSeconds(order) === 0) {
-      setClockTime(Date.now());
-      toast.info(t("orderExpiredDescription"));
-      return;
-    }
-    setProcessing(true);
-    try {
-      const updatedOrder = await purchaseApi.simulatePayment(token, {
-        orderCode: order.orderCode,
-        success: true,
-      });
-      if (updatedOrder.status !== "COMPLETED") throw new Error(t("paymentError"));
-      setOrder(updatedOrder);
-      setStep("SUCCESS");
-      await refreshUser();
-      await fetchInitialData();
-      toast.success(t("paymentActivated"));
-      window.scrollTo({ top: 0, behavior: "instant" });
-    } catch (error) {
-      toast.error(getErrorMessage(error, t("paymentError")));
-    } finally {
-      setProcessing(false);
-    }
-  };
-
-  const copyToClipboard = async (value: string, field: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedField(field);
-      toast.success(t("copied"));
-      clearTimeout(copyTimeout.current);
-      copyTimeout.current = setTimeout(() => setCopiedField(null), 2000);
-    } catch {
-      toast.error(t("copyError"));
-    }
   };
 
   const busy = loading || processing;
@@ -598,10 +538,6 @@ export const Purchase = () => {
           <PurchaseCheckout
             order={order}
             selectedPlan={selectedPlan}
-            paymentTab={paymentTab}
-            onPaymentTabChange={setPaymentTab}
-            cardForm={cardForm}
-            onCardFormChange={setCardForm}
             remainingSeconds={remainingSeconds}
             countdown={countdown}
             isOrderExpired={isOrderExpired}
@@ -609,14 +545,11 @@ export const Purchase = () => {
             processing={processing}
             paymentUnavailable={paymentUnavailable}
             cancellingOrderCode={cancellingOrderCode}
-            copiedField={copiedField}
             orderPlanName={orderPlanName}
             formatPrice={formatPrice}
             onBackToPlans={handleBackToPlans}
             onStripeCheckout={() => void handleStripeCheckout()}
-            onConfirmPayment={() => void handleConfirmPayment()}
             onCancelOrder={(orderCode) => void handleCancelOrder(orderCode)}
-            onCopyToClipboard={(value, field) => void copyToClipboard(value, field)}
           />
         )}
 
