@@ -35,6 +35,7 @@ import { PlanCardsSection } from "@/features/purchase/PlanCardsSection";
 import { OrderHistoryTable } from "@/features/purchase/OrderHistoryTable";
 import { PurchaseCheckout } from "@/features/purchase/PurchaseCheckout";
 import { PurchaseSuccess } from "@/features/purchase/PurchaseSuccess";
+import { LoadingScreen } from "@/components/ui/LoadingScreen";
 
 const STEPS = ["PLANS", "CHECKOUT", "SUCCESS"] as const;
 
@@ -56,6 +57,7 @@ export const Purchase = () => {
   const [usingFallback, setUsingFallback] = useState(false);
   const [order, setOrder] = useState<OrderResponse | null>(null);
   const [processing, setProcessing] = useState(false);
+  const [verifyingSession, setVerifyingSession] = useState(false);
   const [cancellingOrderCode, setCancellingOrderCode] = useState<string | null>(null);
   const [clockTime, setClockTime] = useState(() => Date.now());
   const [activeSubscription, setActiveSubscription] =
@@ -131,7 +133,7 @@ export const Purchase = () => {
   }, [token]);
 
   useEffect(() => {
-    if (isAuthLoading) return;
+    if (isAuthLoading || verifyingSession) return;
     if (sessionId && token && verifiedSession.current !== sessionId) return;
     const tokenKey = token ?? "__anon__";
     if (loadedForTokenRef.current === tokenKey) return;
@@ -139,7 +141,7 @@ export const Purchase = () => {
     return () => {
       initialRequestId.current += 1;
     };
-  }, [fetchInitialData, isAuthLoading, sessionId, token]);
+  }, [fetchInitialData, isAuthLoading, sessionId, token, verifyingSession]);
 
   useEffect(() => {
     if (step !== "CHECKOUT" || orderStatus !== "PENDING") return;
@@ -170,8 +172,8 @@ export const Purchase = () => {
     if (sessionId && token && verifiedSession.current !== sessionId) {
       verifiedSession.current = sessionId;
       const verify = async () => {
+        setVerifyingSession(true);
         setProcessing(true);
-        toast.loading(t("verifyingPayment"), { id: "stripe-verify" });
         try {
           const completedOrder = await purchaseApi.verifyStripeSession(
             token,
@@ -180,20 +182,29 @@ export const Purchase = () => {
           if (completedOrder.status !== "COMPLETED") {
             throw new Error(t("verificationError"));
           }
+          await Promise.all([refreshUser(), fetchInitialData({ silent: true })]);
           setOrder(completedOrder);
           setStep("SUCCESS");
-          await Promise.all([refreshUser(), fetchInitialData({ silent: true })]);
           toast.success(t("paymentActivated"));
         } catch (error) {
           toast.error(getErrorMessage(error, t("verificationError")));
           await fetchInitialData({ silent: true });
         } finally {
-          toast.dismiss("stripe-verify");
           setProcessing(false);
+          setVerifyingSession(false);
           navigate("/purchase", { replace: true });
         }
       };
       void verify();
+    } else if (
+      sessionId &&
+      !isAuthLoading &&
+      !token &&
+      verifiedSession.current !== sessionId
+    ) {
+      verifiedSession.current = sessionId;
+      toast.info(t("loginRequired"));
+      navigate("/purchase", { replace: true });
     } else if (returnStatus === "cancelled" && !handledCancelRef.current) {
       handledCancelRef.current = true;
       toast.info(t("paymentCancelled"));
@@ -203,6 +214,7 @@ export const Purchase = () => {
     sessionId,
     returnStatus,
     token,
+    isAuthLoading,
     refreshUser,
     fetchInitialData,
     navigate,
@@ -293,6 +305,23 @@ export const Purchase = () => {
   const busy = loading || processing;
   const paymentUnavailable = busy || isOrderExpired;
   const stepIndex = STEPS.indexOf(step);
+  const isVerifyingReturn =
+    Boolean(sessionId) &&
+    step !== "SUCCESS" &&
+    (isAuthLoading ||
+      verifyingSession ||
+      (Boolean(token) && verifiedSession.current !== sessionId));
+
+  if (isVerifyingReturn) {
+    return (
+      <div className="fixed inset-0 z-[100]">
+        <LoadingScreen
+          config={{ message: t("verifyingPayment") }}
+          label={t("verifyingPayment")}
+        />
+      </div>
+    );
+  }
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-background font-sans text-[15px] leading-[1.6] text-foreground [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-4 [&_:focus-visible]:outline-primary [&_button:disabled]:cursor-wait [&_button:disabled]:opacity-50 motion-reduce:[&_*]:!animate-none motion-reduce:[&_*]:!transition-none">
