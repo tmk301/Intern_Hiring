@@ -115,22 +115,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [fetchUserProfile]);
 
-  const login = (userData: User, authToken: string) => {
+  const login = useCallback((userData: User, authToken: string) => {
     setRestrictedMessage(null);
     setUser(userData);
     setToken(authToken);
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     await clearSession();
     setRestrictedMessage(null);
-  };
+  }, [clearSession]);
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     if (token) {
       await fetchUserProfile(token, true);
     }
-  };
+  }, [fetchUserProfile, token]);
 
   return (
     <AuthContext.Provider value={{ user, token, login, logout, refreshUser, isAuthenticated: !!token, isLoading, restrictedMessage }}>

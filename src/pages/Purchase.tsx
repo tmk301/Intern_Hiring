@@ -39,13 +39,15 @@ import { PurchaseSuccess } from "@/features/purchase/PurchaseSuccess";
 const STEPS = ["PLANS", "CHECKOUT", "SUCCESS"] as const;
 
 export const Purchase = () => {
-  const { user, token, refreshUser, isAuthenticated } = useAuth();
+  const { user, token, refreshUser, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "purchase" });
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get("session_id");
   const returnStatus = searchParams.get("status");
   const verifiedSession = useRef<string | null>(null);
+  const handledCancelRef = useRef(false);
+  const loadedForTokenRef = useRef<string | undefined>(undefined);
   const initialRequestId = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
@@ -96,9 +98,11 @@ export const Purchase = () => {
     return plan ? planName(plan) : item.planName;
   };
 
-  const fetchInitialData = useCallback(async () => {
+  const fetchInitialData = useCallback(async (options?: { silent?: boolean }) => {
     const requestId = ++initialRequestId.current;
-    setLoading(true);
+    if (!options?.silent) {
+      setLoading(true);
+    }
     const [planResult, subscriptionResult, ordersResult] =
       await Promise.allSettled([
         purchaseApi.getPlans(),
@@ -122,15 +126,20 @@ export const Purchase = () => {
     if (ordersResult.status === "fulfilled") {
       setMyOrders(ordersResult.value);
     }
+    loadedForTokenRef.current = token ?? "__anon__";
     setLoading(false);
   }, [token]);
 
   useEffect(() => {
+    if (isAuthLoading) return;
+    if (sessionId && token && verifiedSession.current !== sessionId) return;
+    const tokenKey = token ?? "__anon__";
+    if (loadedForTokenRef.current === tokenKey) return;
     void fetchInitialData();
     return () => {
       initialRequestId.current += 1;
     };
-  }, [fetchInitialData]);
+  }, [fetchInitialData, isAuthLoading, sessionId, token]);
 
   useEffect(() => {
     if (step !== "CHECKOUT" || orderStatus !== "PENDING") return;
@@ -173,11 +182,11 @@ export const Purchase = () => {
           }
           setOrder(completedOrder);
           setStep("SUCCESS");
-          await refreshUser();
-          await fetchInitialData();
+          await Promise.all([refreshUser(), fetchInitialData({ silent: true })]);
           toast.success(t("paymentActivated"));
         } catch (error) {
           toast.error(getErrorMessage(error, t("verificationError")));
+          await fetchInitialData({ silent: true });
         } finally {
           toast.dismiss("stripe-verify");
           setProcessing(false);
@@ -185,7 +194,8 @@ export const Purchase = () => {
         }
       };
       void verify();
-    } else if (returnStatus === "cancelled") {
+    } else if (returnStatus === "cancelled" && !handledCancelRef.current) {
+      handledCancelRef.current = true;
       toast.info(t("paymentCancelled"));
       navigate("/purchase", { replace: true });
     }

@@ -87,7 +87,7 @@ const managedPageRoutes = new Set([
 
 const SanityContentGate = ({ children }: { children: React.ReactNode }) => {
   const { t } = useTranslation();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const normalizedPath = getNormalizedRoutePath(pathname);
   const routePath = managedPageRoutes.has(normalizedPath) ? normalizedPath : "/";
   const homeInterface = useSanityManagedInterface("/");
@@ -96,8 +96,13 @@ const SanityContentGate = ({ children }: { children: React.ReactNode }) => {
   const [routeLoading, setRouteLoading] = useState(false);
   const [actionLoadingCount, setActionLoadingCount] = useState(0);
   const [actionOverlayVisible, setActionOverlayVisible] = useState(false);
-  const hasMountedRef = useRef(false);
+  const prevPathnameRef = useRef(pathname);
+  const loadingConfigRef = useRef(loadingConfig);
   const actionStartedAtRef = useRef(0);
+
+  useEffect(() => {
+    loadingConfigRef.current = loadingConfig;
+  }, [loadingConfig]);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,20 +129,21 @@ const SanityContentGate = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true;
+    if (prevPathnameRef.current === pathname) {
       return;
     }
+    prevPathnameRef.current = pathname;
 
-    if (!loadingConfig.showOnNavigation) return;
+    const currentConfig = loadingConfigRef.current;
+    if (!currentConfig.showOnNavigation) return;
 
     setRouteLoading(true);
     const timeoutId = window.setTimeout(() => {
       setRouteLoading(false);
-    }, loadingConfig.overlayMinimumMs);
+    }, currentConfig.overlayMinimumMs);
 
     return () => window.clearTimeout(timeoutId);
-  }, [loadingConfig.overlayMinimumMs, loadingConfig.showOnNavigation, pathname, search]);
+  }, [pathname]);
 
   useEffect(() => {
     const handleStart = () => setActionLoadingCount((current) => current + 1);
