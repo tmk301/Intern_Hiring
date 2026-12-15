@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ReportsLink } from "@/features/network/Moderation";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -799,6 +800,7 @@ const AdminDashboard: React.FC = () => {
       </section>}
 
       <SanityPageSections routePath="/admin" placement="afterHero" />
+      <div className="container mx-auto max-w-6xl px-4 pt-4"><ReportsLink /></div>
 
       <section className="container mx-auto max-w-6xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-4 sm:py-8">
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">

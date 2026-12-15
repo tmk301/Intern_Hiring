@@ -47,6 +47,12 @@ const getNotificationPath = (notification: ApiNotification, user?: ApiUser | nul
   }
 
   switch (notification.type) {
+    case "SOCIAL_INVITE":
+      return "/network?filter=incoming";
+    case "SOCIAL_ACCEPT":
+      return "/network?filter=connected";
+    case "SOCIAL_COMMENT":
+      return "/feed?post=" + Number(notification.message);
     case "NEW_APPLICATION":
       return isRecruiterRole(user?.role) ? "/recruiter" : "/admin?section=employer-requests";
     case "JOB_PENDING_REVIEW":
@@ -128,12 +134,18 @@ export function NotificationButton({ user, token, mobile = false }: Notification
     return notificationApi
       .list(token)
       .then((response) => {
-        setApiNotifications(normalizeNotificationResponse(response).map((notification) => mapApiNotification(notification, user)));
+        setApiNotifications(normalizeNotificationResponse(response).map((notification) => {
+          const item = mapApiNotification(notification, user);
+          if (["SOCIAL_INVITE","SOCIAL_ACCEPT","SOCIAL_COMMENT"].includes(notification.type || "")) {
+            return {...item, title:t(`network.notices.${notification.type}`), description:""};
+          }
+          return item;
+        }));
       })
       .catch(() => {
         setApiNotifications([]);
       });
-  }, [token, user]);
+  }, [token, user, t]);
 
   useEffect(() => {
     let mounted = true;

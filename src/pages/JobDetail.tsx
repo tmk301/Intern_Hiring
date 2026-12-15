@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNetwork } from "@/features/network/hooks";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -14,7 +15,8 @@ import {
   Loader2,
   DollarSign,
   ClipboardList,
-  GraduationCap
+  GraduationCap,
+  Share2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,6 +47,7 @@ import { useFavoriteJobs } from "@/hooks/useFavoriteJobs";
 const JobDetail: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { jobId } = useParams();
+  const network = useNetwork();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, token } = useAuth();
@@ -168,6 +171,11 @@ const JobDetail: React.FC = () => {
       : job.experience
     : "-";
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const isJobExpired = Boolean(job.applicationDeadline && job.applicationDeadline.slice(0, 10) < todayIso);
+  const canShareToNetwork =
+    network.enabled && job.status === "APPROVED" && !job.hidden && !job.deletedAt && !isJobExpired;
+
   return (
     <main className="min-h-screen bg-slate-50 pb-12">
       <SanityPageSections routePath="/jobs/:jobId" placement="top" />
@@ -203,26 +211,39 @@ const JobDetail: React.FC = () => {
               </div>
             </div>
 
-            {/* Apply Action block for candidates */}
-            {(!user || user.role === "CANDIDATE") && (
-              <div className="flex shrink-0 flex-wrap gap-2">
-                {job && (
-                  <FavoriteJobButton
-                    jobId={job.id}
-                    isFavorited={isFavorited}
-                    onFavoriteChange={handleFavoriteChange}
-                    className="h-11 w-11 border-white/30 bg-white/95"
-                  />
-                )}
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {canShareToNetwork && (
                 <Button
-                  size="lg"
-                  className="w-full md:w-auto bg-white hover:bg-white/95 text-primary font-bold px-8 shadow-md hover:shadow-lg transition-all"
-                  onClick={handleOpenApplyModal}
+                  type="button"
+                  variant="outline"
+                  className="h-11 gap-2 border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                  onClick={() => navigate(`/feed?job=${job.id}`)}
                 >
-                  {t("jobs.apply.button")}
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  {t("network.shareJob")}
                 </Button>
-              </div>
-            )}
+              )}
+              {/* Apply Action block for candidates */}
+              {(!user || user.role === "CANDIDATE") && (
+                <>
+                  {job && (
+                    <FavoriteJobButton
+                      jobId={job.id}
+                      isFavorited={isFavorited}
+                      onFavoriteChange={handleFavoriteChange}
+                      className="h-11 w-11 border-white/30 bg-white/95"
+                    />
+                  )}
+                  <Button
+                    size="lg"
+                    className="w-full md:w-auto bg-white hover:bg-white/95 text-primary font-bold px-8 shadow-md hover:shadow-lg transition-all"
+                    onClick={handleOpenApplyModal}
+                  >
+                    {t("jobs.apply.button")}
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </section>

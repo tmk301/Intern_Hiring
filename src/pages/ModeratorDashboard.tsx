@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ReportsLink } from "@/features/network/Moderation";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -586,6 +587,7 @@ const ModeratorDashboard: React.FC = () => {
       </section>
 
       <SanityPageSections routePath="/moderator" placement="afterHero" />
+      <div className="container mx-auto max-w-6xl px-4 pt-4"><ReportsLink /></div>
 
       <section className="container mx-auto max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-4 sm:py-8">
         {/* Statistics Grid */}
