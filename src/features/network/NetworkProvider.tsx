@@ -32,7 +32,8 @@ export function NetworkProvider({children}: {children: ReactNode}) {
       if (!active) return;
       void cache.invalidateQueries({queryKey:["network",id,"inbox"]});
       try {
-        const payload = JSON.parse(frame.body) as { conversationId?: number };
+        const payload = JSON.parse(frame.body) as { conversationId?: number; type?: string };
+        if (payload.type === "presence") return;
         if (typeof payload.conversationId === "number") {
           void cache.invalidateQueries({queryKey:["network",id,"history",payload.conversationId]});
           return;

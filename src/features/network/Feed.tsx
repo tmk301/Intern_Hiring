@@ -13,6 +13,7 @@ import {
   FileText,
   Globe,
   Heart,
+  History,
   Image as ImageIcon,
   Lock,
   MessageCircle,
@@ -49,6 +50,7 @@ import { useNetwork, useNetworkAction, useNetworkPages } from "./hooks";
 import { ConfirmActionDialog, More, Notice } from "./NetworkLayout";
 import { Face, PersonName } from "./People";
 import { DraftPromptDialog, PostComposerDialog } from "./PostComposerDialog";
+import { PostEditHistoryDialog } from "./PostEditHistoryDialog";
 import { ReportButton } from "./ReportButton";
 import { SharePostDialog } from "./SharePostDialog";
 
@@ -57,10 +59,7 @@ function VisibilityBadge({ visibility }: { visibility: PostVisibility }) {
   const Icon =
     visibility === "ONLY_ME" ? Lock : visibility === "CONNECTIONS" ? UsersRound : Globe;
   return (
-    <span
-      className="inline-flex items-center gap-1 text-xs text-muted-foreground"
-      title={t(`network.visibility.${visibility}`)}
-    >
+    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
       <Icon size={12} aria-hidden="true" />
       <span>{t(`network.visibility.${visibility}`)}</span>
     </span>
@@ -207,7 +206,7 @@ function QuickComposer({ initialJobId, onConsumedJob }: { initialJobId?: number;
             type="button"
             size="sm"
             variant="ghost"
-            className="h-9 w-full gap-1.5 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
+            className="h-9 w-full gap-1.5 text-slate-700 hover:bg-primary/10 hover:text-primary"
             onClick={() => void openComposerFlow({ pickKind: "IMAGE" })}
           >
             <ImageIcon size={17} className="text-emerald-600" aria-hidden="true" />
@@ -217,7 +216,7 @@ function QuickComposer({ initialJobId, onConsumedJob }: { initialJobId?: number;
             type="button"
             size="sm"
             variant="ghost"
-            className="h-9 w-full gap-1.5 text-slate-700 hover:bg-blue-50 hover:text-primary"
+            className="h-9 w-full gap-1.5 text-slate-700 hover:bg-primary/10 hover:text-primary"
             onClick={() => void openComposerFlow({ pickKind: "VIDEO" })}
           >
             <Video size={17} className="text-primary" aria-hidden="true" />
@@ -227,7 +226,7 @@ function QuickComposer({ initialJobId, onConsumedJob }: { initialJobId?: number;
             type="button"
             size="sm"
             variant="ghost"
-            className="h-9 w-full gap-1.5 text-slate-700 hover:bg-amber-50 hover:text-amber-700"
+            className="h-9 w-full gap-1.5 text-slate-700 hover:bg-primary/10 hover:text-primary"
             onClick={() => void openComposerFlow({ pickKind: "FILE" })}
           >
             <Paperclip size={17} className="text-amber-600" aria-hidden="true" />
@@ -362,7 +361,7 @@ function PostMediaGallery({ attachments }: { attachments: PostAttachment[] }) {
                 <TooltipTrigger asChild>
                   <span
                     aria-label={t("network.downloadFile")}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current"
                   >
                     <Download size={16} aria-hidden="true" />
                   </span>
@@ -427,7 +426,7 @@ function SharedPostEmbed({ sharedPost }: { sharedPost?: SharedPost | null }) {
             <Link
               to={`/feed?post=${sharedPost.id}`}
               aria-label={t("network.viewOriginalPost")}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <ExternalLink size={16} aria-hidden="true" />
             </Link>
@@ -476,6 +475,7 @@ export function FeedCard({ post }: { post: Post }) {
   const { t, i18n } = useTranslation();
   const { api, id } = useNetwork();
   const [editOpen, setEditOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [comments, setComments] = useState(false);
   const action = useNetworkAction();
@@ -483,6 +483,7 @@ export function FeedCard({ post }: { post: Post }) {
   const isFutureScheduled = Boolean(
     post.scheduledAt && new Date(post.scheduledAt).getTime() > Date.now(),
   );
+  const isEdited = !isFutureScheduled && ((post.editCount ?? 0) > 0 || Boolean(post.editedAt));
   const canShare = !isFutureScheduled && (!post.hasSharedPost || Boolean(post.sharedPost));
 
   return (
@@ -537,6 +538,28 @@ export function FeedCard({ post }: { post: Post }) {
                 </time>
                 <span aria-hidden="true">·</span>
                 <VisibilityBadge visibility={post.visibility || "PUBLIC"} />
+                {isEdited && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <Tooltip delayDuration={150}>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => setHistoryOpen(true)}
+                          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        >
+                          <History size={12} aria-hidden="true" />
+                          <span>{t("network.edited")}</span>
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipPortal>
+                        <TooltipContent side="top" className="px-2.5 py-1 text-xs font-medium">
+                          {t("network.editHistory.viewTooltip")}
+                        </TooltipContent>
+                      </TooltipPortal>
+                    </Tooltip>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -557,16 +580,14 @@ export function FeedCard({ post }: { post: Post }) {
                     })
                   }
                   className={cn(
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                    post.saved
-                      ? "bg-primary/10 text-primary hover:bg-primary/20"
-                      : "text-muted-foreground hover:bg-primary/10 hover:text-primary",
+                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                    post.saved ? "bg-primary/10 text-primary" : "text-muted-foreground",
                   )}
                 >
                   <Bookmark
                     size={18}
                     aria-hidden="true"
-                    className={post.saved ? "fill-primary text-primary" : ""}
+                    className={post.saved ? "fill-current" : ""}
                   />
                 </button>
               </TooltipTrigger>
@@ -620,7 +641,7 @@ export function FeedCard({ post }: { post: Post }) {
                     variant="ghost"
                     aria-label={t("network.like")}
                     className={cn(
-                      "h-9 w-auto gap-1.5 rounded-full px-2.5 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary",
+                      "h-9 w-auto gap-1.5 rounded-full px-2.5 text-muted-foreground transition-colors",
                       post.liked && "text-primary",
                     )}
                     disabled={action.isPending}
@@ -630,7 +651,7 @@ export function FeedCard({ post }: { post: Post }) {
                     <Heart
                       size={18}
                       aria-hidden="true"
-                      className={post.liked ? "fill-primary text-primary" : ""}
+                      className={post.liked ? "fill-current" : ""}
                     />
                     <span className="text-xs font-medium tabular-nums">{post.likes}</span>
                   </Button>
@@ -649,7 +670,7 @@ export function FeedCard({ post }: { post: Post }) {
                     variant="ghost"
                     aria-label={t("network.comments")}
                     className={cn(
-                      "h-9 w-auto gap-1.5 rounded-full px-2.5 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary",
+                      "h-9 w-auto gap-1.5 rounded-full px-2.5 text-muted-foreground transition-colors",
                       comments && "bg-primary/10 text-primary",
                     )}
                     aria-expanded={comments}
@@ -677,7 +698,7 @@ export function FeedCard({ post }: { post: Post }) {
                       size="sm"
                       variant="ghost"
                       aria-label={t("network.share")}
-                      className="h-9 w-auto gap-1.5 rounded-full px-2.5 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                      className="h-9 w-auto gap-1.5 rounded-full px-2.5 text-muted-foreground transition-colors"
                       disabled={action.isPending}
                       onClick={() => setShareOpen(true)}
                     >
@@ -761,6 +782,14 @@ export function FeedCard({ post }: { post: Post }) {
         <SharePostDialog
           open={shareOpen}
           onOpenChange={setShareOpen}
+          post={post}
+        />
+      )}
+
+      {historyOpen && (
+        <PostEditHistoryDialog
+          open={historyOpen}
+          onOpenChange={setHistoryOpen}
           post={post}
         />
       )}

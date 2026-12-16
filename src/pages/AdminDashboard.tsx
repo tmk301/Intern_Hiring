@@ -791,7 +791,7 @@ const AdminDashboard: React.FC = () => {
                 {uiText("admin.description", t("admin.description"))}
               </p>
             </div>
-            <Button variant="outline" className="w-full gap-2 border-transparent bg-white text-slate-900 shadow-sm hover:bg-slate-50 sm:w-auto" onClick={loadData} disabled={loadingData}>
+            <Button variant="outline" className="w-full gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-white/50 hover:bg-primary hover:text-primary-foreground sm:w-auto" onClick={loadData} disabled={loadingData}>
               {loadingData ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               {t("common.refresh")}
             </Button>

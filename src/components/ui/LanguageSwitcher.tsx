@@ -63,7 +63,7 @@ export function LanguageSwitcher({ variant = "select" }: LanguageSwitcherProps) 
     <Select value={currentLanguage} onValueChange={changeLanguage}>
       <SelectTrigger
         aria-label={t("language.placeholder")}
-        className="h-9 w-[120px] border-none bg-transparent text-sm transition hover:bg-primary/10 hover:text-primary"
+        className="h-9 w-[120px] border-none bg-transparent text-sm transition hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current"
       >
         <SelectValue placeholder={t("language.placeholder")} />
       </SelectTrigger>

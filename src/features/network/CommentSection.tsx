@@ -236,7 +236,7 @@ function MentionableCommentForm({
               type="button"
               aria-label={t("network.cancel")}
               onClick={onCancelReply}
-              className="rounded p-0.5 text-muted-foreground transition hover:bg-primary/10 hover:text-foreground"
+              className="rounded p-0.5 text-muted-foreground transition hover:bg-primary hover:text-primary-foreground"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -362,18 +362,26 @@ function MentionableCommentForm({
                 setCaret(start + emoji.length);
               }}
             />
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              aria-label={t("network.mentionButtonLabel")}
-              title={t("network.mentionButtonLabel")}
-              onClick={triggerAtSymbol}
-              className="h-8 w-auto shrink-0 gap-1 px-2 text-slate-600 hover:bg-primary/10 hover:text-primary"
-            >
-              <AtSign className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            <Tooltip delayDuration={150}>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  aria-label={t("network.mentionButtonLabel")}
+                  onClick={triggerAtSymbol}
+                  className="h-8 w-auto shrink-0 gap-1 px-2 text-slate-600"
+                >
+                  <AtSign className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipPortal>
+                <TooltipContent side="top" className="px-2.5 py-1 text-xs font-medium">
+                  {t("network.mentionButtonLabel")}
+                </TooltipContent>
+              </TooltipPortal>
+            </Tooltip>
           </div>
 
           <Button
@@ -446,15 +454,13 @@ function CommentCard({
               aria-label={t("network.like")}
               onClick={() => onLike(comment)}
               className={cn(
-                "inline-flex h-7 items-center gap-1 rounded-full px-2 font-medium transition-colors",
-                comment.liked
-                  ? "text-rose-600 hover:bg-rose-50"
-                  : "text-muted-foreground hover:bg-primary/10 hover:text-primary",
+                "inline-flex h-7 items-center gap-1 rounded-full px-2 font-medium transition-colors hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current",
+                comment.liked ? "text-rose-600" : "text-muted-foreground",
               )}
             >
               <Heart
                 size={14}
-                className={comment.liked ? "fill-rose-600 text-rose-600" : ""}
+                className={comment.liked ? "fill-current" : ""}
                 aria-hidden="true"
               />
               {comment.likes > 0 && <span className="tabular-nums">{comment.likes}</span>}
@@ -475,7 +481,7 @@ function CommentCard({
                 disabled={busy}
                 aria-label={t("network.reply")}
                 onClick={() => onReply(comment)}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current"
               >
                 <CornerDownRight size={14} aria-hidden="true" />
               </button>

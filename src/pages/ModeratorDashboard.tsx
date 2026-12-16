@@ -575,7 +575,7 @@ const ModeratorDashboard: React.FC = () => {
 
             <Button
               variant="outline"
-              className="w-full gap-2 border-transparent bg-white text-slate-900 shadow-sm hover:bg-slate-50 sm:w-auto"
+              className="w-full gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-white/50 hover:bg-primary hover:text-primary-foreground sm:w-auto"
               onClick={handleRefresh}
               disabled={loadingData}
             >
@@ -1357,7 +1357,7 @@ const ModeratorDashboard: React.FC = () => {
               <div className="flex gap-2 w-full sm:w-auto mr-auto">
                 <Button
                   variant="outline"
-                  className="border-slate-200 text-slate-700 hover:bg-slate-50"
+                  className="border-slate-200 text-slate-700"
                   onClick={() => handleToggleJobHidden(selectedJob)}
                   disabled={actionId === selectedJob.id}
                 >
@@ -1370,7 +1370,7 @@ const ModeratorDashboard: React.FC = () => {
               <div className="flex gap-2 w-full sm:w-auto">
                 <Button
                   variant="outline"
-                  className="border-red-200 text-red-700 hover:bg-red-50"
+                  className="border-red-200 text-red-700 hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
                   onClick={() => handleRejectJob(selectedJob)}
                   disabled={actionId === selectedJob.id}
                 >
@@ -1391,7 +1391,7 @@ const ModeratorDashboard: React.FC = () => {
               <div className="flex gap-2 w-full sm:w-auto">
                 <Button
                   variant="outline"
-                  className="border-red-200 text-red-700 hover:bg-red-50"
+                  className="border-red-200 text-red-700 hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
                   onClick={() => handleTrashJob(selectedJob)}
                   disabled={actionId === selectedJob.id}
                 >
@@ -1682,7 +1682,7 @@ const ModeratorDashboard: React.FC = () => {
               <div className="flex gap-2 w-full sm:w-auto">
                 <Button
                   variant="outline"
-                  className="border-red-200 text-red-700 hover:bg-red-50"
+                  className="border-red-200 text-red-700 hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
                   onClick={() => handleReviewApplication(false)}
                   disabled={actionId === selectedApplication.id}
                 >

@@ -219,7 +219,7 @@ export function SharePostDialog({ open, onOpenChange, post }: SharePostDialogPro
               "flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors",
               mode === "feed"
                 ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary-dark"
-                : "bg-white text-slate-600 hover:bg-primary/10 hover:text-primary",
+                : "bg-white text-slate-600 hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current",
             )}
           >
             <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -232,7 +232,7 @@ export function SharePostDialog({ open, onOpenChange, post }: SharePostDialogPro
               "flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors",
               mode === "message"
                 ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary-dark"
-                : "bg-white text-slate-600 hover:bg-primary/10 hover:text-primary",
+                : "bg-white text-slate-600 hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current",
             )}
           >
             <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />

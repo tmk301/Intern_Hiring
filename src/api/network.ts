@@ -58,6 +58,8 @@ export interface Post {
   avatarUrl?: string;
   body: string;
   createdAt: string;
+  editedAt?: string | null;
+  editCount?: number;
   sharedJob: boolean;
   jobId?: number;
   jobTitle?: string;
@@ -75,6 +77,21 @@ export interface Post {
   saved: boolean;
   comments: number;
   shares: number;
+}
+
+export interface PostRevision {
+  id: number;
+  versionNo: number;
+  current: boolean;
+  body: string;
+  visibility: PostVisibility;
+  commentPolicy: CommentPolicy;
+  sharedJob: boolean;
+  jobId?: number | null;
+  jobTitle?: string | null;
+  company?: string | null;
+  attachments: PostAttachment[];
+  timestamp: string;
 }
 
 export interface SharePostInput {
@@ -138,6 +155,14 @@ export interface Conversation {
   writable: boolean;
   unread: number;
   lastId: number;
+  peerReadId: number;
+  archived: boolean;
+  muted: boolean;
+  pinned: boolean;
+  pinnedAt?: string | null;
+  markedUnread: boolean;
+  peerOnline: boolean;
+  peerLastSeenAt?: string | null;
 }
 
 export interface Message {
@@ -150,6 +175,8 @@ export interface Message {
   attachment?: MessageAttachment | null;
   sharedPostId?: number | null;
   sharedPost?: SharedPost | null;
+  likes: number;
+  liked: boolean;
 }
 
 export type ReportKind = "POST" | "COMMENT" | "MESSAGE";
@@ -203,6 +230,7 @@ export function networkApi(token: string) {
     posts: (scope: string, before?: number, search?: string, authorId?: number) =>
       get<Post[]>("social/posts", { scope, before, search: search || undefined, authorId }),
     post: (id: number) => get<Post>(`social/posts/${id}`),
+    postHistory: (id: number) => get<PostRevision[]>(`social/posts/${id}/history`),
     create: (input: PostInput) => write<Post>("POST", "social/posts", input),
     edit: (id: number, input: PostInput) => write<Post>("PUT", `social/posts/${id}`, input),
     publishNow: (id: number) => write<Post>("POST", `social/posts/${id}/publish-now`),
@@ -268,8 +296,19 @@ export function networkApi(token: string) {
       write("PUT", `social/reports/${id}/${hide ? "hide" : "dismiss"}`),
     inbox: () => get<Conversation[]>("messaging/conversations"),
     open: (peer: number) => write<Conversation>("POST", `messaging/conversations/${peer}`),
+    deleteConversation: (id: number) => write("DELETE", `messaging/conversations/${id}`),
+    archiveConversation: (id: number, archived: boolean) =>
+      write<Conversation>("PUT", `messaging/conversations/${id}/archive`, { archived }),
+    muteConversation: (id: number, muted: boolean) =>
+      write<Conversation>("PUT", `messaging/conversations/${id}/mute`, { muted }),
+    pinConversation: (id: number, pinned: boolean) =>
+      write<Conversation>("PUT", `messaging/conversations/${id}/pin`, { pinned }),
+    setConversationReadState: (id: number, unread: boolean) =>
+      write<Conversation>("PUT", `messaging/conversations/${id}/read-state`, { unread }),
     history: (id: number, before?: number, after?: number) =>
       get<Message[]>(`messaging/conversations/${id}/messages`, { before, after }),
+    likeMessage: (id: number, on: boolean) =>
+      write(on ? "PUT" : "DELETE", `messaging/messages/${id}/like`),
     uploadMessageMedia: async (file: File, kind: MessageAttachmentKind): Promise<MessageAttachment> => {
       const formData = new FormData();
       formData.append("file", file);

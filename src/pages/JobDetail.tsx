@@ -242,7 +242,7 @@ const JobDetail: React.FC = () => {
                   )}
                   <Button
                     size="lg"
-                    className="w-full md:w-auto bg-white hover:bg-white/95 text-primary font-bold px-8 shadow-md hover:shadow-lg transition-all"
+                    className="w-full md:w-auto border border-white/40 bg-white text-primary hover:border-white/60 hover:bg-primary hover:text-primary-foreground font-bold px-8 shadow-md hover:shadow-lg transition-all"
                     onClick={handleOpenApplyModal}
                   >
                     {t("jobs.apply.button")}

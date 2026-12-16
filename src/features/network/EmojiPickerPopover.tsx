@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { BriefcaseBusiness, Coffee, Hand, Heart, Smile } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipPortal, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
   EMOJI_CATEGORIES,
@@ -51,26 +52,40 @@ export function EmojiPickerPopover({
     onSelect(emoji);
   };
 
+  const triggerButton = (
+    <Button
+      type="button"
+      size="sm"
+      variant="ghost"
+      disabled={disabled}
+      aria-label={t("network.emoji.buttonLabel")}
+      className={cn(
+        "h-8 w-auto shrink-0 gap-1.5 whitespace-nowrap px-2 text-slate-600 hover:bg-primary/10 hover:text-primary hover:[&_svg]:text-current",
+        open && "bg-primary/10 text-primary [&_svg]:text-current",
+        className,
+      )}
+    >
+      <Smile className="h-4 w-4 text-amber-500" aria-hidden="true" />
+      {showLabel && <span className="text-xs font-medium">{t("network.emoji.shortLabel")}</span>}
+    </Button>
+  );
+
   return (
     <Popover open={open} onOpenChange={setOpen} modal={inDialog}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={disabled}
-          aria-label={t("network.emoji.buttonLabel")}
-          title={t("network.emoji.buttonLabel")}
-          className={cn(
-            "h-8 w-auto shrink-0 gap-1.5 whitespace-nowrap px-2 text-slate-600 hover:bg-amber-50 hover:text-amber-600",
-            open && "bg-amber-50 text-amber-600",
-            className,
-          )}
-        >
-          <Smile className="h-4 w-4 text-amber-500" aria-hidden="true" />
-          {showLabel && <span className="text-xs font-medium">{t("network.emoji.shortLabel")}</span>}
-        </Button>
-      </PopoverTrigger>
+      {!showLabel ? (
+        <Tooltip delayDuration={150}>
+          <TooltipTrigger asChild>
+            <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
+          </TooltipTrigger>
+          <TooltipPortal>
+            <TooltipContent side="top" className="px-2.5 py-1 text-xs font-medium">
+              {t("network.emoji.buttonLabel")}
+            </TooltipContent>
+          </TooltipPortal>
+        </Tooltip>
+      ) : (
+        <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
+      )}
       <PopoverContent
         align={align}
         side={side}
@@ -86,21 +101,28 @@ export function EmojiPickerPopover({
             const active = cat.id === category;
             const label = t(`network.emoji.categories.${cat.id}`);
             return (
-              <button
-                key={cat.id}
-                type="button"
-                aria-label={label}
-                title={label}
-                onClick={() => setCategory(cat.id)}
-                className={cn(
-                  "flex flex-1 items-center justify-center rounded-lg py-1.5 transition-colors",
-                  active
-                    ? "bg-white text-primary shadow-sm"
-                    : "text-muted-foreground hover:bg-white/60 hover:text-foreground",
-                )}
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <Tooltip key={cat.id} delayDuration={150}>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={label}
+                    onClick={() => setCategory(cat.id)}
+                    className={cn(
+                      "flex flex-1 items-center justify-center rounded-lg py-1.5 transition-colors",
+                      active
+                        ? "bg-white text-primary shadow-sm"
+                        : "text-muted-foreground hover:bg-white/60 hover:text-foreground",
+                    )}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipPortal>
+                  <TooltipContent side="top" className="z-[70] px-2 py-1 text-xs font-medium">
+                    {label}
+                  </TooltipContent>
+                </TooltipPortal>
+              </Tooltip>
             );
           })}
         </div>

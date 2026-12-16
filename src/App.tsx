@@ -18,6 +18,9 @@ import { defaultLoadingScreenConfig, loadManagedSiteConfig, type LoadingScreenCo
 import { globalLoadingEvents } from "./lib/globalLoading";
 
 import { NetworkProvider } from "./features/network/NetworkProvider";
+const FloatingChatDock = lazy(() =>
+  import("./features/network/FloatingChatDock").then((m) => ({ default: m.FloatingChatDock })),
+);
 const NetworkRoutes = lazy(() => import("./features/network/NetworkRoutes"));
 const FeedPage = lazy(() => import("./features/network/NetworkRoutes").then((m) => ({ default: m.FeedPage })));
 const MessagesPage = lazy(() => import("./features/network/NetworkRoutes").then((m) => ({ default: m.MessagesPage })));
@@ -259,6 +262,9 @@ const App = () => (
                 <SanityCustomSections />
                 <SiteFooter />
               </div>
+              <Suspense fallback={null}>
+                <FloatingChatDock />
+              </Suspense>
             </SanityContentGate>
             </NetworkProvider>
           </BrowserRouter>

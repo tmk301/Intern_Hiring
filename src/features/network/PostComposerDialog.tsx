@@ -56,6 +56,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipPortal, TooltipTrigger } from "@/components/ui/tooltip";
 import { useNetwork, useNetworkAction } from "./hooks";
 import { EmojiPickerPopover } from "./EmojiPickerPopover";
 import { insertTextAtCursor } from "./emojiData";
@@ -611,7 +612,7 @@ export function PostComposerDialog({
                     type="button"
                     aria-label={t("network.removeAttachment")}
                     onClick={() => setAttachments((prev) => prev.filter((item) => item.url !== att.url))}
-                    className="rounded-full p-1 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                    className="rounded-full p-1 text-muted-foreground transition hover:bg-destructive hover:text-destructive-foreground"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -758,18 +759,26 @@ export function PostComposerDialog({
                   className="h-8 w-auto bg-white text-xs"
                 />
               </div>
-              <button
-                type="button"
-                aria-label={t("network.scheduleClear")}
-                title={t("network.scheduleClear")}
-                className="rounded-full p-1 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => {
-                  setScheduledAt("");
-                  setScheduleOpen(false);
-                }}
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <Tooltip delayDuration={150}>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={t("network.scheduleClear")}
+                    className="rounded-full p-1 text-muted-foreground transition hover:bg-destructive hover:text-destructive-foreground"
+                    onClick={() => {
+                      setScheduledAt("");
+                      setScheduleOpen(false);
+                    }}
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipPortal>
+                  <TooltipContent side="top" className="z-[70] px-2.5 py-1 text-xs font-medium">
+                    {t("network.scheduleClear")}
+                  </TooltipContent>
+                </TooltipPortal>
+              </Tooltip>
             </div>
           )}
 
@@ -820,7 +829,7 @@ export function PostComposerDialog({
               variant="ghost"
               disabled={busy || atAttachmentLimit}
               title={atAttachmentLimit ? t("network.mediaLimits.maxTotalAttachments") : undefined}
-              className="h-9 w-auto shrink-0 gap-1.5 whitespace-nowrap px-2 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
+              className="h-9 w-auto shrink-0 gap-1.5 whitespace-nowrap px-2 text-slate-700 hover:bg-primary/10 hover:text-primary"
               onClick={() => imageInputRef.current?.click()}
             >
               <ImageIcon className="h-4 w-4 text-emerald-600" aria-hidden="true" />
@@ -832,7 +841,7 @@ export function PostComposerDialog({
               variant="ghost"
               disabled={busy || atAttachmentLimit}
               title={atAttachmentLimit ? t("network.mediaLimits.maxTotalAttachments") : undefined}
-              className="h-9 w-auto shrink-0 gap-1.5 whitespace-nowrap px-2 text-slate-700 hover:bg-blue-50 hover:text-primary"
+              className="h-9 w-auto shrink-0 gap-1.5 whitespace-nowrap px-2 text-slate-700 hover:bg-primary/10 hover:text-primary"
               onClick={() => videoInputRef.current?.click()}
             >
               <Video className="h-4 w-4 text-primary" aria-hidden="true" />
@@ -844,7 +853,7 @@ export function PostComposerDialog({
               variant="ghost"
               disabled={busy || atAttachmentLimit}
               title={atAttachmentLimit ? t("network.mediaLimits.maxTotalAttachments") : undefined}
-              className="h-9 w-auto shrink-0 gap-1.5 whitespace-nowrap px-2 text-slate-700 hover:bg-amber-50 hover:text-amber-700"
+              className="h-9 w-auto shrink-0 gap-1.5 whitespace-nowrap px-2 text-slate-700 hover:bg-primary/10 hover:text-primary"
               onClick={() => fileInputRef.current?.click()}
             >
               <Paperclip className="h-4 w-4 text-amber-600" aria-hidden="true" />
@@ -856,7 +865,7 @@ export function PostComposerDialog({
                 size="sm"
                 variant={jobPickerOpen || selectedJobId ? "secondary" : "ghost"}
                 disabled={busy}
-                className="h-9 w-auto shrink-0 gap-1.5 whitespace-nowrap px-2 text-slate-700 hover:bg-primary/10 hover:text-primary"
+                className="h-9 w-auto shrink-0 gap-1.5 whitespace-nowrap px-2 text-slate-700 hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current"
                 onClick={() => setJobPickerOpen((prev) => !prev)}
               >
                 <BriefcaseBusiness className="h-4 w-4 text-primary" aria-hidden="true" />

@@ -864,7 +864,7 @@ const RecruiterDashboard: React.FC = () => {
               <h1 className="text-2xl font-bold text-white sm:text-3xl">{uiText("recruiter.title", t("recruiter.title"))}</h1>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-blue-100/90">{t("recruiter.description")}</p>
             </div>
-            <Button type="button" variant="outline" className="w-full gap-2 border-transparent bg-white text-slate-900 shadow-sm hover:bg-slate-50 sm:w-auto" onClick={loadJobs} disabled={loadingJobs}>
+            <Button type="button" variant="outline" className="w-full gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-white/50 hover:bg-primary hover:text-primary-foreground sm:w-auto" onClick={loadJobs} disabled={loadingJobs}>
               {loadingJobs ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               {t("common.refresh")}
             </Button>

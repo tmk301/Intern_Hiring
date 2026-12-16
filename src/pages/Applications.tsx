@@ -340,7 +340,7 @@ const Applications = () => {
                 {uiText("applications.hero.description", t("candidateDashboard.description"))}
               </p>
             </div>
-            <Button variant="outline" className="bg-white text-slate-900 hover:bg-slate-50 border-transparent shadow-sm w-auto gap-2" onClick={() => { refetch(); refetchFavorites(); }} disabled={isLoading || isFavoritesLoading}>
+            <Button variant="outline" className="w-auto gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-white/50 hover:bg-primary hover:text-primary-foreground" onClick={() => { refetch(); refetchFavorites(); }} disabled={isLoading || isFavoritesLoading}>
               {isLoading || isFavoritesLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               {t("common.refresh")}
             </Button>
@@ -418,7 +418,7 @@ const Applications = () => {
         ) : isError || (activeTab === "favorites" && isFavoritesError) ? (
           <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-6 text-destructive">
             <p className="font-semibold">{t("candidateDashboard.loadError")}</p>
-            <Button variant="outline" className="mt-4 border-destructive text-destructive hover:bg-destructive/10" onClick={() => { refetch(); refetchFavorites(); }}>
+            <Button variant="outline" className="mt-4 border-destructive text-destructive hover:border-destructive hover:bg-destructive hover:text-destructive-foreground" onClick={() => { refetch(); refetchFavorites(); }}>
               {t("candidateDashboard.tryAgain")}
             </Button>
           </div>

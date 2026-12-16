@@ -242,7 +242,7 @@ export const AdminLoadingScreenPanel: React.FC<AdminLoadingScreenPanelProps> = (
             <Button
               type="button"
               variant="outline"
-              className="w-auto border-slate-200 text-slate-900 hover:bg-slate-50 gap-2"
+              className="w-auto border-slate-200 text-slate-900 gap-2"
               onClick={() => setLoadingScreen(defaultLoadingScreenConfig)}
             >
               <RotateCcw className="h-4 w-4" />

@@ -51,6 +51,7 @@ import { normalizeLanguage } from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useNetwork } from "@/features/network/hooks";
+import { countNotificationUnreadMessages } from "@/features/network/presenceUtils";
 import { useNotificationDocumentBadge, useNotifications } from "@/hooks/useNotifications";
 import { useSanityManagedInterface } from "@/lib/sanityInterfaceText";
 import { cn } from "@/lib/utils";
@@ -82,7 +83,7 @@ const Navbar = () => {
     t("nav.profile");
 
   const network = useNetwork();
-  const unreadMessages = network.inbox.reduce((total, item) => total + item.unread, 0);
+  const unreadMessages = countNotificationUnreadMessages(network.inbox);
   const { unreadCount: unreadNotifications } = useNotifications(user, token);
   useNotificationDocumentBadge(isAuthenticated ? unreadNotifications : 0);
 
@@ -309,29 +310,32 @@ const Navbar = () => {
                   collisionPadding={12}
                   className="w-64 rounded-xl p-1.5 shadow-lg"
                 >
-                  <DropdownMenuItem asChild className="mb-1 p-0 focus:bg-transparent">
+                  <DropdownMenuItem
+                    asChild
+                    className="mb-1 p-0 hover:bg-transparent focus:bg-transparent data-[highlighted]:bg-transparent"
+                  >
                     <Link
                       to="/profile"
-                      className="group flex w-full items-center gap-2.5 rounded-lg border border-border bg-white p-2 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="group flex w-full items-center gap-2.5 rounded-lg border border-border bg-white p-2 text-left transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       <Avatar className="h-10 w-10 shrink-0 border border-border">
                         <AvatarImage src={user?.avatarUrl} alt={accountFullName} />
-                        <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
+                        <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary group-hover:bg-white/20 group-hover:text-white">
                           {user?.firstName?.charAt(0) || <UserIcon className="h-4 w-4" />}
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1">
-                          <p className="truncate text-sm font-bold leading-tight text-foreground">{accountFullName}</p>
+                          <p className="truncate text-sm font-bold leading-tight text-foreground group-hover:text-primary-foreground">{accountFullName}</p>
                           {hasMember && <MemberBadge size="sm" />}
                         </div>
                         {user?.email && (
-                          <p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">{user.email}</p>
+                          <p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground group-hover:text-blue-100">{user.email}</p>
                         )}
                         {user?.role && (
                           <span
                             className={cn(
-                              "mt-1 inline-flex items-center rounded-full border px-2 py-0 text-[10px] font-semibold leading-4",
+                              "mt-1 inline-flex items-center rounded-full border px-2 py-0 text-[10px] font-semibold leading-4 transition-colors group-hover:border-white/40 group-hover:bg-white/20 group-hover:text-white",
                               getRoleBadgeClassName(user.role),
                             )}
                           >
@@ -340,7 +344,7 @@ const Navbar = () => {
                         )}
                       </div>
                       <ChevronRight
-                        className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                        className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-foreground"
                         aria-hidden="true"
                       />
                     </Link>
@@ -360,7 +364,7 @@ const Navbar = () => {
                   ))}
                   <DropdownMenuItem
                     asChild
-                    className="cursor-pointer gap-2 rounded-md px-2.5 py-1.5 font-medium text-primary hover:bg-blue-600 hover:text-white focus:bg-blue-600 focus:text-white"
+                    className="cursor-pointer gap-2 rounded-md px-2.5 py-1.5 font-medium text-primary hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground data-[highlighted]:bg-primary data-[highlighted]:text-primary-foreground"
                   >
                     <Link to="/purchase">
                       <Crown className="h-4 w-4" aria-hidden="true" />
@@ -369,7 +373,7 @@ const Navbar = () => {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="my-1" />
                   <DropdownMenuItem
-                    className="cursor-pointer rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-red-600 hover:text-white focus:bg-red-600 focus:text-white"
+                    className="cursor-pointer rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-destructive hover:text-destructive-foreground focus:bg-destructive focus:text-destructive-foreground data-[highlighted]:bg-destructive data-[highlighted]:text-destructive-foreground"
                     onSelect={handleLogoutClick}
                   >
                     <LogOut className="mr-2 h-4 w-4" />
@@ -402,7 +406,7 @@ const Navbar = () => {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-28 border-primary bg-white text-primary hover:bg-primary/10 hover:text-primary"
+                  className="w-28 border-primary bg-white text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground"
                   onClick={() => navigate("/register")}
                 >
                   {t("nav.register")}
@@ -524,7 +528,7 @@ const Navbar = () => {
                       <SheetClose asChild>
                         <Button
                           variant="outline"
-                          className="w-full border-primary bg-white text-primary hover:bg-primary/10 hover:text-primary"
+                          className="w-full border-primary bg-white text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground"
                           onClick={() => navigate("/register")}
                         >
                           {t("nav.register")}
@@ -551,7 +555,7 @@ const Navbar = () => {
             <Button
               variant="outline"
               onClick={() => setIsLogoutDialogOpen(false)}
-              className="w-auto border-slate-200 px-4 hover:bg-slate-50 hover:text-slate-900"
+              className="w-auto border-slate-200 px-4"
             >
               {t("common.cancel")}
             </Button>

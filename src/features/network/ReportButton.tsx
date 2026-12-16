@@ -13,6 +13,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipPortal, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import type { ReportKind } from "@/api/network";
 import { useNetwork, useNetworkAction } from "./hooks";
 
@@ -20,10 +21,12 @@ export function ReportButton({
   kind,
   targetId,
   iconOnly = false,
+  triggerClassName,
 }: {
   kind: ReportKind;
   targetId: number;
   iconOnly?: boolean;
+  triggerClassName?: string;
 }) {
   const { t } = useTranslation();
   const { api, enabled } = useNetwork();
@@ -38,7 +41,10 @@ export function ReportButton({
       variant="ghost"
       size="icon"
       aria-label={t("network.report")}
-      className="h-9 w-9 shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-amber-400 hover:text-black"
+      className={cn(
+        "h-9 w-9 shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-amber-400 hover:text-black",
+        triggerClassName,
+      )}
     >
       <Flag className="h-4 w-4" aria-hidden="true" />
     </Button>
@@ -46,7 +52,10 @@ export function ReportButton({
     <Button
       variant="ghost"
       size="sm"
-      className="gap-1.5 text-muted-foreground transition-colors hover:bg-amber-400 hover:text-black"
+      className={cn(
+        "gap-1.5 text-muted-foreground transition-colors hover:bg-amber-400 hover:text-black",
+        triggerClassName,
+      )}
     >
       <Flag className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{t("network.report")}</span>
@@ -61,7 +70,7 @@ export function ReportButton({
             <DialogTrigger asChild>{triggerButton}</DialogTrigger>
           </TooltipTrigger>
           <TooltipPortal>
-            <TooltipContent side="top" className="px-2.5 py-1 text-xs font-medium">
+            <TooltipContent side="top" className="z-[60] px-2.5 py-1 text-xs font-medium">
               {t("network.report")}
             </TooltipContent>
           </TooltipPortal>
