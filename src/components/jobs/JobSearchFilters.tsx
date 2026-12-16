@@ -176,7 +176,7 @@ function SearchableSelectFilter({
         </PopoverTrigger>
         <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
           <Command className="w-full">
-            <CommandInput placeholder={searchPlaceholder || `${t("search")}...`} className="h-10" />
+            <CommandInput placeholder={searchPlaceholder || t("jobs.filters.wardSearchPlaceholder")} className="h-10" />
             <CommandList className="max-h-[300px] overflow-y-auto">
               <CommandEmpty>{t("jobs.page.emptyTitle") || "Không tìm thấy"}</CommandEmpty>
               <CommandGroup>

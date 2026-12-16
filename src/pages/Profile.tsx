@@ -1,12 +1,15 @@
 import React, { useEffect, useState, useRef, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Navigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
-import { userApi, CvItem, recruiterApi, CompanyProfile, RecruiterApplication, isApiError } from "@/lib/api";
+import { userApi, CvItem, recruiterApi, CompanyProfile, RecruiterApplication, isApiError, isUserMember } from "@/lib/api";
+import { blindPassportApi } from "@/api/blindPassport";
 import { isCandidateRole, isRecruiterRole } from "@/lib/roles";
 import { getRoleBadgeClassName, normalizeRoleName } from "@/lib/dashboardStyles";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,16 +17,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipPortal, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AvatarCropDialog } from "@/components/AvatarCropDialog";
+import { MemberBadge } from "@/components/MemberBadge";
 import {
   ArrowLeft,
+  ArrowRight,
   Camera,
   Save,
   User as UserIcon,
   Mail,
   Phone,
   Shield,
+  ShieldCheck,
+  Sparkles,
   Lock,
   Loader2,
   CalendarDays,
@@ -39,7 +46,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useSanityInterfaceText } from "@/lib/sanityInterfaceText";
 
@@ -171,7 +178,6 @@ const getDominantImageColor = (imageUrl: string) =>
 const Profile = () => {
   const { user, token, refreshUser, isLoading } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
   const { t } = useTranslation();
   const uiText = useSanityInterfaceText("/profile");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -191,6 +197,17 @@ const Profile = () => {
     gender: user?.gender || "",
     dob: formatProfileDate(user?.dob),
   });
+
+  useEffect(() => {
+    if (!user || isEditing) return;
+    setFormData({
+      firstName: user.firstName || "",
+      lastName: user.lastName || "",
+      phoneNumber: user.phoneNumber || "",
+      gender: user.gender || "",
+      dob: formatProfileDate(user.dob),
+    });
+  }, [user, isEditing]);
 
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
@@ -268,11 +285,7 @@ const Profile = () => {
           setCompanyProfile(null);
           const error = companyResult.reason as unknown;
           if (!isApiError(error) || (error.status !== 400 && error.status !== 404)) {
-            toast({
-              title: t("toast.error"),
-              description: getErrorMessage(error, t("profile.companyProfileLoadError")),
-              variant: "destructive",
-            });
+            toast.error(getErrorMessage(error, t("profile.companyProfileLoadError")));
           }
         }
 
@@ -285,7 +298,7 @@ const Profile = () => {
     return () => {
       mounted = false;
     };
-  }, [shouldShowCompanyProfile, t, toast, token]);
+  }, [shouldShowCompanyProfile, token]);
 
   useEffect(() => {
     setEmailNotificationsEnabled(user?.emailNotificationsEnabled ?? false);
@@ -297,17 +310,23 @@ const Profile = () => {
     }
   }, [isThemeColorDialogOpen, user?.id, user?.themeColor]);
 
+  const { data: blindPassportOverview } = useQuery({
+    queryKey: ["blind-passport-overview", token],
+    queryFn: () => blindPassportApi.getOverview(token!),
+    enabled: Boolean(token && isCandidateRole(user?.role)),
+  });
+
   if (isLoading) {
     return (
       <main className="flex h-[calc(100dvh-4rem)] items-center justify-center bg-gradient-subtle">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </main>
+        
+    </main>
     );
   }
 
   if (!user || !token) {
-    navigate("/login");
-    return null;
+    return <Navigate to="/login" replace />;
   }
 
   const profileThemeColor = user.themeColor || "#2563eb";
@@ -328,7 +347,8 @@ const Profile = () => {
     resumeInputRef.current?.click();
   };
 
-  const MAX_CVS = 3;
+  const isMember = isUserMember(user);
+  const MAX_CVS = isMember ? 10 : 3;
   const cvList = user.cvList || [];
   const defaultCv = cvList.find((cv: CvItem) => cv.isDefault) || cvList[0];
   const showCvSection = isCandidateRole(user.role);
@@ -339,22 +359,18 @@ const Profile = () => {
     if (files.length === 0) return;
 
     if (cvList.length + files.length > MAX_CVS) {
-      toast({
-        title: t("toast.error"),
-        description: t("profile.resumeMaxCountError", { count: MAX_CVS }),
-        variant: "destructive",
-      });
+      toast.error(t("profile.resumeMaxCountError", { count: MAX_CVS }));
       return;
     }
 
     const allowed = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
     if (files.some((file) => !allowed.includes(file.type))) {
-      toast({ title: t("toast.error"), description: t("profile.resumeTypeError"), variant: "destructive" });
+      toast.error(t("profile.resumeTypeError"));
       return;
     }
 
     if (files.some((file) => file.size > 10 * 1024 * 1024)) {
-      toast({ title: t("toast.error"), description: t("profile.resumeSizeError"), variant: "destructive" });
+      toast.error(t("profile.resumeSizeError"));
       return;
     }
 
@@ -386,10 +402,10 @@ const Profile = () => {
       await userApi.updateProfile(token, { cvList: updatedCvList });
 
       await refreshUser();
-      toast({ title: t("toast.success"), description: t("profile.resumeUploadSuccess") });
+      toast.success(t("profile.resumeUploadSuccess"));
     } catch (err: unknown) {
       console.error('Resume upload failed:', err);
-      toast({ title: t("toast.error"), description: getErrorMessage(err, t("profile.resumeUploadError")), variant: "destructive" });
+      toast.error(getErrorMessage(err, t("profile.resumeUploadError")));
     } finally {
       setIsUploadingResume(false);
     }
@@ -407,9 +423,9 @@ const Profile = () => {
       await userApi.updateProfile(token, { cvList: updatedCvList });
       await refreshUser();
 
-      toast({ title: t("toast.success"), description: t("profile.resumeDeleteSuccess") });
+      toast.success(t("profile.resumeDeleteSuccess"));
     } catch (err: unknown) {
-      toast({ title: t("toast.error"), description: t("profile.resumeDeleteError"), variant: "destructive" });
+      toast.error(t("profile.resumeDeleteError"));
     }
   };
 
@@ -423,9 +439,9 @@ const Profile = () => {
       await userApi.updateProfile(token, { cvList: updatedCvList });
       await refreshUser();
 
-      toast({ title: t("toast.success"), description: t("profile.defaultCvSuccess") });
+      toast.success(t("profile.defaultCvSuccess"));
     } catch (err: unknown) {
-      toast({ title: t("toast.error"), description: t("profile.defaultCvError"), variant: "destructive" });
+      toast.error(t("profile.defaultCvError"));
     }
   };
 
@@ -469,14 +485,10 @@ const Profile = () => {
       await refreshUser();
       setIsCropDialogOpen(false);
       setCropImageSrc("");
-      toast({ title: t("toast.success"), description: t("profile.avatarUploadSuccess") });
+      toast.success(t("profile.avatarUploadSuccess"));
     } catch (err: unknown) {
       console.error("Avatar upload failed:", err);
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("profile.avatarUploadError")),
-        variant: "destructive",
-      });
+      toast.error(getErrorMessage(err, t("profile.avatarUploadError")));
     } finally {
       setIsUploading(false);
     }
@@ -488,11 +500,11 @@ const Profile = () => {
 
     // Validate file
     if (!file.type.startsWith("image/")) {
-      toast({ title: t("toast.error"), description: t("profile.avatarTypeError"), variant: "destructive" });
+      toast.error(t("profile.avatarTypeError"));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast({ title: t("toast.error"), description: t("profile.avatarSizeError"), variant: "destructive" });
+      toast.error(t("profile.avatarSizeError"));
       return;
     }
 
@@ -509,11 +521,7 @@ const Profile = () => {
   const handleSave = async () => {
     const normalizedDob = parseProfileDate(formData.dob);
     if (normalizedDob === undefined) {
-      toast({
-        title: t("toast.error"),
-        description: t("profile.dobFormatError"),
-        variant: "destructive",
-      });
+      toast.error(t("profile.dobFormatError"));
       return;
     }
 
@@ -526,13 +534,9 @@ const Profile = () => {
 
       await refreshUser();
       setIsEditing(false);
-      toast({ title: t("toast.success"), description: t("profile.profileUpdateSuccess") });
+      toast.success(t("profile.profileUpdateSuccess"));
     } catch (err: unknown) {
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("profile.profileUpdateError")),
-        variant: "destructive",
-      });
+      toast.error(getErrorMessage(err, t("profile.profileUpdateError")));
     } finally {
       setIsSaving(false);
     }
@@ -540,15 +544,15 @@ const Profile = () => {
 
   const handleChangePassword = async () => {
     if (!passwordData.currentPassword) {
-      toast({ title: t("toast.error"), description: t("profile.currentPasswordRequired"), variant: "destructive" });
+      toast.error(t("profile.currentPasswordRequired"));
       return;
     }
     if (passwordData.newPassword.length < 6) {
-      toast({ title: t("toast.error"), description: t("validation.passwordMin"), variant: "destructive" });
+      toast.error(t("validation.passwordMin"));
       return;
     }
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      toast({ title: t("toast.error"), description: t("validation.passwordMismatch"), variant: "destructive" });
+      toast.error(t("validation.passwordMismatch"));
       return;
     }
 
@@ -560,7 +564,7 @@ const Profile = () => {
       });
 
       if (verifyError) {
-        toast({ title: t("toast.error"), description: t("profile.currentPasswordInvalid"), variant: "destructive" });
+        toast.error(t("profile.currentPasswordInvalid"));
         return;
       }
 
@@ -571,13 +575,9 @@ const Profile = () => {
       if (error) throw error;
 
       setPasswordData({ currentPassword: "", newPassword: "", confirmPassword: "" });
-      toast({ title: t("toast.success"), description: t("profile.passwordChanged") });
+      toast.success(t("profile.passwordChanged"));
     } catch (err: unknown) {
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("profile.passwordChangeError")),
-        variant: "destructive",
-      });
+      toast.error(getErrorMessage(err, t("profile.passwordChangeError")));
     } finally {
       setIsChangingPassword(false);
     }
@@ -588,14 +588,10 @@ const Profile = () => {
     try {
       await userApi.updateProfile(token, { themeColor });
       await refreshUser();
-      toast({ title: t("toast.success"), description: successMessage });
+      toast.success(successMessage);
       return true;
     } catch (err: unknown) {
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("profile.themeColorSaveError")),
-        variant: "destructive",
-      });
+      toast.error(getErrorMessage(err, t("profile.themeColorSaveError")));
       return false;
     } finally {
       setIsSavingTheme(false);
@@ -633,17 +629,10 @@ const Profile = () => {
     try {
       await userApi.updateProfile(token, { emailNotificationsEnabled: checked });
       await refreshUser();
-      toast({
-        title: t("toast.success"),
-        description: t("profile.emailNotificationsSaved"),
-      });
+      toast.success(t("profile.emailNotificationsSaved"));
     } catch (err: unknown) {
       setEmailNotificationsEnabled(previousValue);
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("profile.emailNotificationsSaveError")),
-        variant: "destructive",
-      });
+      toast.error(getErrorMessage(err, t("profile.emailNotificationsSaveError")));
     } finally {
       setIsSavingEmailNotifications(false);
     }
@@ -651,7 +640,7 @@ const Profile = () => {
 
   const handleMatchAvatarColor = async () => {
     if (!user.avatarUrl) {
-      toast({ title: t("toast.error"), description: t("profile.avatarColorMissing"), variant: "destructive" });
+      toast.error(t("profile.avatarColorMissing"));
       return;
     }
 
@@ -660,13 +649,9 @@ const Profile = () => {
       const themeColor = await getDominantImageColor(user.avatarUrl);
       await userApi.updateProfile(token, { themeColor });
       await refreshUser();
-      toast({ title: t("toast.success"), description: t("profile.avatarColorMatched") });
+      toast.success(t("profile.avatarColorMatched"));
     } catch (err: unknown) {
-      toast({
-        title: t("toast.error"),
-        description: getErrorMessage(err, t("profile.avatarColorMatchError")),
-        variant: "destructive",
-      });
+      toast.error(getErrorMessage(err, t("profile.avatarColorMatchError")));
     } finally {
       setIsSavingTheme(false);
     }
@@ -675,7 +660,7 @@ const Profile = () => {
   return (
     <main className="min-h-[calc(100dvh-4rem)] bg-gradient-to-b from-slate-50 to-white">
       <SanityPageSections routePath="/profile" placement="top" />
-      <div className="container mx-auto flex min-h-[calc(100dvh-4rem)] items-start justify-center px-3 py-4 sm:px-4">
+      <div className="container mx-auto flex min-h-[calc(100dvh-4rem)] items-start justify-center px-3 py-6 sm:px-4 sm:py-8">
         <div className="w-full max-w-5xl">
           <div className="grid grid-rows-[auto_auto] gap-6">
             {/* TOP ROW: back button, avatar, personal info */}
@@ -695,9 +680,9 @@ const Profile = () => {
 
               {/* MIDDLE - avatar card */}
               <div className="flex flex-col gap-4">
-                <Card className="overflow-hidden">
+                <Card className="flex flex-1 flex-col overflow-hidden">
                   <div
-                    className="relative h-28 transition-colors duration-300"
+                    className="relative h-28 shrink-0 transition-colors duration-300"
                     style={{ background: `linear-gradient(135deg, ${previewThemeColor}cc, ${previewThemeColor})` }}
                   >
                     <div className="absolute right-3 top-3 group flex flex-row-reverse items-center gap-0 overflow-hidden rounded-full bg-white/95 p-1 shadow transition-all duration-300 max-w-[36px] hover:max-w-[160px] hover:gap-2">
@@ -726,7 +711,7 @@ const Profile = () => {
                       </button>
                     </div>
                   </div>
-                  <div className="relative px-4 pb-4 flex flex-col items-center h-full justify-start">
+                  <div className="relative flex flex-1 flex-col items-center px-4 pb-4">
                     <div className="relative -mt-12 mb-3">
                       <Avatar className="h-24 w-24 border-4 border-white shadow bg-white">
                         <AvatarImage src={user.avatarUrl} alt={user.firstName} />
@@ -751,8 +736,9 @@ const Profile = () => {
                       <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
                     </div>
 
-                    <h3 className="text-lg font-bold text-center">
-                      {user.lastName} {user.firstName}
+                    <h3 className="text-lg font-bold text-center flex items-center justify-center gap-2 flex-wrap">
+                      <span>{user.lastName} {user.firstName}</span>
+                      {(isCandidateRole(user.role) || isRecruiterRole(user.role)) && isUserMember(user) && <MemberBadge size="sm" />}
                     </h3>
                     <p className="text-sm text-muted-foreground text-center">{user.email}</p>
                     <div
@@ -764,103 +750,121 @@ const Profile = () => {
                       <Shield className="h-3 w-3" />
                       {t(`role.${normalizeRoleName(user.role)}`, { defaultValue: user.role })}
                     </div>
+
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            className="mt-4 flex min-h-32 w-full flex-1 cursor-help items-center gap-4 border-t border-border py-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4"
+                          >
+                            <div
+                              className="relative flex size-20 shrink-0 items-center justify-center md:size-24"
+                              role="progressbar"
+                              aria-label={t("profile.completenessTitle")}
+                              aria-valuenow={completionData.percentage}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                            >
+                              <svg viewBox="0 0 90 90" className="w-full h-full transform -rotate-90" aria-hidden="true">
+                                <circle
+                                  cx="45"
+                                  cy="45"
+                                  r="38"
+                                  className="stroke-slate-100 fill-transparent"
+                                  strokeWidth="6"
+                                />
+                                <circle
+                                  cx="45"
+                                  cy="45"
+                                  r="38"
+                                  className={cn(
+                                    "fill-transparent transition-all duration-500 ease-out",
+                                    completionData.percentage < 50
+                                      ? "stroke-red-500"
+                                      : completionData.percentage < 80
+                                      ? "stroke-amber-500"
+                                      : "stroke-emerald-500"
+                                  )}
+                                  strokeWidth="6"
+                                  strokeDasharray={2 * Math.PI * 38}
+                                  strokeDashoffset={
+                                    2 * Math.PI * 38 - (completionData.percentage / 100) * 2 * Math.PI * 38
+                                  }
+                                  strokeLinecap="round"
+                                />
+                              </svg>
+                              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                <span className="text-lg font-extrabold text-slate-900 md:text-xl">{completionData.percentage}%</span>
+                              </div>
+                            </div>
+
+                            <div className="flex-1 min-w-0">
+                              <h4 className="text-sm font-bold text-slate-900">
+                                {t("profile.completenessTitle")}
+                              </h4>
+                              <span
+                                className={cn(
+                                  "inline-block px-2 py-1 text-[11px] font-bold rounded-full mt-2",
+                                  completionData.percentage < 50
+                                    ? "bg-red-500/10 text-red-700"
+                                    : completionData.percentage < 80
+                                    ? "bg-amber-500/10 text-amber-700"
+                                    : "bg-emerald-500/10 text-emerald-700"
+                                )}
+                              >
+                                {completionData.percentage === 100
+                                  ? t("profile.statusComplete")
+                                  : t("profile.statusIncomplete")}
+                              </span>
+                            </div>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipPortal>
+                          <TooltipContent className="p-3 w-64 bg-white border border-slate-200 shadow-lg rounded-xl text-slate-900 z-50">
+                            <p className="font-bold text-xs mb-2 text-slate-950">
+                              {t("profile.completenessChecklist")}
+                            </p>
+                            <div className="space-y-1.5">
+                              {completionData.items.map((item, idx) => (
+                                <div key={idx} className="flex items-center justify-between text-xs">
+                                  <span className="text-slate-600">{item.name}</span>
+                                  {item.isComplete ? (
+                                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                                  ) : (
+                                    <div className="h-3.5 w-3.5 rounded-full border-2 border-slate-300 shrink-0" />
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </TooltipContent>
+                        </TooltipPortal>
+                      </Tooltip>
+                    </TooltipProvider>
                   </div>
                 </Card>
-
-                {/* Profile Completeness Card */}
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Card className="overflow-hidden cursor-help hover:border-slate-300 hover:shadow-sm transition-all duration-300">
-                        <CardContent className="p-4 flex items-center gap-4">
-                          {/* Circular progress chart */}
-                          <div className="relative flex items-center justify-center shrink-0 w-[90px] h-[90px]">
-                            <svg className="w-full h-full transform -rotate-90">
-                              <circle
-                                cx="45"
-                                cy="45"
-                                r="38"
-                                className="stroke-slate-100 fill-transparent"
-                                strokeWidth="6"
-                              />
-                              <circle
-                                cx="45"
-                                cy="45"
-                                r="38"
-                                className={cn(
-                                  "fill-transparent transition-all duration-500 ease-out",
-                                  completionData.percentage < 50
-                                    ? "stroke-red-500"
-                                    : completionData.percentage < 80
-                                    ? "stroke-amber-500"
-                                    : "stroke-emerald-500"
-                                )}
-                                strokeWidth="6"
-                                strokeDasharray={2 * Math.PI * 38}
-                                strokeDashoffset={
-                                  2 * Math.PI * 38 - (completionData.percentage / 100) * 2 * Math.PI * 38
-                                }
-                                strokeLinecap="round"
-                              />
-                            </svg>
-                            <div className="absolute inset-0 flex flex-col items-center justify-center">
-                              <span className="text-base font-extrabold text-slate-900">{completionData.percentage}%</span>
-                            </div>
-                          </div>
-
-                          {/* Info section */}
-                          <div className="flex-1 min-w-0">
-                            <h4 className="text-sm font-bold text-slate-900 truncate">
-                              {t("profile.completenessTitle")}
-                            </h4>
-                            <span
-                              className={cn(
-                                "inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-full mt-1.5",
-                                completionData.percentage < 50
-                                  ? "bg-red-500/10 text-red-700"
-                                  : completionData.percentage < 80
-                                  ? "bg-amber-500/10 text-amber-700"
-                                  : "bg-emerald-500/10 text-emerald-700"
-                              )}
-                            >
-                              {completionData.percentage === 100
-                                ? t("profile.statusComplete")
-                                : t("profile.statusIncomplete")}
-                            </span>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </TooltipTrigger>
-                    <TooltipContent className="p-3 w-64 bg-white border border-slate-200 shadow-lg rounded-xl text-slate-900 z-50">
-                      <p className="font-bold text-xs mb-2 text-slate-950">
-                        {t("profile.completenessChecklist")}
-                      </p>
-                      <div className="space-y-1.5">
-                        {completionData.items.map((item, idx) => (
-                          <div key={idx} className="flex items-center justify-between text-xs">
-                            <span className="text-slate-600">{item.name}</span>
-                            {item.isComplete ? (
-                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                            ) : (
-                              <div className="h-3.5 w-3.5 rounded-full border-2 border-slate-300 shrink-0" />
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-
-                {/* CV card moved to bottom row to avoid enlarging top row */}
               </div>
 
               {/* RIGHT - personal info card */}
               <div className="flex flex-col gap-4">
-                <Card>
+                <Card className="flex-1">
                   <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <CardTitle className="text-lg">{uiText("profile.personal_info", t("profile.personal_info"))}</CardTitle>
                     {!isEditing ? (
-                      <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setFormData({
+                            firstName: user.firstName || "",
+                            lastName: user.lastName || "",
+                            phoneNumber: user.phoneNumber || "",
+                            gender: user.gender || "",
+                            dob: formatProfileDate(user.dob),
+                          });
+                          setIsEditing(true);
+                        }}
+                      >
                         {uiText("profile.edit", t("profile.edit"))}
                       </Button>
                     ) : (
@@ -1019,6 +1023,60 @@ const Profile = () => {
             </div>
             <SanityPageSections routePath="/profile" placement="afterHero" />
 
+            {showCvSection && (
+              <div className="grid items-stretch gap-6 md:grid-cols-[48px_1fr]">
+                <div className="hidden md:block" />
+                <Card className="border-blue-200 bg-white shadow-sm">
+                  <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-base font-semibold text-[#252D37]">
+                        <ShieldCheck className="h-5 w-5 text-[#2463EB]" />
+                        {t("blindPassport.profileCardTitle")}
+                      </div>
+                      <p className="text-sm text-slate-600">{t("blindPassport.profileCardDesc")}</p>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <Badge
+                          variant="outline"
+                          className={
+                            blindPassportOverview?.activeBlindCv
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : "border-amber-300 bg-[#E7B008]/20 text-[#252D37]"
+                          }
+                        >
+                          <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
+                          {blindPassportOverview?.activeBlindCv
+                            ? t("blindPassport.profileReadyCv", {
+                                count: blindPassportOverview.activeBlindCv.redactedCount,
+                              })
+                            : t("blindPassport.profileMissingCv")}
+                        </Badge>
+                        <Badge
+                          variant="outline"
+                          className="border-blue-200 bg-blue-50 text-[#0F3EA3]"
+                        >
+                          <Sparkles className="mr-1 h-3.5 w-3.5" />
+                          {t("blindPassport.profileProofCount", {
+                            count: (blindPassportOverview?.workProofs ?? []).filter(
+                              (p) => p.status === "COMPLETED",
+                            ).length,
+                          })}
+                        </Badge>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      className="w-auto shrink-0 bg-[#2463EB] px-5 text-white hover:bg-[#0F3EA3]"
+                      onClick={() => navigate("/blind-passport")}
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      {t("blindPassport.openStudioCta")}
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
             {/* BOTTOM ROW: CV (when allowed) + password change */}
             <div className="grid items-stretch gap-6 md:grid-cols-[48px_320px_1fr]">
               <div className="hidden md:block" />
@@ -1030,6 +1088,15 @@ const Profile = () => {
                         <p className="text-sm font-semibold text-slate-950">
                     {uiText("profile.cv_title", t("profile.cv_title"))} ({cvList.length}/{MAX_CVS})
                         </p>
+                        {!isMember && cvList.length >= MAX_CVS && (
+                          <button
+                            type="button"
+                            onClick={() => navigate("/purchase")}
+                            className="mt-0.5 text-xs font-medium text-[#2463EB] hover:underline"
+                          >
+                            {t("memberPerks.upgradeCvQuotaHint")}
+                          </button>
+                        )}
                       </div>
                       <TooltipProvider>
                         <div className="flex items-center gap-2">
@@ -1229,10 +1296,8 @@ const Profile = () => {
                     </CardContent>
                   </Card>
                 </div>
-              ) : (
-                <div />
-              )}
-              <div className="min-w-0">
+              ) : null}
+              <div className={cn("min-w-0", !showCvSection && !showCompanyProfileSection && "md:col-span-2")}>
                 <Card className="h-full">
                   <CardHeader>
                     <CardTitle className="text-lg">{uiText("profile.change_password", t("profile.change_password"))}</CardTitle>

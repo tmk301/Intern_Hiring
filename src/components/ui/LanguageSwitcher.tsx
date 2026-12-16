@@ -1,5 +1,5 @@
-import React from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from "react-i18next";
+import { normalizeLanguage } from "@/lib/i18n";
 import {
   Select,
   SelectContent,
@@ -10,14 +10,18 @@ import {
 
 export function LanguageSwitcher() {
   const { i18n, t } = useTranslation();
+  const currentLanguage = normalizeLanguage(i18n.resolvedLanguage || i18n.language);
 
   const changeLanguage = (lng: string) => {
-    i18n.changeLanguage(lng);
+    void i18n.changeLanguage(normalizeLanguage(lng));
   };
 
   return (
-    <Select value={i18n.language} onValueChange={changeLanguage}>
-      <SelectTrigger className="w-[120px] h-9 text-sm border-none bg-transparent hover:bg-primary/10 hover:text-primary transition">
+    <Select value={currentLanguage} onValueChange={changeLanguage}>
+      <SelectTrigger
+        aria-label={t("language.placeholder")}
+        className="h-9 w-[120px] border-none bg-transparent text-sm transition hover:bg-primary/10 hover:text-primary"
+      >
         <SelectValue placeholder={t("language.placeholder")} />
       </SelectTrigger>
       <SelectContent>

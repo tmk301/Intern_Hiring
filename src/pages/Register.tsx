@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -7,12 +7,14 @@ import * as z from "zod";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { authApi } from "@/api/auth";
 import { USER_ROLES } from "@/lib/roles";
 import {
   defaultManagedSiteConfig,
   loadRegisterHeroConfig,
   type RegisterHeroConfig,
 } from "@/lib/siteConfig";
+import { isSafeImageUrl } from "@/lib/urlSafety";
 import {
   Card,
   CardContent,
@@ -71,19 +73,26 @@ const Register = () => {
   const [isResending, setIsResending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
+  const [verificationType, setVerificationType] = useState<"signup" | "magiclink">("signup");
   const [registerHero, setRegisterHero] = useState<RegisterHeroConfig>(
     defaultManagedSiteConfig.registerHero,
   );
   const [isHeroLoading, setIsHeroLoading] = useState(true);
+  const hasLoadedHeroRef = useRef(false);
   const navigate = useNavigate();
 
   useEffect(() => {
     let isMounted = true;
 
-    setIsHeroLoading(true);
+    if (!hasLoadedHeroRef.current) {
+      setIsHeroLoading(true);
+    }
     loadRegisterHeroConfig(i18n.language)
       .then((config) => {
-        if (isMounted) setRegisterHero(config);
+        if (isMounted) {
+          setRegisterHero(config);
+          hasLoadedHeroRef.current = true;
+        }
       })
       .finally(() => {
         if (isMounted) setIsHeroLoading(false);
@@ -148,21 +157,16 @@ const Register = () => {
   const onSubmit = async (values: RegisterFormValues) => {
     setIsLoading(true);
     try {
-      const { error } = await supabase.auth.signUp({
+      const response = await authApi.registerWithOtpEmail({
         email: values.email,
         password: values.password,
-        options: {
-          data: {
-            first_name: values.firstName,
-            last_name: values.lastName,
-            phone_number: values.phoneNumber,
-            role: USER_ROLES.CANDIDATE,
-          },
-        },
+        firstName: values.firstName,
+        lastName: values.lastName,
+        phoneNumber: values.phoneNumber,
+        language: i18n.resolvedLanguage || i18n.language,
       });
 
-      if (error) throw error;
-
+      setVerificationType(response.verificationType === "magiclink" ? "magiclink" : "signup");
       setPendingEmail(values.email);
       tokenForm.reset();
       toast.success(t("register.tokenSent"));
@@ -179,7 +183,7 @@ const Register = () => {
       const { data, error } = await supabase.auth.verifyOtp({
         email: pendingEmail,
         token,
-        type: "signup",
+        type: verificationType,
       });
 
       if (error) throw error;
@@ -197,12 +201,12 @@ const Register = () => {
   const onResendToken = async () => {
     setIsResending(true);
     try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
+      const response = await authApi.resendSignupOtp({
         email: pendingEmail,
+        language: i18n.resolvedLanguage || i18n.language,
       });
 
-      if (error) throw error;
+      setVerificationType(response.verificationType === "magiclink" ? "magiclink" : "signup");
       toast.success(t("register.tokenResent"));
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : t("auth.systemConnectionError"));
@@ -228,16 +232,16 @@ const Register = () => {
     <main className="min-h-[calc(100dvh-4rem)] bg-gradient-subtle">
       <div className="container mx-auto flex min-h-[calc(100dvh-4rem)] items-center justify-center px-3 py-4 sm:px-4">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0.92, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
+          transition={{ duration: 0.15 }}
           className="grid w-full max-w-5xl overflow-hidden rounded-xl border bg-white shadow-strong md:grid-cols-[0.78fr_1fr]"
         >
           <section
             className="hidden bg-secondary/70 bg-cover bg-center p-6 md:flex md:flex-col md:justify-between"
             style={{
               backgroundColor: registerHero.backgroundColor,
-              backgroundImage: registerHero.imageUrl
+              backgroundImage: isSafeImageUrl(registerHero.imageUrl)
                 ? `linear-gradient(180deg, ${registerHero.backgroundColor}e6, ${registerHero.backgroundColor}f5), url(${registerHero.imageUrl})`
                 : undefined,
               color: registerHero.textColor,
@@ -399,12 +403,17 @@ const Register = () => {
                       name="email"
                         render={({ field }) => (
                         <FormItem>
-                          <FormLabel>{registerHero.emailLabel || "Email"}</FormLabel>
+                          <FormLabel>{registerHero.emailLabel || t("common.email")}</FormLabel>
                           <FormControl>
                             <div className="relative">
                               <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                               <Input
-                                placeholder={registerHero.emailPlaceholder || "ten@example.com"}
+                                placeholder={
+                                  registerHero.emailPlaceholder &&
+                                  registerHero.emailPlaceholder.trim().toLowerCase() !== "ten@example.com"
+                                    ? registerHero.emailPlaceholder
+                                    : t("login.emailPlaceholder")
+                                }
                                 className="h-9 pl-10"
                                 {...field}
                               />

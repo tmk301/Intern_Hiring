@@ -1,13 +1,18 @@
+import { MemberBadge } from "@/components/MemberBadge";
+import { isUserMember } from "@/lib/api";
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, User as UserIcon, Menu } from "lucide-react";
+import { LogOut, User as UserIcon, Menu, Crown, FlaskConical } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Sheet,
   SheetClose,
   SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 import {
@@ -25,10 +30,13 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { isAdminRole, isCandidateRole, isModeratorRole, isRecruiterRole } from "@/lib/roles";
+import { normalizeLanguage } from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NotificationButton } from "./NotificationButton";
 import { SanityNavbarItem, useSanityManagedInterface } from "@/lib/sanityInterfaceText";
+import { useTestMode } from "@/hooks/useTestMode";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 type NavbarDisplayItem = SanityNavbarItem & {
   label: string;
@@ -39,13 +47,25 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { t, i18n } = useTranslation();
+  const hasMember = isUserMember(user);
+  const testMode = useTestMode();
+  const isRecruiter = isRecruiterRole(user?.role);
+  const canPurchaseMembership = isCandidateRole(user?.role) || isRecruiter;
+  const membershipLabel = isRecruiter
+    ? t(hasMember ? "nav.partnerPlan" : "nav.upgradePartner")
+    : t(hasMember ? "nav.membership" : "nav.upgradeMembership");
   const { navbar } = useSanityManagedInterface("/");
-  const showModeratorLink = isModeratorRole(user?.role) && location.pathname !== "/moderator";
   const showProfileLink = location.pathname !== "/profile";
-  const showAdminLink = isAdminRole(user?.role) && location.pathname !== "/admin";
-  const showRecruiterLink = isRecruiterRole(user?.role) && location.pathname !== "/recruiter";
-  const showApplicationsLink = isCandidateRole(user?.role) && location.pathname !== "/applications";
   const showRecruitmentNavItem = !isAuthenticated || isCandidateRole(user?.role);
+  const isEnglish = normalizeLanguage(i18n.resolvedLanguage || i18n.language) === "en";
+
+  const roleNavLinks = [
+    { visible: isAdminRole(user?.role) && location.pathname !== "/admin", to: "/admin", label: t("nav.admin") },
+    { visible: isRecruiterRole(user?.role) && location.pathname !== "/recruiter", to: "/recruiter", label: t("nav.recruiter") },
+    { visible: isModeratorRole(user?.role) && location.pathname !== "/moderator", to: "/moderator", label: t("nav.moderator") },
+    { visible: isCandidateRole(user?.role) && location.pathname !== "/applications", to: "/applications", label: t("nav.candidate") },
+    { visible: isCandidateRole(user?.role) && location.pathname !== "/blind-passport", to: "/blind-passport", label: t("blindPassport.navLabel") },
+  ].filter((item) => item.visible);
 
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
 
@@ -70,7 +90,7 @@ const Navbar = () => {
     .filter((item) => item.isVisible !== false && Boolean(item.path || item.targetId))
     .map((item) => ({
       ...item,
-      label: i18n.language.startsWith("en")
+      label: isEnglish
         ? item.labelEn || item.label || item.labelVi || ""
         : item.labelVi || item.label || item.labelEn || "",
     }))
@@ -108,7 +128,7 @@ const Navbar = () => {
   };
 
   const brandName = navbar.isEnabled
-    ? (i18n.language.startsWith("en")
+    ? (isEnglish
         ? navbar.brandNameEn || navbar.brandName || navbar.brandNameVi || "InternHiring"
         : navbar.brandNameVi || navbar.brandName || navbar.brandNameEn || "InternHiring")
     : "InternHiring";
@@ -119,9 +139,24 @@ const Navbar = () => {
       style={{backgroundColor: navbar.isEnabled ? navbar.backgroundColor || "#ffffff" : "#ffffff"}}
     >
       <div className="container mx-auto relative flex h-16 items-center px-4">
-        <button type="button" className="flex shrink-0 items-center" onClick={() => scrollToSection()}>
-          <span className="font-bold text-xl text-primary">{brandName}</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" className="flex shrink-0 items-center" onClick={() => scrollToSection()}>
+            <span className="font-bold text-xl text-primary">{brandName}</span>
+          </button>
+          {testMode && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-400 bg-[#E7B008]/25 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide text-[#252D37]">
+                  <FlaskConical className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{t("testMode.badge")}</span>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs text-xs">
+                {t("testMode.navbarTooltip")}
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
 
         <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 xl:flex 2xl:gap-10">
           {navItems.map((item) => (
@@ -144,40 +179,36 @@ const Navbar = () => {
                 <NotificationButton user={user} token={token} />
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button className="flex items-center gap-2 rounded-full transition hover:opacity-80 cursor-pointer focus:outline-none focus-visible:outline-none">
+                    <button className="flex cursor-pointer items-center gap-2 rounded-full transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                       <Avatar className="h-8 w-8">
                         <AvatarImage src={user?.avatarUrl} />
                         <AvatarFallback>
                           {user?.firstName?.charAt(0) || <UserIcon className="h-4 w-4" />}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="text-sm">{user?.firstName}</span>
+                      <span className="text-sm font-medium flex items-center gap-2">{user?.firstName}{canPurchaseMembership && hasMember && <MemberBadge size="sm" />}</span>
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    {showAdminLink && (
-                      <DropdownMenuItem asChild>
-                        <Link to="/admin">{t("nav.admin")}</Link>
+                    {roleNavLinks.map((link) => (
+                      <DropdownMenuItem key={link.to} asChild>
+                        <Link to={link.to}>{link.label}</Link>
                       </DropdownMenuItem>
-                    )}
-                    {showRecruiterLink && (
-                      <DropdownMenuItem asChild>
-                        <Link to="/recruiter">{t("nav.recruiter")}</Link>
-                      </DropdownMenuItem>
-                    )}
-                    {showModeratorLink && (
-                      <DropdownMenuItem asChild>
-                        <Link to="/moderator">{t("nav.moderator")}</Link>
-                      </DropdownMenuItem>
-                    )}
-                    {showApplicationsLink && (
-                      <DropdownMenuItem asChild>
-                        <Link to="/applications">{t("nav.candidate")}</Link>
-                      </DropdownMenuItem>
-                    )}
+                    ))}
                     {showProfileLink && (
                       <DropdownMenuItem asChild>
                         <Link to="/profile">{t("nav.profile")}</Link>
+                      </DropdownMenuItem>
+                    )}
+                    {canPurchaseMembership && (
+                      <DropdownMenuItem
+                        asChild
+                        className="cursor-pointer gap-2 font-medium text-primary hover:bg-primary/5 hover:text-primary-dark focus:bg-primary/5 focus:text-primary-dark"
+                      >
+                        <Link to="/purchase">
+                          <Crown className="h-4 w-4 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                          <span>{membershipLabel}</span>
+                        </Link>
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
@@ -219,12 +250,16 @@ const Navbar = () => {
           <div className="xl:hidden">
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <Menu className="h-5 w-5" />
+                <Button variant="ghost" size="icon" aria-label={t("nav.menu")}>
+                  <Menu className="h-5 w-5" aria-hidden="true" />
                 </Button>
               </SheetTrigger>
 
               <SheetContent side="right" className="w-64">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>{brandName}</SheetTitle>
+                  <SheetDescription>{t("nav.menu")}</SheetDescription>
+                </SheetHeader>
                 <div className="mt-6 flex flex-col gap-4">
                   <LanguageSwitcher />
 
@@ -247,40 +282,37 @@ const Navbar = () => {
                         <div className="mb-2">
                           <NotificationButton user={user} token={token} mobile />
                         </div>
-                        {showAdminLink && (
-                          <Link to="/admin" className="mb-2 flex items-center gap-2 rounded-md p-2 hover:bg-muted transition">
-                            <UserIcon className="h-4 w-4" />
-                            <span className="text-sm font-medium">{t("nav.admin")}</span>
-                          </Link>
-                        )}
-                        {showRecruiterLink && (
-                          <Link to="/recruiter" className="mb-2 flex items-center gap-2 rounded-md p-2 hover:bg-muted transition">
-                            <UserIcon className="h-4 w-4" />
-                            <span className="text-sm font-medium">{t("nav.recruiter")}</span>
-                          </Link>
-                        )}
-                        {showModeratorLink && (
-                          <Link to="/moderator" className="mb-2 flex items-center gap-2 rounded-md p-2 hover:bg-muted transition">
-                            <UserIcon className="h-4 w-4" />
-                            <span className="text-sm font-medium">{t("nav.moderator")}</span>
-                          </Link>
-                        )}
-                        {showApplicationsLink && (
-                          <Link to="/applications" className="mb-2 flex items-center gap-2 rounded-md p-2 hover:bg-muted transition">
-                            <UserIcon className="h-4 w-4" />
-                            <span className="text-sm font-medium">{t("nav.candidate")}</span>
-                          </Link>
-                        )}
+                        {roleNavLinks.map((link) => (
+                          <SheetClose asChild key={link.to}>
+                            <Link to={link.to} className="mb-2 flex items-center gap-2 rounded-md p-2 hover:bg-muted transition">
+                              <UserIcon className="h-4 w-4" />
+                              <span className="text-sm font-medium">{link.label}</span>
+                            </Link>
+                          </SheetClose>
+                        ))}
                         {showProfileLink && (
-                          <Link to="/profile" className="flex items-center gap-2 mb-2 rounded-md p-2 hover:bg-muted transition">
-                            <Avatar className="h-8 w-8">
-                              <AvatarImage src={user?.avatarUrl} />
-                              <AvatarFallback>
-                                {user?.firstName?.charAt(0) || <UserIcon className="h-4 w-4" />}
-                              </AvatarFallback>
-                            </Avatar>
-                            <span className="text-sm font-medium">{user?.firstName}</span>
-                          </Link>
+                          <SheetClose asChild>
+                            <Link to="/profile" className="flex items-center gap-2 mb-2 rounded-md p-2 hover:bg-muted transition">
+                              <Avatar className="h-8 w-8">
+                                <AvatarImage src={user?.avatarUrl} />
+                                <AvatarFallback>
+                                  {user?.firstName?.charAt(0) || <UserIcon className="h-4 w-4" />}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span className="text-sm font-medium flex items-center gap-2">{user?.firstName}{canPurchaseMembership && hasMember && <MemberBadge size="sm" />}</span>
+                            </Link>
+                          </SheetClose>
+                        )}
+                        {canPurchaseMembership && (
+                          <SheetClose asChild>
+                            <Link
+                              to="/purchase"
+                              className="mb-2 flex items-center gap-2 rounded-md p-2 font-medium text-primary transition hover:bg-primary/5"
+                            >
+                              <Crown className="h-4 w-4 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                              <span className="text-sm">{membershipLabel}</span>
+                            </Link>
+                          </SheetClose>
                         )}
                         <SheetClose asChild>
                           <Button onClick={handleLogoutClick} className="w-full">
@@ -290,20 +322,24 @@ const Navbar = () => {
                       </>
                     ) : (
                       <>
-                        <Button
-                          variant="cta"
-                          className="w-full mb-2 bg-primary text-primary-foreground hover:bg-primary-dark"
-                          onClick={() => navigate("/login")}
-                        >
-                          {t("nav.login")}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="w-full border-primary bg-white text-primary hover:bg-primary/10 hover:text-primary"
-                          onClick={() => navigate("/register")}
-                        >
-                          {t("nav.register")}
-                        </Button>
+                        <SheetClose asChild>
+                          <Button
+                            variant="cta"
+                            className="w-full mb-2 bg-primary text-primary-foreground hover:bg-primary-dark"
+                            onClick={() => navigate("/login")}
+                          >
+                            {t("nav.login")}
+                          </Button>
+                        </SheetClose>
+                        <SheetClose asChild>
+                          <Button
+                            variant="outline"
+                            className="w-full border-primary bg-white text-primary hover:bg-primary/10 hover:text-primary"
+                            onClick={() => navigate("/register")}
+                          >
+                            {t("nav.register")}
+                          </Button>
+                        </SheetClose>
                       </>
                     )}
                   </div>

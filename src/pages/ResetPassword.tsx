@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Loader2 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 
 const OTP_TIMEOUT_SECONDS = 60; // Đồng bộ thời gian hết hạn 60 giây
@@ -21,7 +21,6 @@ const ResetPasswordPage: React.FC = () => {
     const [confirmPassword, setConfirmPassword] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const navigate = useNavigate();
-    const { toast } = useToast();
     const { t } = useTranslation();
 
     useEffect(() => {
@@ -109,11 +108,11 @@ const ResetPasswordPage: React.FC = () => {
 
     const handleSubmit = async () => {
         if (password.length < 6) {
-            toast({ title: t("toast.error"), description: t("validation.passwordMin"), variant: "destructive" });
+            toast.error(t("validation.passwordMin"));
             return;
         }
         if (password !== confirmPassword) {
-            toast({ title: t("toast.error"), description: t("validation.passwordMismatch"), variant: "destructive" });
+            toast.error(t("validation.passwordMismatch"));
             return;
         }
 
@@ -125,16 +124,12 @@ const ResetPasswordPage: React.FC = () => {
             // Thành công thì dọn dẹp bộ nhớ lưu trữ thời gian
             localStorage.removeItem("otp_sent_timestamp");
             
-            toast({ title: t("toast.success"), description: t("resetPasswordPage.updateSuccess") });
+            toast.success(t("resetPasswordPage.updateSuccess"));
             // After resetting password, redirect to login
             navigate("/login");
         } catch (err: unknown) {
             console.error("Update password error:", err);
-            toast({
-                title: t("toast.error"),
-                description: err instanceof Error ? err.message : t("resetPasswordPage.updateError"),
-                variant: "destructive",
-            });
+            toast.error(err instanceof Error ? err.message : t("resetPasswordPage.updateError"));
         } finally {
             setSubmitting(false);
         }

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -9,14 +10,14 @@ import { motion } from "framer-motion";
 import { ArrowRight, Briefcase, Users, Award, Eye, MapPin, Heart } from "lucide-react";
 import mscBackground from "@/assets/msc.jpg";
 import { useAuth } from "@/context/AuthContext";
-import { isCandidateRole } from "@/lib/roles";
+import { isCandidateRole, isRecruiterRole } from "@/lib/roles";
 import { toast } from "sonner";
-import { candidateApi, companyApi, jobApi, type CompanyProfile, type PublicJobPost } from "@/lib/api";
+import { companyApi, jobApi, type CompanyProfile, type PublicJobPost } from "@/lib/api";
+import { useFavoriteJobs } from "@/hooks/useFavoriteJobs";
+import { formatNumber } from "@/lib/formatters";
 import { paginateItems } from "@/lib/pagination";
 import {
-    CURRENCY_OPTIONS,
     defaultJobFilterOptions,
-    getSalaryRangeOption,
     formatSalaryRangeLabel,
     JOB_TYPE_OPTIONS,
     WORK_MODE_OPTIONS,
@@ -37,18 +38,26 @@ const getOptionLabel = (
 
 const Home: React.FC = () => {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const { t, i18n } = useTranslation();
     const { text: uiText, homeHero, homeContent } = useSanityManagedInterface("/");
-    const { user, token, isAuthenticated } = useAuth();
-    const [approvedCompanies, setApprovedCompanies] = useState<CompanyProfile[]>([]);
-    const [featuredJobs, setFeaturedJobs] = useState<PublicJobPost[]>([]);
-    const [favoriteJobIds, setFavoriteJobIds] = useState<Set<string | number>>(new Set());
+    const { user, isAuthenticated } = useAuth();
+    const { isJobFavorited, syncFavoriteInCache } = useFavoriteJobs();
     const [featuredJobPage, setFeaturedJobPage] = useState(1);
     const [featuredJobPageSize, setFeaturedJobPageSize] = useState(5);
-    const [searchKeyword, setSearchKeyword] = useState("");
+
+    const { data: featuredJobs = [], isLoading: isFeaturedJobsLoading } = useQuery<PublicJobPost[]>({
+        queryKey: ["jobs", "featured"],
+        queryFn: () => jobApi.listFeaturedJobs(),
+    });
+
+    const { data: approvedCompanies = [], isLoading: isCompaniesLoading } = useQuery<CompanyProfile[]>({
+        queryKey: ["companies", "approved"],
+        queryFn: () => companyApi.listCompanies(),
+    });
+
     const partnerList = approvedCompanies.filter((company) => company.logoUrl?.trim());
     const canRequestRecruiterVerification = !isAuthenticated || isCandidateRole(user?.role);
-    const numberFormatter = new Intl.NumberFormat(i18n.language?.startsWith("vi") ? "vi-VN" : "en-US");
     const paginatedFeaturedJobs = paginateItems(featuredJobs, featuredJobPage, featuredJobPageSize);
     const partnerRows: Array<{ partners: typeof partnerList; reverse: boolean }> = [];
     if (partnerList.length > 0) {
@@ -77,58 +86,9 @@ const Home: React.FC = () => {
         || homeContent.valuesCardVisible !== false;
     const homeColor = (key: string) => typeof homeContent[key] === "string" ? homeContent[key] as string : undefined;
 
-    useEffect(() => {
-        let mounted = true;
-
-        jobApi.listFeaturedJobs()
-            .then((jobs) => {
-                if (mounted) setFeaturedJobs(jobs);
-            })
-            .catch(() => {
-                if (mounted) setFeaturedJobs([]);
-            });
-
-        companyApi.listCompanies()
-            .then((companies) => {
-                if (mounted) setApprovedCompanies(companies);
-            })
-            .catch(() => {
-                if (mounted) setApprovedCompanies([]);
-            });
-
-        return () => {
-            mounted = false;
-        };
-    }, []);
-
-    useEffect(() => {
-        if (!token || user?.role !== "CANDIDATE") {
-            setFavoriteJobIds(new Set());
-            return;
-        }
-
-        let mounted = true;
-        candidateApi.listFavoriteJobs(token)
-            .then((jobs) => {
-                if (mounted) setFavoriteJobIds(new Set(jobs.map((job) => job.id)));
-            })
-            .catch(() => {
-                if (mounted) setFavoriteJobIds(new Set());
-            });
-
-        return () => {
-            mounted = false;
-        };
-    }, [token, user?.role]);
-
     const handleFavoriteChange = (updatedJob: PublicJobPost, isFavorited: boolean) => {
-        setFavoriteJobIds((current) => {
-            const next = new Set(current);
-            if (isFavorited) next.add(updatedJob.id);
-            else next.delete(updatedJob.id);
-            return next;
-        });
-        setFeaturedJobs((current) =>
+        syncFavoriteInCache(updatedJob, isFavorited);
+        queryClient.setQueryData<PublicJobPost[]>(["jobs", "featured"], (current = []) =>
             current
                 .map((job) => (String(job.id) === String(updatedJob.id) ? updatedJob : job))
                 .filter((job) => (job.viewCount ?? 0) > 10 || (job.favoriteCount ?? 0) > 5),
@@ -142,17 +102,16 @@ const Home: React.FC = () => {
             return;
         }
 
+        if (isRecruiterRole(user?.role)) {
+            navigate("/recruiter");
+            return;
+        }
+
         if (!isCandidateRole(user?.role)) {
             return;
         }
 
-        navigate("/recruiter-verification");
-    };
-
-    const submitHeroSearch = (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const keyword = searchKeyword.trim();
-        navigate(keyword ? `/jobs?keyword=${encodeURIComponent(keyword)}` : "/jobs");
+        navigate("/purchase?audience=RECRUITER");
     };
 
     return (
@@ -253,13 +212,19 @@ const Home: React.FC = () => {
                         <h2 className="text-2xl font-bold">{uiText("home.featuredJobsTitle", t("home.featuredJobsTitle"))}</h2>
                         <Button variant="cta" size="lg" className="flex items-center gap-2" onClick={() => navigate("/jobs")}>{uiText("home.viewAll", t("home.viewAll"))} <ArrowRight className="ml-1 h-4 w-4" /></Button>
                     </div>
-                    {featuredJobs.length > 0 ? (
+                    {isFeaturedJobsLoading ? (
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            {[0, 1, 2].map((index) => (
+                                <Card key={index} className="h-52 animate-pulse border bg-card/60" />
+                            ))}
+                        </div>
+                    ) : featuredJobs.length > 0 ? (
                         <>
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                             {paginatedFeaturedJobs.items.map((job) => {
                                 const company = job.company || job.employerName || t("jobs.page.notProvided");
-                                const viewCount = numberFormatter.format(job.viewCount ?? 0);
-                                const favoriteCount = numberFormatter.format(job.favoriteCount ?? 0);
+                                const viewCount = formatNumber(job.viewCount ?? 0, i18n.resolvedLanguage);
+                                const favoriteCount = formatNumber(job.favoriteCount ?? 0, i18n.resolvedLanguage);
                                 const jobTypeLabel = getOptionLabel(JOB_TYPE_OPTIONS, job.type, t);
                                 const workModeLabel = getOptionLabel(WORK_MODE_OPTIONS, job.mode, t);
                                 const salaryLabel = job.salary ? formatSalaryRangeLabel(job.salary, job.currency, t) : "";
@@ -283,7 +248,7 @@ const Home: React.FC = () => {
                                         <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-primary/10 transition-smooth group-hover:scale-125" />
                                         <FavoriteJobButton
                                             jobId={job.id}
-                                            isFavorited={favoriteJobIds.has(job.id)}
+                                            isFavorited={isJobFavorited(job.id)}
                                             onFavoriteChange={handleFavoriteChange}
                                             className="absolute right-4 top-4 z-10"
                                         />
@@ -353,7 +318,13 @@ const Home: React.FC = () => {
                             {uiText("home.partnersSubtitle", t("home.partnersSubtitle"))}
                         </p>
                     </div>
-                    {partnerRows.length > 0 ? (
+                    {isCompaniesLoading ? (
+                        <div className="mt-12 grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4">
+                            {[0, 1, 2, 3].map((index) => (
+                                <div key={index} className="h-24 animate-pulse rounded-lg bg-slate-100" />
+                            ))}
+                        </div>
+                    ) : partnerRows.length > 0 ? (
                         <div className="mt-12 space-y-10 overflow-hidden">
                             {partnerRows.map((row, rowIndex) => (
                                 <div
@@ -385,7 +356,7 @@ const Home: React.FC = () => {
                                                         }
                                                     }}
                                                 >
-                                                    <img src={company.logoUrl} alt={isDuplicate ? "" : companyName} className="max-h-12 object-contain" loading="lazy" />
+                                                    <img src={company.logoUrl} alt={isDuplicate ? "" : companyName} className="max-h-12 object-contain" />
                                                 </motion.div>
                                             );
                                         })}

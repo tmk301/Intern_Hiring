@@ -9,6 +9,8 @@ import {
   ChevronDown,
   ChevronUp,
   CheckCircle2,
+  Clock,
+  Code2,
   Eye,
   EyeOff,
   Filter,
@@ -39,6 +41,7 @@ import {
 } from "@/lib/dashboardStyles.ts";
 import { moderatorApi, recruiterApi, type ModeratorJobPost, type RecruiterApplication } from "@/lib/api.ts";
 import { ActionIconButton } from "@/components/ui/action-icon-button.tsx";
+import { SafeMarkdownPreview } from "@/features/microtask/MicroTaskEditorPanel";
 import { Badge } from "@/components/ui/badge.tsx";
 import { PaginationControls } from "@/components/ui/pagination-controls.tsx";
 import { paginateItems } from "@/lib/pagination.ts";
@@ -68,46 +71,16 @@ import { Label } from "@/components/ui/label.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { Textarea } from "@/components/ui/textarea.tsx";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
+import { BlindModeBadge } from "@/components/jobs/BlindModeBadge";
+import { resolveEffectiveScreeningMode } from "@/api/blindPassport";
 import { useSanityInterfaceText } from "@/lib/sanityInterfaceText";
-
-const getErrorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
-
-const formatDate = (value?: string | null, locale = "en-US") => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(locale);
-};
-
-const parseJsonArray = <T,>(value?: string | null): T[] => {
-  if (!value) return [];
-  try {
-    const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-
-const compareNullable = (first: string | number | null, second: string | number | null, direction: "asc" | "desc") => {
-  if (first === null && second === null) return 0;
-  if (first === null) return 1;
-  if (second === null) return -1;
-
-  const compare =
-    typeof first === "number" && typeof second === "number"
-      ? first - second
-      : String(first).localeCompare(String(second), undefined, { sensitivity: "base", numeric: true });
-
-  return direction === "asc" ? compare : -compare;
-};
-
-const getTimeValue = (value?: string | null) => {
-  if (!value) return null;
-  const time = new Date(value).getTime();
-  return Number.isNaN(time) ? null : time;
-};
+import {
+  compareNullable,
+  formatDateTime,
+  getErrorMessage,
+  getTimeValue,
+  parseJsonArray,
+} from "@/lib/formatters";
 
 const isTrashedJob = (job: ModeratorJobPost) => Boolean(job.deletedAt);
 
@@ -151,6 +124,7 @@ const ModeratorDashboard: React.FC = () => {
   const [jobSearch, setJobSearch] = useState("");
   const [jobStatusFilter, setJobStatusFilter] = useState("ALL");
   const [jobVisibilityFilter, setJobVisibilityFilter] = useState("ALL");
+  const [jobModeFilter, setJobModeFilter] = useState<"ALL" | "BLIND" | "STANDARD">("ALL");
   const [jobDateFilter, setJobDateFilter] = useState("");
 
   // Job Sorting
@@ -192,7 +166,7 @@ const ModeratorDashboard: React.FC = () => {
   useEffect(() => {
     setJobPage(1);
     setTrashedJobPage(1);
-  }, [jobDateFilter, jobSearch, jobStatusFilter, jobVisibilityFilter]);
+  }, [jobDateFilter, jobModeFilter, jobSearch, jobStatusFilter, jobVisibilityFilter]);
 
   const [appSearch, setAppSearch] = useState("");
   const [appStatusFilter, setAppStatusFilter] = useState("ALL");
@@ -231,10 +205,9 @@ const ModeratorDashboard: React.FC = () => {
     setAppPage(1);
   }, [appSort]);
 
-  const dateLocale = i18n.language?.startsWith("vi") ? "vi-VN" : "en-US";
   const formatModeratorDate = useCallback(
-    (value?: string | null) => formatDate(value, dateLocale),
-    [dateLocale],
+    (value?: string | null) => formatDateTime(value, i18n.resolvedLanguage),
+    [i18n.resolvedLanguage],
   );
 
   // Fetch all jobs
@@ -272,10 +245,11 @@ const ModeratorDashboard: React.FC = () => {
   const jobStats = useMemo(() => {
     const activeJobs = jobs.filter((job) => !isTrashedJob(job));
     const total = activeJobs.length;
+    const pending = activeJobs.filter((j) => normalizeReviewStatus(j.status) === "PENDING").length;
     const visible = activeJobs.filter((j) => normalizeReviewStatus(j.status) === "APPROVED" && !j.hidden).length;
     const hidden = activeJobs.filter((j) => j.hidden).length;
     const trash = jobs.length - activeJobs.length;
-    return { total, visible, hidden, trash };
+    return { total, pending, visible, hidden, trash };
   }, [jobs]);
 
   const companyStats = useMemo(() => {
@@ -477,11 +451,15 @@ const ModeratorDashboard: React.FC = () => {
           jobVisibilityFilter === "ALL" ||
           jobVisibilityFilter === "TRASH" ||
           (jobVisibilityFilter === "VISIBLE" ? statusVal === "APPROVED" && !job.hidden : job.hidden);
+        const effectiveMode = resolveEffectiveScreeningMode(job.blindScreeningMode, job.blindModeEnabled);
+        const matchesMode =
+          jobModeFilter === "ALL" ||
+          (jobModeFilter === "BLIND" ? effectiveMode !== "STANDARD_CV" : effectiveMode === "STANDARD_CV");
         const matchesDate = !jobDateFilter || job.createdAt?.slice(0, 10) === jobDateFilter;
 
-        return matchesSearch && matchesStatus && matchesVisibility && matchesDate;
+        return matchesSearch && matchesStatus && matchesVisibility && matchesMode && matchesDate;
       }),
-    [jobDateFilter, jobSearch, jobStatusFilter, jobVisibilityFilter],
+    [jobDateFilter, jobModeFilter, jobSearch, jobStatusFilter, jobVisibilityFilter],
   );
 
   const filteredActiveJobs = useMemo(() => applyJobFilters(activeJobs), [activeJobs, applyJobFilters]);
@@ -628,7 +606,7 @@ const ModeratorDashboard: React.FC = () => {
             <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
               {uiText("moderator.stats.jobsTitle", t("moderator.stats.jobsTitle"))}
             </h2>
-            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 md:gap-4">
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4 md:gap-4">
               <Card
                 className="cursor-pointer transition hover:shadow-md bg-white border border-slate-100 shadow-sm"
                 onClick={() => {
@@ -645,6 +623,25 @@ const ModeratorDashboard: React.FC = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold">{jobStats.total}</div>
+                </CardContent>
+              </Card>
+
+              <Card
+                className="cursor-pointer transition hover:shadow-md bg-white border border-slate-100 shadow-sm"
+                onClick={() => {
+                  setJobStatusFilter("PENDING");
+                  setJobVisibilityFilter("ALL");
+                  jobListRef.current?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    {t("moderator.stats.pendingJobs")}
+                  </CardTitle>
+                  <Clock className="h-5 w-5 text-amber-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold">{jobStats.pending}</div>
                 </CardContent>
               </Card>
 
@@ -679,72 +676,10 @@ const ModeratorDashboard: React.FC = () => {
                   <CardTitle className="text-sm font-medium">
                     {t("moderator.stats.hiddenJobs")}
                   </CardTitle>
-                  <EyeOff className="h-5 w-5 text-amber-600" />
+                  <EyeOff className="h-5 w-5 text-slate-500" />
                 </CardHeader>
                 <CardContent>
                   <div className="text-3xl font-bold">{jobStats.hidden}</div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-
-          {/* Company stats */}
-          <div className="space-y-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-              {uiText("moderator.stats.companiesTitle", t("moderator.stats.companiesTitle"))}
-            </h2>
-            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 md:gap-4">
-              <Card
-                className="cursor-pointer transition hover:shadow-md bg-white border border-slate-100 shadow-sm"
-                onClick={() => {
-                  setAppStatusFilter("ALL");
-                  companyListRef.current?.scrollIntoView({ behavior: "smooth" });
-                }}
-              >
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    {t("moderator.stats.totalCompanies")}
-                  </CardTitle>
-                  <Building2 className="h-5 w-5 text-primary" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold">{companyStats.total}</div>
-                </CardContent>
-              </Card>
-
-              <Card
-                className="cursor-pointer transition hover:shadow-md bg-white border border-slate-100 shadow-sm"
-                onClick={() => {
-                  setAppStatusFilter("APPROVED");
-                  companyListRef.current?.scrollIntoView({ behavior: "smooth" });
-                }}
-              >
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    {t("moderator.stats.approvedCompanies")}
-                  </CardTitle>
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold">{companyStats.approved}</div>
-                </CardContent>
-              </Card>
-
-              <Card
-                className="cursor-pointer transition hover:shadow-md bg-white border border-slate-100 shadow-sm"
-                onClick={() => {
-                  setAppStatusFilter("REJECTED");
-                  companyListRef.current?.scrollIntoView({ behavior: "smooth" });
-                }}
-              >
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">
-                    {t("moderator.stats.rejectedCompanies")}
-                  </CardTitle>
-                  <XCircle className="h-5 w-5 text-rose-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold">{companyStats.rejected}</div>
                 </CardContent>
               </Card>
             </div>
@@ -834,6 +769,21 @@ const ModeratorDashboard: React.FC = () => {
                     </SelectContent>
                   </Select>
 
+                  {/* Mode filter */}
+                  <Select
+                    value={jobModeFilter}
+                    onValueChange={(value) => setJobModeFilter(value as "ALL" | "BLIND" | "STANDARD")}
+                  >
+                    <SelectTrigger className="w-full sm:w-44 h-10 bg-white">
+                      <SelectValue placeholder={t("blindMode.moderator.filterAll")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">{t("blindMode.moderator.filterAll")}</SelectItem>
+                      <SelectItem value="BLIND">{t("blindMode.moderator.filterBlindOnly")}</SelectItem>
+                      <SelectItem value="STANDARD">{t("blindMode.moderator.filterStandardOnly")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+
                   {/* Date filter */}
                   <Input
                     type="date"
@@ -851,10 +801,17 @@ const ModeratorDashboard: React.FC = () => {
                       setJobSearch("");
                       setJobStatusFilter("ALL");
                       setJobVisibilityFilter("ALL");
+                      setJobModeFilter("ALL");
                       setJobDateFilter("");
                     }}
                     className="w-auto"
-                    disabled={!jobSearch && jobStatusFilter === "ALL" && jobVisibilityFilter === "ALL" && !jobDateFilter}
+                    disabled={
+                      !jobSearch &&
+                      jobStatusFilter === "ALL" &&
+                      jobVisibilityFilter === "ALL" &&
+                      jobModeFilter === "ALL" &&
+                      !jobDateFilter
+                    }
                   >
                     <RotateCcw className="h-4 w-4 mr-2" />
                     {t("jobs.filters.reset")}
@@ -949,7 +906,27 @@ const ModeratorDashboard: React.FC = () => {
                                   className="hover:bg-slate-50/50 transition-colors cursor-pointer"
                                   onClick={() => navigate(`/jobs/${job.id}`)}
                                 >
-                                  <TableCell className="font-semibold text-slate-900 max-w-[200px] truncate">{job.title}</TableCell>
+                                  <TableCell className="max-w-[240px]">
+                                    <div className="truncate font-semibold text-slate-900" title={job.title}>
+                                      {job.title}
+                                    </div>
+                                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                      {resolveEffectiveScreeningMode(job.blindScreeningMode, job.blindModeEnabled) !== "STANDARD_CV" && (
+                                        <BlindModeBadge
+                                          variant="compact"
+                                          screeningMode={resolveEffectiveScreeningMode(job.blindScreeningMode, job.blindModeEnabled)}
+                                          durationMinutes={job.microTask?.durationMinutes}
+                                        />
+                                      )}
+                                      <Badge
+                                        variant="outline"
+                                        className="whitespace-nowrap border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-700"
+                                      >
+                                        <Clock className="mr-1 h-3 w-3 text-[#2463EB]" aria-hidden="true" />
+                                        {t("blindMode.moderator.slaCommitment", { days: job.slaDays ?? 7 })}
+                                      </Badge>
+                                    </div>
+                                  </TableCell>
                                   <TableCell className="text-slate-700">{job.company || "-"}</TableCell>
                                   <TableCell className="text-slate-600 max-w-[150px] truncate">
                                     {job.employerEmail || job.employerName || job.recruiterName || "-"}
@@ -977,6 +954,16 @@ const ModeratorDashboard: React.FC = () => {
                                   </TableCell>
                                   <TableCell>
                                     <div className="flex flex-wrap justify-center gap-2">
+                                      <ActionIconButton
+                                        icon={FileText}
+                                        label={t("common.details")}
+                                        variantStyle="view"
+                                        disabled={actionId === job.id}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setSelectedJob(job);
+                                        }}
+                                      />
                                       <ActionIconButton
                                         icon={job.hidden ? Eye : EyeOff}
                                         label={t(job.hidden ? "recruiter.jobs.show" : "recruiter.jobs.hide")}
@@ -1033,8 +1020,8 @@ const ModeratorDashboard: React.FC = () => {
           )}
         </Card>
         </div>
-        {/* Companies Card */}
-        <div ref={companyListRef} className="scroll-mt-6 mt-8">
+        {/* Legacy manual company review card retired — enterprise verification is now activated via Partner subscription */}
+        <div ref={companyListRef} className="hidden">
           <Card className="border border-slate-100 shadow-sm">
             <CardHeader
               role="button"
@@ -1264,7 +1251,7 @@ const ModeratorDashboard: React.FC = () => {
 
       {/* Selected Job Detail Modal */}
       <Dialog open={Boolean(selectedJob)} onOpenChange={(open) => !open && setSelectedJob(null)}>
-        <DialogContent className="max-w-3xl rounded-xl">
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto rounded-xl">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold">{t("admin.jobDialog.title")}</DialogTitle>
             <DialogDescription>{t("admin.jobDialog.description")}</DialogDescription>
@@ -1320,66 +1307,142 @@ const ModeratorDashboard: React.FC = () => {
               </div>
               <div className="space-y-1.5">
                 <strong className="text-slate-600 text-xs font-semibold uppercase">{t("common.description")}</strong>
-                <p className="whitespace-pre-wrap rounded-xl bg-slate-50 p-4 border border-slate-100 text-slate-700 leading-relaxed text-sm max-h-60 overflow-y-auto">
-                  {selectedJob.description || "-"}
-                </p>
-              </div>
-
-              {/* Company Gallery */}
-              <div className="space-y-1.5 text-sm">
-                <span className="text-xs font-semibold text-slate-500 uppercase flex items-center gap-1.5">
-                  <Building2 className="h-4 w-4 text-slate-455" />
-                  {t("recruiterVerification.sections.gallery")}
-                </span>
-                <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
-                  {parseJsonArray<string>(selectedApplication.formData?.galleryUrls).map((url, i) => (
-                    <a key={i} href={url} target="_blank" rel="noreferrer" className="block group">
-                      <div className="aspect-video w-full rounded-lg border border-slate-100 overflow-hidden bg-slate-50 relative">
-                        <img
-                          src={url}
-                          alt={`Gallery ${i}`}
-                          className="w-full h-full object-cover transition duration-200 group-hover:scale-105"
-                        />
-                      </div>
-                    </a>
-                  ))}
-                  {parseJsonArray<string>(selectedApplication.formData?.galleryUrls).length === 0 && (
-                    <span className="text-slate-400 text-xs italic">
-                      {t("moderator.companies.emptyGallery")}
-                    </span>
-                  )}
+                <div className="rounded-xl bg-slate-50 p-4 border border-slate-100 max-h-64 overflow-y-auto">
+                  <SafeMarkdownPreview content={selectedJob.description || ""} emptyMessage="-" />
                 </div>
               </div>
 
-              {/* Moderation Actions / Reason input */}
-              {normalizeReviewStatus(selectedApplication.status) === "PENDING" ? (
-                <div className="space-y-2 border-t border-slate-150 pt-4">
-                  <Label htmlFor="review-reason" className="font-bold text-slate-700">
-                    {t("moderator.companies.reviewNote")}
-                  </Label>
-                  <Textarea
-                    id="review-reason"
-                    value={reviewNote}
-                    onChange={(e) => setReviewNote(e.target.value)}
-                    placeholder={t("moderator.companies.reviewNotePlaceholder", {
-                      defaultValue: t("moderator.rejectReasonPlaceholder"),
-                    })}
-                    rows={3}
-                    className="rounded-xl border-slate-200"
-                  />
-                </div>
-              ) : (
-                selectedApplication.reviewNote && (
-                  <div className="space-y-1.5 border-t border-slate-150 pt-4 text-sm">
-                    <span className="text-xs font-semibold text-slate-500 uppercase block">
-                      {t("moderator.companies.reviewNote")}
-                    </span>
-                    <p className="bg-slate-50 border border-slate-100 p-3 rounded-lg text-slate-700 text-xs whitespace-pre-wrap italic">
-                      {selectedApplication.reviewNote}
-                    </p>
+              {/* SLA & Blind Micro-Task Moderation Section */}
+              <div className="space-y-3 rounded-xl border border-[#2463EB]/25 bg-blue-50/30 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
+                  <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#0F3EA3]">
+                    <ShieldCheck className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+                    {t("blindMode.moderator.sectionTitle")}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      variant="outline"
+                      className="border-slate-200 bg-white text-xs font-medium text-slate-800"
+                    >
+                      <Clock className="mr-1 h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
+                      {t("blindMode.moderator.slaCommitment", { days: selectedJob.slaDays ?? 7 })}
+                    </Badge>
+                    {resolveEffectiveScreeningMode(selectedJob.blindScreeningMode, selectedJob.blindModeEnabled) !== "STANDARD_CV" ? (
+                      <BlindModeBadge
+                        variant="compact"
+                        screeningMode={resolveEffectiveScreeningMode(selectedJob.blindScreeningMode, selectedJob.blindModeEnabled)}
+                        durationMinutes={selectedJob.microTask?.durationMinutes}
+                      />
+                    ) : (
+                      <Badge
+                        variant="outline"
+                        className="border-slate-200 bg-white text-xs font-medium text-slate-700"
+                      >
+                        {t("blindMode.moderator.blindDisabled")}
+                      </Badge>
+                    )}
                   </div>
-                )
-              )}
+                </div>
+
+                {selectedJob.evaluationFocusTags && selectedJob.evaluationFocusTags.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-semibold uppercase text-slate-600">
+                      {t("cockpit.moderatorFocusTags")}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedJob.evaluationFocusTags.map((tag) => (
+                        <Badge
+                          key={tag}
+                          variant="outline"
+                          className="border-blue-200 bg-white text-xs text-[#0F3EA3]"
+                        >
+                          {tag}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {selectedJob.blindModeEnabled && selectedJob.microTask && (
+                  <div className="space-y-3">
+                    <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-2">
+                      <div>
+                        <span className="block text-xs font-medium uppercase text-slate-500">
+                          {t("blindMode.moderator.taskTitle")}
+                        </span>
+                        <span className="font-semibold text-slate-900">
+                          {selectedJob.microTask.title}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-xs font-medium uppercase text-slate-500">
+                          {t("blindMode.moderator.format")}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-medium text-slate-900">
+                          {selectedJob.microTask.taskFormat === "CODE_EDITOR" ? (
+                            <Code2 className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
+                          ) : (
+                            <FileText className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
+                          )}
+                          {selectedJob.microTask.taskFormat === "CODE_EDITOR"
+                            ? t("blindMode.jobDetail.formatCodeEditor")
+                            : t("blindMode.jobDetail.formatTextMarkdown")}
+                          {" • "}
+                          {t("blindMode.moderator.duration", {
+                            minutes: selectedJob.microTask.durationMinutes,
+                          })}
+                        </span>
+                      </div>
+                      {selectedJob.microTask.taskFormat === "CODE_EDITOR" && (
+                        <div className="sm:col-span-2">
+                          <span className="block text-xs font-medium uppercase text-slate-500">
+                            {t("blindMode.moderator.language")}
+                          </span>
+                          <span className="font-mono text-xs font-semibold text-slate-800">
+                            {selectedJob.microTask.codeLanguage || t("blindMode.moderator.emptyField")}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="block text-xs font-semibold uppercase text-slate-600">
+                        {t("blindMode.moderator.prompt")}
+                      </span>
+                      <p className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3 text-xs leading-6 text-slate-800">
+                        {selectedJob.microTask.prompt}
+                      </p>
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="block text-xs font-semibold uppercase text-slate-600">
+                        {t("blindMode.moderator.starterCode")}
+                      </span>
+                      <pre className="max-h-36 overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3 font-mono text-xs text-slate-800">
+                        {selectedJob.microTask.starterCode || t("blindMode.moderator.emptyField")}
+                      </pre>
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="block text-xs font-semibold uppercase text-slate-600">
+                        {t("blindMode.moderator.fallbackDefense")}
+                      </span>
+                      <p className="whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3 text-xs leading-6 text-slate-800">
+                        {selectedJob.microTask.fallbackDefenseQuestion}
+                      </p>
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="block text-xs font-semibold uppercase text-slate-600">
+                        {t("blindMode.moderator.rubric")}
+                      </span>
+                      <p className="whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3 text-xs leading-6 text-slate-800">
+                        {selectedJob.microTask.evaluationRubric || t("blindMode.moderator.emptyField")}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -19,11 +19,10 @@ import {
   PanelTop,
   RefreshCw,
   RotateCcw,
-  Save,
   Search,
   ShieldAlert,
+  SlidersHorizontal,
   Trash2,
-  Upload,
   Users,
   UserCog,
   XCircle,
@@ -55,37 +54,39 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { getReviewStatusBadgeClassName, getRoleBadgeClassName, getRoleBadgeDarkClassName, normalizeRoleName } from "@/lib/dashboardStyles";
 import { getSafePage, paginateItems } from "@/lib/pagination";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import { SafeMarkdownPreview } from "@/features/microtask/MicroTaskEditorPanel";
 import {
-  defaultEmailTemplateConfig,
-  defaultLoadingScreenConfig,
   defaultManagedSiteConfig,
   loadManagedSiteConfig,
-  saveManagedSiteConfig,
-  type EmailTemplateConfig,
-  type LoadingScreenConfig,
   type ManagedSiteConfig,
 } from "@/lib/siteConfig";
 import {
   WORK_MODE_OPTIONS,
   JOB_TYPE_OPTIONS,
-  CURRENCY_OPTIONS,
-  getSalaryRangeOption,
   formatSalaryRangeLabel,
   defaultJobFilterOptions
 } from "@/components/jobs/jobFilterConfig";
-import { supabase } from "@/lib/supabase";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 import { useSanityManagedInterface } from "@/lib/sanityInterfaceText";
+import {
+  compareNullable,
+  formatDateTime,
+  getErrorMessage,
+  getTimeValue,
+  parseJsonValue,
+} from "@/lib/formatters";
+import { AdminEmailFormatPanel } from "@/features/admin/AdminEmailFormatPanel";
+import { AdminLoadingScreenPanel } from "@/features/admin/AdminLoadingScreenPanel";
+import { AdminAuditLogsPanel } from "@/features/admin/AdminAuditLogsPanel";
+import { AdminSlaConfigPanel } from "@/features/admin/AdminSlaConfigPanel";
 
-type AdminSection = "users" | "jobs" | "employer-requests" | "audit-logs" | "email-format" | "loading-screen";
+type AdminSection = "users" | "jobs" | "employer-requests" | "audit-logs" | "email-format" | "loading-screen" | "sla-config";
 type JobStatusFilter = "ALL" | "PENDING" | "APPROVED" | "REJECTED";
 type JobHiddenFilter = "ALL" | "HIDDEN" | "VISIBLE" | "TRASH";
 type JobDeleteMode = "trash" | "permanent";
@@ -95,39 +96,13 @@ type SortDirection = "asc" | "desc";
 type UserRoleFilter = "ALL" | UserRole;
 type UserStatusFilter = "ALL" | "ACTIVE" | "RESTRICTED";
 
-const getErrorMessage = (error: unknown, fallback: string) => (error instanceof Error ? error.message : fallback);
-
-
 const isTrashedJob = (job: AdminJobPost) => Boolean(job.deletedAt);
 
 const normalizeJobStatus = (status?: string | null) => status?.trim().toUpperCase() || "PENDING";
 
-const formatDate = (value?: string | null, locale = "en-US") => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString(locale);
-};
-
-const getTimeValue = (value?: string | null) => {
-  if (!value) return null;
-  const time = new Date(value).getTime();
-  return Number.isNaN(time) ? null : time;
-};
-
 const getPrimaryCvUrl = (user: AdminUser) => {
   const primaryCv = user.cvList?.find((cv) => cv.isDefault) ?? user.cvList?.[0];
   return primaryCv?.url;
-};
-
-const parseJsonValue = (value?: string) => {
-  if (!value) return null;
-
-  try {
-    return JSON.parse(value) as unknown;
-  } catch {
-    return null;
-  }
 };
 
 const roleOptions = Object.values(USER_ROLES);
@@ -157,84 +132,13 @@ const isRestrictedUser = (user: AdminUser) =>
     user.status?.toUpperCase() === "BLOCKED",
   );
 
-const compareNullable = (first: string | number | null, second: string | number | null, direction: SortDirection) => {
-  if (first === null && second === null) return 0;
-  if (first === null) return 1;
-  if (second === null) return -1;
-
-  const compare =
-    typeof first === "number" && typeof second === "number"
-      ? first - second
-      : String(first).localeCompare(String(second), undefined, { sensitivity: "base", numeric: true });
-
-  return direction === "asc" ? compare : -compare;
-};
-
 const getAccountStatusBadgeClassName = (restricted: boolean) =>
   restricted
     ? "whitespace-nowrap border-red-200 bg-red-50 text-red-700"
     : "whitespace-nowrap border-emerald-200 bg-emerald-50 text-emerald-700";
 
-const auditActions: AuditAction[] = [
-  "USER_ROLE_UPDATED",
-  "USER_RESTRICTION_UPDATED",
-  "ADMIN_JOB_CREATED",
-  "ADMIN_JOB_UPDATED",
-  "ADMIN_JOB_TRASHED",
-  "ADMIN_JOB_RESTORED",
-  "ADMIN_JOB_DELETED",
-  "JOB_APPROVED",
-  "JOB_REJECTED",
-  "CATEGORY_CREATED",
-  "CATEGORY_UPDATED",
-  "CATEGORY_DELETED",
-  "RECRUITER_APPLICATION_APPROVED",
-  "RECRUITER_APPLICATION_REJECTED",
-  "RECRUITER_FORM_FIELD_CREATED",
-  "RECRUITER_FORM_FIELD_UPDATED",
-  "RECRUITER_FORM_FIELD_DELETED",
-];
-
-const auditTargetTypes: AuditTargetType[] = ["USER", "JOB", "CATEGORY_OPTION", "RECRUITER_APPLICATION", "RECRUITER_FORM_FIELD"];
-
-const adminSections: AdminSection[] = ["users", "jobs", "employer-requests", "audit-logs", "email-format", "loading-screen"];
+const adminSections: AdminSection[] = ["users", "jobs", "employer-requests", "audit-logs", "email-format", "loading-screen", "sla-config"];
 const SANITY_STUDIO_URL = import.meta.env.VITE_SANITY_STUDIO_URL || "http://localhost:3333";
-const EMAIL_TEMPLATE_IMAGE_BUCKET = "company";
-const EMAIL_TEMPLATE_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
-const isDefaultBrandName = (name?: string) => {
-  if (!name) return true;
-  const normalized = name.trim().toLowerCase();
-  return normalized === "" || normalized === "internhiring" || normalized === "intern hiring";
-};
-
-const isDefaultFontSize = (size?: number) => {
-  return !size || size === 15;
-};
-
-const isDefaultFooterText = (text?: string) => {
-  if (!text) return true;
-  const normalized = text
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\u0111/g, "d")
-    .replace(/\u0110/g, "d");
-  
-  const textNormalized = normalized.replace(/[^a-z0-9]/g, "");
-  return (
-    textNormalized === "" ||
-    textNormalized.includes("emailnayduocguituhethong") ||
-    textNormalized.includes("thisemailwassentfrominternhiring")
-  );
-};
-
-const safeUploadFileName = (name: string) =>
-  name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "email-header-image";
 
 const AdminDashboard: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -250,112 +154,7 @@ const AdminDashboard: React.FC = () => {
   const adminCardImage = (name: string) => pageContent[`${name}CardImageUrl`] ? String(pageContent[`${name}CardImageUrl`]) : "";
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const getAuditLogDescription = useCallback((log: AuditLog) => {
-    const metadata = log.metadata || {};
-    const title = metadata.title || "";
-    const jobId = metadata.jobId || String(log.targetId || "");
-    const hidden = metadata.hidden;
-
-    switch (log.action) {
-      case "USER_ROLE_UPDATED":
-        return t("admin.auditLogs.descriptions.USER_ROLE_UPDATED", {
-          email: metadata.email || "",
-          role: t("role." + metadata.newRole, { defaultValue: metadata.newRole }),
-          defaultValue: log.description
-        });
-      case "USER_RESTRICTION_UPDATED":
-        return t("admin.auditLogs.descriptions.USER_RESTRICTION_UPDATED", {
-          email: metadata.email || "",
-          restricted: metadata.restricted === "true" ? t("admin.users.restricted") : t("admin.users.active"),
-          defaultValue: log.description
-        });
-      case "ADMIN_JOB_CREATED":
-        return t("admin.auditLogs.descriptions.ADMIN_JOB_CREATED", {
-          title,
-          defaultValue: log.description
-        });
-      case "ADMIN_JOB_UPDATED":
-        return t("admin.auditLogs.descriptions.ADMIN_JOB_UPDATED", {
-          title,
-          status: hidden === "true" ? t("admin.jobs.filters.hiddenOnly") : t("admin.jobs.filters.visibleOnly"),
-          defaultValue: log.description
-        });
-      case "ADMIN_JOB_TRASHED":
-        return t("admin.auditLogs.descriptions.ADMIN_JOB_TRASHED", {
-          title,
-          defaultValue: log.description
-        });
-      case "ADMIN_JOB_RESTORED":
-        return t("admin.auditLogs.descriptions.ADMIN_JOB_RESTORED", {
-          title,
-          defaultValue: log.description
-        });
-      case "ADMIN_JOB_DELETED":
-        return t("admin.auditLogs.descriptions.ADMIN_JOB_DELETED", {
-          jobId,
-          defaultValue: log.description
-        });
-      case "JOB_APPROVED":
-        return t("admin.auditLogs.descriptions.JOB_APPROVED", {
-          title,
-          defaultValue: log.description
-        });
-      case "JOB_REJECTED":
-        return t("admin.auditLogs.descriptions.JOB_REJECTED", {
-          title,
-          defaultValue: log.description
-        });
-      case "CATEGORY_CREATED":
-        return t("admin.auditLogs.descriptions.CATEGORY_CREATED", {
-          label: metadata.label || "",
-          categoryKey: metadata.categoryKey || "",
-          defaultValue: log.description
-        });
-      case "CATEGORY_UPDATED":
-        return t("admin.auditLogs.descriptions.CATEGORY_UPDATED", {
-          label: metadata.label || "",
-          categoryKey: metadata.categoryKey || "",
-          defaultValue: log.description
-        });
-      case "CATEGORY_DELETED":
-        return t("admin.auditLogs.descriptions.CATEGORY_DELETED", {
-          categoryOptionId: metadata.categoryOptionId || String(log.targetId || ""),
-          defaultValue: log.description
-        });
-      case "RECRUITER_APPLICATION_APPROVED":
-        return t("admin.auditLogs.descriptions.RECRUITER_APPLICATION_APPROVED", {
-          email: metadata.applicantEmail || "",
-          defaultValue: log.description
-        });
-      case "RECRUITER_APPLICATION_REJECTED":
-        return t("admin.auditLogs.descriptions.RECRUITER_APPLICATION_REJECTED", {
-          email: metadata.applicantEmail || "",
-          defaultValue: log.description
-        });
-      case "RECRUITER_FORM_FIELD_CREATED":
-        return t("admin.auditLogs.descriptions.RECRUITER_FORM_FIELD_CREATED", {
-          label: metadata.label || "",
-          name: metadata.name || "",
-          defaultValue: log.description
-        });
-      case "RECRUITER_FORM_FIELD_UPDATED":
-        return t("admin.auditLogs.descriptions.RECRUITER_FORM_FIELD_UPDATED", {
-          label: metadata.label || "",
-          name: metadata.name || "",
-          defaultValue: log.description
-        });
-      case "RECRUITER_FORM_FIELD_DELETED":
-        return t("admin.auditLogs.descriptions.RECRUITER_FORM_FIELD_DELETED", {
-          fieldId: metadata.fieldId || String(log.targetId || ""),
-          defaultValue: log.description
-        });
-      default:
-        return log.description;
-    }
-  }, [t]);
   const { user, token, isAuthenticated, isLoading } = useAuth();
-  const emailImageInputRef = useRef<HTMLInputElement | null>(null);
   const [activeSection, setActiveSection] = useState<AdminSection>("users");
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [jobs, setJobs] = useState<AdminJobPost[]>([]);
@@ -409,12 +208,6 @@ const AdminDashboard: React.FC = () => {
     setAuditUrlPage(1);
   };
   const [managedConfig, setManagedConfig] = useState<ManagedSiteConfig>(defaultManagedSiteConfig);
-  const [emailTemplate, setEmailTemplate] = useState<EmailTemplateConfig>(defaultEmailTemplateConfig);
-  const [loadingScreen, setLoadingScreen] = useState<LoadingScreenConfig>(defaultLoadingScreenConfig);
-  const [savingEmailTemplate, setSavingEmailTemplate] = useState(false);
-  const [savingLoadingScreen, setSavingLoadingScreen] = useState(false);
-  const [uploadingEmailImage, setUploadingEmailImage] = useState(false);
-  const [isDraggingImage, setIsDraggingImage] = useState(false);
 
   const activeJobs = useMemo(() => jobs.filter((job) => !isTrashedJob(job)), [jobs]);
   const trashedJobs = useMemo(() => jobs.filter(isTrashedJob), [jobs]);
@@ -524,8 +317,10 @@ const AdminDashboard: React.FC = () => {
     () => paginateItems(sortedTrashedJobs, trashedJobPage, jobPageSize),
     [jobPageSize, sortedTrashedJobs, trashedJobPage],
   );
-  const dateLocale = i18n.language?.startsWith("vi") ? "vi-VN" : "en-US";
-  const formatAdminDate = useCallback((value?: string | null) => formatDate(value, dateLocale), [dateLocale]);
+  const formatAdminDate = useCallback(
+    (value?: string | null) => formatDateTime(value, i18n.resolvedLanguage),
+    [i18n.resolvedLanguage],
+  );
   const selectedUserCvUrl = useMemo(
     () => (selectedUser ? getPrimaryCvUrl(selectedUser) : undefined),
     [selectedUser],
@@ -586,7 +381,8 @@ const AdminDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    const requestedSection = searchParams.get("section") as AdminSection | null;
+    const rawSection = searchParams.get("section");
+    const requestedSection = (rawSection === "sla" ? "sla-config" : rawSection) as AdminSection | null;
     if (requestedSection && adminSections.includes(requestedSection)) {
       setActiveSection(requestedSection);
     }
@@ -624,21 +420,13 @@ const AdminDashboard: React.FC = () => {
     try {
       const config = await loadManagedSiteConfig();
       setManagedConfig(config);
-      setEmailTemplate(config.emailTemplate);
-      setLoadingScreen(config.loadingScreen);
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, t("admin.emailFormat.loadError")));
     }
   }, [t]);
 
   useEffect(() => {
-    if (activeSection === "email-format") {
-      loadEmailTemplateConfig();
-    }
-  }, [activeSection, loadEmailTemplateConfig]);
-
-  useEffect(() => {
-    if (activeSection === "loading-screen") {
+    if (activeSection === "email-format" || activeSection === "loading-screen") {
       loadEmailTemplateConfig();
     }
   }, [activeSection, loadEmailTemplateConfig]);
@@ -688,8 +476,6 @@ const AdminDashboard: React.FC = () => {
       .then((config) => {
         if (cancelled) return;
         setManagedConfig(config);
-        setEmailTemplate(config.emailTemplate);
-        setLoadingScreen(config.loadingScreen);
       })
       .catch(() => {
         if (!cancelled) {
@@ -969,126 +755,6 @@ const AdminDashboard: React.FC = () => {
     );
   };
 
-  const updateEmailTemplate = <K extends keyof EmailTemplateConfig>(key: K, value: EmailTemplateConfig[K]) => {
-    setEmailTemplate((current) => ({
-      ...current,
-      [key]: value,
-    }));
-  };
-
-  const updateLoadingScreen = <K extends keyof LoadingScreenConfig>(key: K, value: LoadingScreenConfig[K]) => {
-    setLoadingScreen((current) => ({
-      ...current,
-      [key]: value,
-    }));
-  };
-
-  const handleSaveEmailTemplate = async () => {
-    if (!token) return;
-
-    setSavingEmailTemplate(true);
-    try {
-      const nextConfig = {
-        ...managedConfig,
-        emailTemplate: {
-          ...emailTemplate,
-          fontSize: Math.max(12, Math.min(25, Number(emailTemplate.fontSize) || defaultEmailTemplateConfig.fontSize)),
-        },
-      };
-      const savedConfig = await saveManagedSiteConfig(nextConfig, token);
-      setManagedConfig(savedConfig);
-      setEmailTemplate(savedConfig.emailTemplate);
-      toast.success(t("admin.emailFormat.saveSuccess"));
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error, t("admin.emailFormat.saveError")));
-    } finally {
-      setSavingEmailTemplate(false);
-    }
-  };
-
-  const handleResetEmailTemplate = () => {
-    setEmailTemplate(defaultEmailTemplateConfig);
-  };
-
-  const handleSaveLoadingScreen = async () => {
-    if (!token) return;
-
-    setSavingLoadingScreen(true);
-    try {
-      const nextConfig = {
-        ...managedConfig,
-        loadingScreen: {
-          ...loadingScreen,
-          title: loadingScreen.title.trim() || defaultLoadingScreenConfig.title,
-          message: loadingScreen.message.trim(),
-          overlayMinimumMs: Math.max(
-            150,
-            Math.min(2000, Number(loadingScreen.overlayMinimumMs) || defaultLoadingScreenConfig.overlayMinimumMs),
-          ),
-        },
-      };
-      const savedConfig = await saveManagedSiteConfig(nextConfig, token);
-      setManagedConfig(savedConfig);
-      setLoadingScreen(savedConfig.loadingScreen);
-      toast.success(t("admin.loadingScreen.saveSuccess"));
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error, t("admin.loadingScreen.saveError")));
-    } finally {
-      setSavingLoadingScreen(false);
-    }
-  };
-
-  const handleResetLoadingScreen = () => {
-    setLoadingScreen(defaultLoadingScreenConfig);
-  };
-
-  const uploadEmailHeaderImage = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      toast.error(t("admin.emailFormat.imageInvalid"));
-      return;
-    }
-
-    if (file.size > EMAIL_TEMPLATE_IMAGE_MAX_BYTES) {
-      toast.error(t("admin.emailFormat.imageTooLarge"));
-      return;
-    }
-
-    setUploadingEmailImage(true);
-    try {
-      const {
-        data: { user: supabaseUser },
-      } = await supabase.auth.getUser();
-
-      if (!supabaseUser) {
-        throw new Error("Not authenticated");
-      }
-
-      const filePath = `${supabaseUser.id}/email-template/${Date.now()}-${crypto.randomUUID()}-${safeUploadFileName(file.name)}`;
-      const { error } = await supabase.storage.from(EMAIL_TEMPLATE_IMAGE_BUCKET).upload(filePath, file, {
-        cacheControl: "3600",
-        upsert: false,
-      });
-
-      if (error) throw error;
-
-      const publicUrl = supabase.storage.from(EMAIL_TEMPLATE_IMAGE_BUCKET).getPublicUrl(filePath).data.publicUrl;
-      updateEmailTemplate("headerImageUrl", publicUrl);
-      toast.success(t("admin.emailFormat.imageUploadSuccess"));
-    } catch (error: unknown) {
-      toast.error(getErrorMessage(error, t("admin.emailFormat.imageUploadError")));
-    } finally {
-      setUploadingEmailImage(false);
-    }
-  };
-
-  const handleEmailHeaderImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-
-    if (!file) return;
-    await uploadEmailHeaderImage(file);
-  };
-
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -1139,7 +805,7 @@ const AdminDashboard: React.FC = () => {
       <SanityPageSections routePath="/admin" placement="afterHero" />
 
       <section className="container mx-auto max-w-6xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-4 sm:py-8">
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
           {pageContent.usersCardVisible !== false && <Card
             className={`cursor-pointer transition hover:shadow-md ${activeSection === "users" ? "border-primary" : ""}`}
             style={adminCardStyle("users")}
@@ -1151,7 +817,7 @@ const AdminDashboard: React.FC = () => {
             </CardHeader>
             <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               <div className="text-3xl font-bold leading-none">{users.length}</div>
-              <p className="text-xs text-slate-500">{uiText("admin.stats.usersDescription", t("admin.stats.usersDescription"))}</p>
+              <p className="mt-1.5 text-xs text-slate-500">{uiText("admin.stats.usersDescription", t("admin.stats.usersDescription"))}</p>
             </CardContent>
           </Card>}
 
@@ -1166,7 +832,7 @@ const AdminDashboard: React.FC = () => {
             </CardHeader>
             <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               <div className="text-3xl font-bold leading-none">{jobs.length}</div>
-              <p className="text-xs text-slate-500">{t("admin.stats.trashCount", { count: trashedJobs.length })}</p>
+              <p className="mt-1.5 text-xs text-slate-500">{t("admin.stats.trashCount", { count: trashedJobs.length })}</p>
             </CardContent>
           </Card>}
 
@@ -1181,7 +847,7 @@ const AdminDashboard: React.FC = () => {
             </CardHeader>
             <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               <div className="text-3xl font-bold leading-none">{auditTotal}</div>
-              <p className="text-xs text-slate-500">{t("admin.stats.auditLogsDescription")}</p>
+              <p className="mt-1.5 text-xs text-slate-500">{t("admin.stats.auditLogsDescription")}</p>
             </CardContent>
           </Card>}
 
@@ -1217,6 +883,23 @@ const AdminDashboard: React.FC = () => {
             <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               <p className="text-sm text-slate-500">
                 {t("admin.loadingScreen.cardDescription")}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card
+            className={`cursor-pointer transition hover:shadow-md ${activeSection === "sla-config" ? "border-primary" : ""}`}
+            onClick={() => openSection("sla-config")}
+          >
+            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
+              <CardTitle className="text-sm font-medium leading-snug">
+                {t("sla.admin.sectionNav")}
+              </CardTitle>
+              <SlidersHorizontal className="h-5 w-5 shrink-0 text-[#2463EB]" />
+            </CardHeader>
+            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+              <p className="text-sm text-slate-500">
+                {t("sla.admin.sectionDesc")}
               </p>
             </CardContent>
           </Card>
@@ -1319,7 +1002,6 @@ const AdminDashboard: React.FC = () => {
                     <TableBody>
                       {paginatedUsers.items.map((account) => {
                         const restricted = isRestrictedUser(account);
-                        const pendingRequest = pendingRequestByApplicantId.get(String(account.id));
 
                         return (
                           <TableRow key={account.id}>
@@ -1357,19 +1039,12 @@ const AdminDashboard: React.FC = () => {
                                 <div className="relative">
                                   <ActionIconButton
                                     icon={Eye}
-                                    label={pendingRequest ? t("admin.users.reviewCompanyRequest") : t("common.view")}
+                                    label={t("common.view")}
                                     variantStyle="view"
                                     onClick={() =>
-                                      navigate(
-                                        pendingRequest
-                                          ? `/admin/company-reviews/${encodeURIComponent(String(pendingRequest.id))}`
-                                          : `/admin/users/${encodeURIComponent(String(account.id))}`,
-                                      )
+                                      navigate(`/admin/users/${encodeURIComponent(String(account.id))}`)
                                     }
                                   />
-                                  {pendingRequest && (
-                                    <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-red-500" />
-                                  )}
                                 </div>
                                 <ActionIconButton
                                   icon={ShieldAlert}
@@ -1600,556 +1275,63 @@ const AdminDashboard: React.FC = () => {
             )}
 
             {activeSection === "email-format" && pageContent.emailPanelVisible !== false && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>{uiText("admin.emailFormat.title", t("admin.emailFormat.title"))}</CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
-                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="email-brand">
-                        {t("admin.emailFormat.brandName")}
-                      </Label>
-                      <Input
-                        id="email-brand"
-                        value={isDefaultBrandName(emailTemplate.brandName) ? "" : emailTemplate.brandName}
-                        onChange={(event) => updateEmailTemplate("brandName", event.target.value)}
-                        placeholder="InternHiring"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email-font-size">
-                        {t("admin.emailFormat.fontSize")}
-                      </Label>
-                      <Input
-                        id="email-font-size"
-                        type="number"
-                        min={12}
-                        max={25}
-                        value={isDefaultFontSize(emailTemplate.fontSize) ? "" : (emailTemplate.fontSize || "")}
-                        onChange={(event) => {
-                          const val = event.target.value;
-                          updateEmailTemplate("fontSize", val ? Number(val) : 15);
-                        }}
-                        placeholder="15"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email-background">
-                        {t("admin.emailFormat.backgroundColor")}
-                      </Label>
-                      <Input
-                        id="email-background"
-                        type="color"
-                        value={emailTemplate.backgroundColor}
-                        onChange={(event) => updateEmailTemplate("backgroundColor", event.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email-card-color">
-                        {t("admin.emailFormat.cardColor")}
-                      </Label>
-                      <Input
-                        id="email-card-color"
-                        type="color"
-                        value={emailTemplate.cardColor}
-                        onChange={(event) => updateEmailTemplate("cardColor", event.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email-text-color">
-                        {t("admin.emailFormat.textColor")}
-                      </Label>
-                      <Input
-                        id="email-text-color"
-                        type="color"
-                        value={emailTemplate.textColor}
-                        onChange={(event) => updateEmailTemplate("textColor", event.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email-accent-color">
-                        {t("admin.emailFormat.accentColor")}
-                      </Label>
-                      <Input
-                        id="email-accent-color"
-                        type="color"
-                        value={emailTemplate.accentColor}
-                        onChange={(event) => updateEmailTemplate("accentColor", event.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2 sm:col-span-2">
-                      <Label>
-                        {t("admin.emailFormat.headerImage")}
-                      </Label>
-                      <input
-                        ref={emailImageInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleEmailHeaderImageUpload}
-                      />
-                      
-                      {emailTemplate.headerImageUrl ? (
-                        <div 
-                          onDragOver={(e) => {
-                            e.preventDefault();
-                            setIsDraggingImage(true);
-                          }}
-                          onDragLeave={() => setIsDraggingImage(false)}
-                          onDrop={async (e) => {
-                            e.preventDefault();
-                            setIsDraggingImage(false);
-                            const file = e.dataTransfer.files?.[0];
-                            if (file) {
-                              await uploadEmailHeaderImage(file);
-                            }
-                          }}
-                          className={`relative rounded-lg border-2 border-dashed p-4 flex flex-col items-center justify-center group min-h-[140px] transition-all duration-200 ${
-                            isDraggingImage 
-                              ? "border-primary bg-primary/5 scale-[1.02]" 
-                              : "border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-slate-50/80"
-                          }`}
-                        >
-                          <img
-                            src={emailTemplate.headerImageUrl}
-                            alt="Header template"
-                            className="max-h-28 object-contain rounded transition group-hover:blur-[1px]"
-                          />
-                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-2 rounded-lg">
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => emailImageInputRef.current?.click()}
-                              disabled={uploadingEmailImage}
-                            >
-                              <Upload className="h-4 w-4 mr-1" />
-                              {t("admin.emailFormat.uploadImage")}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => updateEmailTemplate("headerImageUrl", "")}
-                              disabled={uploadingEmailImage}
-                            >
-                              <Trash2 className="h-4 w-4 mr-1" />
-                              {t("admin.emailFormat.clearImage")}
-                            </Button>
-                          </div>
-                          {uploadingEmailImage && (
-                            <div className="absolute inset-0 bg-white/80 flex items-center justify-center rounded-lg">
-                              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div
-                          onDragOver={(e) => {
-                            e.preventDefault();
-                            setIsDraggingImage(true);
-                          }}
-                          onDragLeave={() => setIsDraggingImage(false)}
-                          onDrop={async (e) => {
-                            e.preventDefault();
-                            setIsDraggingImage(false);
-                            const file = e.dataTransfer.files?.[0];
-                            if (file) {
-                              await uploadEmailHeaderImage(file);
-                            }
-                          }}
-                          onClick={() => emailImageInputRef.current?.click()}
-                          className={`border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center cursor-pointer transition-all duration-200 min-h-[140px] ${
-                            isDraggingImage
-                              ? "border-primary bg-primary/5 scale-[1.02]"
-                              : "border-slate-300 hover:border-primary/50 bg-slate-50/50 hover:bg-slate-50 hover:shadow-sm"
-                          }`}
-                        >
-                          {uploadingEmailImage ? (
-                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                          ) : (
-                            <>
-                              <Upload className="mb-2 h-6 w-6 text-slate-400 group-hover:text-primary transition-colors duration-200" />
-                              <span className="text-sm font-medium text-slate-700 text-center">
-                                {t("admin.emailFormat.dragDropText")}
-                              </span>
-                              <span className="text-xs text-muted-foreground mt-1 text-center">
-                                {t("admin.emailFormat.imageHint")}
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="email-footer">
-                        {t("admin.emailFormat.footerText")}
-                      </Label>
-                      <Textarea
-                        id="email-footer"
-                        value={isDefaultFooterText(emailTemplate.footerText) ? "" : emailTemplate.footerText}
-                        onChange={(event) => updateEmailTemplate("footerText", event.target.value)}
-                        placeholder={t("admin.emailFormat.defaultFooter")}
-                        rows={3}
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-2 sm:col-span-2">
-                      <Button variant="cta" className="w-auto" onClick={handleSaveEmailTemplate} disabled={savingEmailTemplate}>
-                        {savingEmailTemplate ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                        {t("common.save")}
-                      </Button>
-                      <Button type="button" variant="outline" className="w-auto border-slate-200 text-slate-900 hover:bg-slate-50 gap-2" onClick={handleResetEmailTemplate}>
-                        <RotateCcw className="h-4 w-4" />
-                        {t("admin.emailFormat.reset")}
-                      </Button>
-                    </div>
-                  </div>
-                  <div
-                    className="rounded-md border p-4"
-                    style={{ backgroundColor: emailTemplate.backgroundColor }}
-                  >
-                    <div
-                      className="mx-auto rounded-md border border-slate-200 p-5"
-                      style={{ backgroundColor: emailTemplate.cardColor }}
-                    >
-                      {emailTemplate.headerImageUrl && (
-                        <img
-                          src={emailTemplate.headerImageUrl}
-                          alt=""
-                          className="mb-5 max-h-64 w-full rounded-md object-contain"
-                        />
-                      )}
-                      <div className="mb-4 text-sm font-bold" style={{ color: emailTemplate.accentColor }}>
-                        {emailTemplate.brandName || "InternHiring"}
-                      </div>
-                      <h3 className="mb-3 text-xl font-semibold text-slate-950">
-                        {t("admin.emailFormat.previewTitle")}
-                      </h3>
-                      <div
-                        className="space-y-3 leading-7"
-                        style={{ color: emailTemplate.textColor, fontSize: `${emailTemplate.fontSize}px` }}
-                      >
-                        <p>{t("admin.emailFormat.previewGreeting")}</p>
-                        <p>
-                          {t("admin.emailFormat.previewBody", {
-                            defaultValue: t("admin.auditLogs.testDescription"),
-                          })}
-                        </p>
-                      </div>
-                      <div className="my-5 h-px bg-slate-200" />
-                      <p className="text-center text-xs text-slate-500">
-                        {emailTemplate.footerText || t("admin.emailFormat.defaultFooter")}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <AdminEmailFormatPanel
+                title={uiText("admin.emailFormat.title", t("admin.emailFormat.title"))}
+                token={token}
+                managedConfig={managedConfig}
+                onConfigSaved={setManagedConfig}
+              />
             )}
 
             {activeSection === "loading-screen" && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t("admin.loadingScreen.title")}</CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="loading-title">
-                        {t("admin.loadingScreen.heading")}
-                      </Label>
-                      <Input
-                        id="loading-title"
-                        value={loadingScreen.title}
-                        onChange={(event) => updateLoadingScreen("title", event.target.value)}
-                        placeholder={defaultLoadingScreenConfig.title}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="loading-logo">
-                        {t("admin.loadingScreen.logoUrl")}
-                      </Label>
-                      <Input
-                        id="loading-logo"
-                        value={loadingScreen.logoUrl}
-                        onChange={(event) => updateLoadingScreen("logoUrl", event.target.value)}
-                        placeholder="https://..."
-                      />
-                    </div>
-                    <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="loading-message">
-                        {t("admin.loadingScreen.message")}
-                      </Label>
-                      <Textarea
-                        id="loading-message"
-                        value={loadingScreen.message}
-                        onChange={(event) => updateLoadingScreen("message", event.target.value)}
-                        rows={3}
-                        placeholder={t("app.loadingMessage")}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="loading-background">
-                        {t("admin.loadingScreen.backgroundColor")}
-                      </Label>
-                      <Input
-                        id="loading-background"
-                        type="color"
-                        value={loadingScreen.backgroundColor}
-                        onChange={(event) => updateLoadingScreen("backgroundColor", event.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="loading-text">
-                        {t("admin.loadingScreen.textColor")}
-                      </Label>
-                      <Input
-                        id="loading-text"
-                        type="color"
-                        value={loadingScreen.textColor}
-                        onChange={(event) => updateLoadingScreen("textColor", event.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="loading-secondary-text">
-                        {t("admin.loadingScreen.secondaryTextColor")}
-                      </Label>
-                      <Input
-                        id="loading-secondary-text"
-                        type="color"
-                        value={loadingScreen.secondaryTextColor}
-                        onChange={(event) => updateLoadingScreen("secondaryTextColor", event.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="loading-accent">
-                        {t("admin.loadingScreen.accentColor")}
-                      </Label>
-                      <Input
-                        id="loading-accent"
-                        type="color"
-                        value={loadingScreen.accentColor}
-                        onChange={(event) => updateLoadingScreen("accentColor", event.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="loading-minimum-ms">
-                        {t("admin.loadingScreen.overlayMinimumMs")}
-                      </Label>
-                      <Input
-                        id="loading-minimum-ms"
-                        type="number"
-                        min={150}
-                        max={2000}
-                        step={50}
-                        value={loadingScreen.overlayMinimumMs}
-                        onChange={(event) =>
-                          updateLoadingScreen("overlayMinimumMs", Number(event.target.value) || defaultLoadingScreenConfig.overlayMinimumMs)
-                        }
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="loading-animation">
-                        {t("admin.loadingScreen.animationStyle")}
-                      </Label>
-                      <Select
-                        value={loadingScreen.animationStyle}
-                        onValueChange={(value) => updateLoadingScreen("animationStyle", value as LoadingScreenConfig["animationStyle"])}
-                      >
-                        <SelectTrigger id="loading-animation" className="bg-white">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="spinner">{t("admin.loadingScreen.animations.spinner")}</SelectItem>
-                          <SelectItem value="dots">{t("admin.loadingScreen.animations.dots")}</SelectItem>
-                          <SelectItem value="bar">{t("admin.loadingScreen.animations.bar")}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-3 rounded-md border bg-slate-50 p-4 sm:col-span-2">
-                      <div className="flex items-center justify-between gap-4">
-                        <div>
-                          <Label htmlFor="loading-route-overlay">
-                            {t("admin.loadingScreen.showOnNavigation")}
-                          </Label>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {t("admin.loadingScreen.showOnNavigationHint")}
-                          </p>
-                        </div>
-                        <Switch
-                          id="loading-route-overlay"
-                          checked={loadingScreen.showOnNavigation}
-                          onCheckedChange={(checked) => updateLoadingScreen("showOnNavigation", checked)}
-                        />
-                      </div>
-                      <div className="flex items-center justify-between gap-4">
-                        <div>
-                          <Label htmlFor="loading-action-overlay">
-                            {t("admin.loadingScreen.showOnMajorActions")}
-                          </Label>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {t("admin.loadingScreen.showOnMajorActionsHint")}
-                          </p>
-                        </div>
-                        <Switch
-                          id="loading-action-overlay"
-                          checked={loadingScreen.showOnMajorActions}
-                          onCheckedChange={(checked) => updateLoadingScreen("showOnMajorActions", checked)}
-                        />
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2 sm:col-span-2">
-                      <Button variant="cta" className="w-auto" onClick={handleSaveLoadingScreen} disabled={savingLoadingScreen}>
-                        {savingLoadingScreen ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                        {t("common.save")}
-                      </Button>
-                      <Button type="button" variant="outline" className="w-auto border-slate-200 text-slate-900 hover:bg-slate-50 gap-2" onClick={handleResetLoadingScreen}>
-                        <RotateCcw className="h-4 w-4" />
-                        {t("admin.loadingScreen.reset")}
-                      </Button>
-                    </div>
-                  </div>
-                  <div
-                    className="flex min-h-[360px] items-center justify-center rounded-md border p-6"
-                    style={{ backgroundColor: loadingScreen.backgroundColor, color: loadingScreen.textColor }}
-                  >
-                    <div className="flex max-w-xs flex-col items-center text-center">
-                      {loadingScreen.logoUrl ? (
-                        <img src={loadingScreen.logoUrl} alt="" className="mb-6 max-h-16 max-w-40 object-contain" />
-                      ) : (
-                        <div
-                          className="mb-6 flex h-14 w-14 items-center justify-center rounded-md text-xl font-bold text-white"
-                          style={{ backgroundColor: loadingScreen.accentColor }}
-                        >
-                          IH
-                        </div>
-                      )}
-                      {loadingScreen.animationStyle === "dots" ? (
-                        <div className="flex h-9 items-center justify-center gap-2">
-                          {[0, 1, 2].map((index) => (
-                            <span key={index} className="h-2.5 w-2.5 animate-bounce rounded-full" style={{ animationDelay: `${index * 120}ms`, backgroundColor: loadingScreen.accentColor }} />
-                          ))}
-                        </div>
-                      ) : loadingScreen.animationStyle === "bar" ? (
-                        <div className="h-2 w-40 overflow-hidden rounded-full bg-black/10">
-                          <div className="h-full w-1/2 animate-[loading-bar_1.2s_ease-in-out_infinite] rounded-full" style={{ backgroundColor: loadingScreen.accentColor }} />
-                        </div>
-                      ) : (
-                        <Loader2 className="h-8 w-8 animate-spin" style={{ color: loadingScreen.accentColor }} />
-                      )}
-                      <h3 className="mt-6 text-xl font-semibold">{loadingScreen.title}</h3>
-                      <p className="mt-2 text-sm leading-6" style={{ color: loadingScreen.secondaryTextColor }}>
-                        {loadingScreen.message || t("app.loadingMessage")}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <AdminLoadingScreenPanel
+                token={token}
+                managedConfig={managedConfig}
+                onConfigSaved={setManagedConfig}
+              />
+            )}
+
+            {activeSection === "sla-config" && token && (
+              <AdminSlaConfigPanel token={token} />
             )}
 
             {activeSection === "audit-logs" && pageContent.auditPanelVisible !== false && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t("admin.auditLogs.title")}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:justify-end">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <Select value={auditAction || "all"} onValueChange={(value) => { resetAuditPage(); setAuditAction(value === "all" ? "" : value as AuditAction); }}>
-                        <SelectTrigger className="w-full sm:w-44 h-10 bg-white">
-                          <SelectValue placeholder={t("admin.auditLogs.action")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">{t("admin.auditLogs.allActions")}</SelectItem>
-                          {auditActions.map((action) => <SelectItem key={action} value={action}>{t(`admin.auditLogs.actions.${action}`, { defaultValue: action })}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                      <Select value={auditTargetType || "all"} onValueChange={(value) => { resetAuditPage(); setAuditTargetType(value === "all" ? "" : value as AuditTargetType); }}>
-                        <SelectTrigger className="w-full sm:w-44 h-10 bg-white">
-                          <SelectValue placeholder={t("admin.auditLogs.targetType")} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">{t("admin.auditLogs.allTargets")}</SelectItem>
-                          {auditTargetTypes.map((target) => <SelectItem key={target} value={target}>{t(`admin.auditLogs.targets.${target}`, { defaultValue: target })}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                      <div className="relative w-full sm:w-48">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                        <Input
-                          type="text"
-                          value={auditActorEmail}
-                          onChange={(event) => { resetAuditPage(); setAuditActorEmail(event.target.value); }}
-                          placeholder={t("admin.auditLogs.actorPlaceholder")}
-                          className="pl-9 h-10 bg-white"
-                        />
-                      </div>
-                      <Button
-                        type="button"
-                        variant="cta"
-                        onClick={() => {
-                          resetAuditPage();
-                          setAuditAction("");
-                          setAuditTargetType("");
-                          setAuditActorEmail("");
-                        }}
-                        className="w-auto gap-2"
-                        disabled={!auditAction && !auditTargetType && !auditActorEmail}
-                      >
-                        <RotateCcw className="h-4 w-4" />
-                        {t("jobs.filters.reset")}
-                      </Button>
-                    </div>
-                  </div>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t("admin.auditLogs.time")}</TableHead>
-                        <TableHead>{t("admin.auditLogs.actor")}</TableHead>
-                        <TableHead>{t("admin.auditLogs.action")}</TableHead>
-                        <TableHead>{t("admin.auditLogs.target")}</TableHead>
-                        <TableHead>{t("common.description")}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {auditLogs.map((log) => (
-                        <TableRow key={log.id}>
-                          <TableCell className="text-slate-500 text-xs">{formatAdminDate(log.createdAt)}</TableCell>
-                          <TableCell className="font-medium text-slate-800 max-w-[180px] truncate" title={log.actorEmail}>{log.actorEmail}</TableCell>
-                          <TableCell><Badge variant="outline">{t(`admin.auditLogs.actions.${log.action}`, { defaultValue: log.action })}</Badge></TableCell>
-                          <TableCell className="text-slate-600 max-w-[150px] truncate" title={`${t(`admin.auditLogs.targets.${log.targetType}`, { defaultValue: log.targetType })} #${log.targetId ?? "-"}`}>
-                            {t(`admin.auditLogs.targets.${log.targetType}`, { defaultValue: log.targetType })} #{log.targetId ?? "-"}
-                          </TableCell>
-                          <TableCell>
-                            <div>{getAuditLogDescription(log)}</div>
-                            {log.metadata && Object.keys(log.metadata).length > 0 && (
-                              <div className="mt-1 text-xs text-muted-foreground">
-                                {Object.entries(log.metadata).map(([key, value]) => `${key}: ${value}`).join(" · ")}
-                              </div>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                  {auditLogs.length === 0 && <p className="py-8 text-center text-muted-foreground">{t("admin.auditLogs.empty")}</p>}
-                  <div className="text-sm text-muted-foreground">
-                    <span>{t("admin.auditLogs.total", { count: auditTotal })}</span>
-                  </div>
-                  <PaginationControls
-                    page={auditPage + 1}
-                    totalPages={Math.max(1, Math.ceil(auditTotal / auditPageSize))}
-                    onPageChange={(page) => {
-                      setAuditPage(page - 1);
-                      setAuditUrlPage(page);
-                    }}
-                    pageSize={auditPageSize}
-                    onPageSizeChange={(pageSize) => {
-                      setAuditPageSize(pageSize);
-                      setAuditPage(0);
-                    }}
-                  />
-                </CardContent>
-              </Card>
+              <AdminAuditLogsPanel
+                auditLogs={auditLogs}
+                auditTotal={auditTotal}
+                auditPage={auditPage}
+                auditPageSize={auditPageSize}
+                auditAction={auditAction}
+                auditTargetType={auditTargetType}
+                auditActorEmail={auditActorEmail}
+                formatAdminDate={formatAdminDate}
+                onActionChange={(value) => {
+                  resetAuditPage();
+                  setAuditAction(value);
+                }}
+                onTargetTypeChange={(value) => {
+                  resetAuditPage();
+                  setAuditTargetType(value);
+                }}
+                onActorEmailChange={(value) => {
+                  resetAuditPage();
+                  setAuditActorEmail(value);
+                }}
+                onResetFilters={() => {
+                  resetAuditPage();
+                  setAuditAction("");
+                  setAuditTargetType("");
+                  setAuditActorEmail("");
+                }}
+                onPageChange={(page) => {
+                  setAuditPage(page - 1);
+                  setAuditUrlPage(page);
+                }}
+                onPageSizeChange={(pageSize) => {
+                  setAuditPageSize(pageSize);
+                  setAuditPage(0);
+                }}
+              />
             )}
           </>
         )}
@@ -2237,7 +1419,9 @@ const AdminDashboard: React.FC = () => {
               </div>
               <div>
                 <strong>{t("common.description")}:</strong>
-                <p className="mt-2 whitespace-pre-wrap rounded-md bg-muted p-3">{selectedJob.description || "-"}</p>
+                <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-slate-200 bg-slate-50 p-3">
+                  <SafeMarkdownPreview content={selectedJob.description || ""} emptyMessage="-" />
+                </div>
               </div>
             </div>
           )}
