@@ -134,13 +134,13 @@ const AdminCompanyReview: React.FC = () => {
             </div>
             {pending && (
               <div className="flex gap-2">
-                <Button variant="outline" className="border-white/30 bg-white/95 text-red-700 hover:bg-white hover:text-red-800" disabled={actionId === application.id} onClick={() => handleReview(false)}>
+                <Button variant="outline" className="border-white/30 bg-white/95 text-red-700 hover:border-destructive hover:bg-destructive hover:text-destructive-foreground" disabled={actionId === application.id} onClick={() => handleReview(false)}>
                   <XCircle className="h-4 w-4" />
                   {t("admin.requests.reject")}
                 </Button>
                 <Button
                   variant="outline"
-                  className="border-white/30 bg-white/95 text-emerald-700 hover:bg-white hover:text-emerald-800"
+                  className="border-white/30 bg-white/95 text-emerald-700 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white"
                   disabled={actionId === application.id}
                   onClick={() => handleReview(true)}
                 >

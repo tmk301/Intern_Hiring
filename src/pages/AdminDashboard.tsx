@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ReportsLink } from "@/features/network/Moderation";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -794,7 +795,7 @@ const AdminDashboard: React.FC = () => {
                 {uiText("admin.description", t("admin.description"))}
               </p>
             </div>
-            <Button variant="outline" className="w-full gap-2 border-transparent bg-white text-slate-900 shadow-sm hover:bg-slate-50 sm:w-auto" onClick={loadData} disabled={loadingData}>
+            <Button variant="outline" className="w-full gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-white/50 hover:bg-primary hover:text-primary-foreground sm:w-auto" onClick={loadData} disabled={loadingData}>
               {loadingData ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               {t("common.refresh")}
             </Button>
@@ -803,6 +804,7 @@ const AdminDashboard: React.FC = () => {
       </section>}
 
       <SanityPageSections routePath="/admin" placement="afterHero" />
+      <div className="container mx-auto max-w-6xl px-4 pt-4"><ReportsLink /></div>
 
       <section className="container mx-auto max-w-6xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-4 sm:py-8">
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
@@ -1363,7 +1365,7 @@ const AdminDashboard: React.FC = () => {
               {t("common.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-dark"
               disabled={actionId === jobPendingDelete?.job.id}
               onClick={confirmJobDelete}
             >

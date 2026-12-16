@@ -29,6 +29,8 @@ const AUDIT_ACTIONS: AuditAction[] = [
   "RECRUITER_FORM_FIELD_CREATED",
   "RECRUITER_FORM_FIELD_UPDATED",
   "RECRUITER_FORM_FIELD_DELETED",
+  "SOCIAL_REPORT_HIDDEN",
+  "SOCIAL_REPORT_DISMISSED",
 ];
 
 const AUDIT_TARGET_TYPES: AuditTargetType[] = [
@@ -37,6 +39,7 @@ const AUDIT_TARGET_TYPES: AuditTargetType[] = [
   "CATEGORY_OPTION",
   "RECRUITER_APPLICATION",
   "RECRUITER_FORM_FIELD",
+  "SOCIAL_REPORT",
 ];
 
 type AdminAuditLogsPanelProps = {
@@ -183,6 +186,18 @@ export const AdminAuditLogsPanel: React.FC<AdminAuditLogsPanelProps> = ({
         case "RECRUITER_FORM_FIELD_DELETED":
           return t("admin.auditLogs.descriptions.RECRUITER_FORM_FIELD_DELETED", {
             fieldId: metadata.fieldId || String(log.targetId || ""),
+            defaultValue: log.description,
+          });
+        case "SOCIAL_REPORT_HIDDEN":
+          return t("admin.auditLogs.descriptions.SOCIAL_REPORT_HIDDEN", {
+            kind: metadata.kind ? t(`network.kinds.${metadata.kind}`, { defaultValue: metadata.kind }) : "",
+            targetId: metadata.targetId || String(log.targetId || ""),
+            defaultValue: log.description,
+          });
+        case "SOCIAL_REPORT_DISMISSED":
+          return t("admin.auditLogs.descriptions.SOCIAL_REPORT_DISMISSED", {
+            kind: metadata.kind ? t(`network.kinds.${metadata.kind}`, { defaultValue: metadata.kind }) : "",
+            targetId: metadata.targetId || String(log.targetId || ""),
             defaultValue: log.description,
           });
         default:

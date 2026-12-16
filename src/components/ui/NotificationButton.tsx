@@ -47,6 +47,15 @@ const getNotificationPath = (notification: ApiNotification, user?: ApiUser | nul
   }
 
   switch (notification.type) {
+    case "SOCIAL_INVITE":
+      return "/network?filter=incoming";
+    case "SOCIAL_ACCEPT":
+      return "/network?filter=connected";
+    case "SOCIAL_COMMENT":
+    case "SOCIAL_COMMENT_REPLY":
+    case "SOCIAL_MENTION":
+    case "SOCIAL_SHARE":
+      return "/feed?post=" + Number(notification.message);
     case "NEW_APPLICATION":
       return isRecruiterRole(user?.role)
         ? notification.jobId
@@ -151,9 +160,22 @@ export function NotificationButton({ user, token, mobile = false }: Notification
       .then((response) => {
         const fallbackTitle = t("notifications.title");
         setApiNotifications(
-          normalizeNotificationResponse(response).map((notification) =>
-            mapApiNotification(notification, fallbackTitle, user),
-          ),
+          normalizeNotificationResponse(response).map((notification) => {
+            const item = mapApiNotification(notification, fallbackTitle, user);
+            if (
+              [
+                "SOCIAL_INVITE",
+                "SOCIAL_ACCEPT",
+                "SOCIAL_COMMENT",
+                "SOCIAL_COMMENT_REPLY",
+                "SOCIAL_MENTION",
+                "SOCIAL_SHARE",
+              ].includes(notification.type || "")
+            ) {
+              return { ...item, title: t(`network.notices.${notification.type}`), description: "" };
+            }
+            return item;
+          }),
         );
       })
       .catch(() => {

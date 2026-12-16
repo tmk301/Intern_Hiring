@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ReportsLink } from "@/features/network/Moderation";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -585,7 +586,7 @@ const ModeratorDashboard: React.FC = () => {
 
             <Button
               variant="outline"
-              className="w-full gap-2 border-transparent bg-white text-slate-900 shadow-sm hover:bg-slate-50 sm:w-auto"
+              className="w-full gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-white/50 hover:bg-primary hover:text-primary-foreground sm:w-auto"
               onClick={handleRefresh}
               disabled={loadingData}
             >
@@ -597,6 +598,7 @@ const ModeratorDashboard: React.FC = () => {
       </section>
 
       <SanityPageSections routePath="/moderator" placement="afterHero" />
+      <div className="container mx-auto max-w-6xl px-4 pt-4"><ReportsLink /></div>
 
       <section className="container mx-auto max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-4 sm:py-8">
         {/* Statistics Grid */}
@@ -1204,7 +1206,7 @@ const ModeratorDashboard: React.FC = () => {
               {t("common.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-dark"
               disabled={actionId === jobPendingTrash?.id}
               onClick={confirmTrashJob}
             >
@@ -1239,7 +1241,7 @@ const ModeratorDashboard: React.FC = () => {
               {t("common.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-dark"
               disabled={actionId === jobPendingPermanentDelete?.id}
               onClick={confirmDeleteJobPermanently}
             >
@@ -1451,7 +1453,7 @@ const ModeratorDashboard: React.FC = () => {
               <div className="flex gap-2 w-full sm:w-auto mr-auto">
                 <Button
                   variant="outline"
-                  className="border-slate-200 text-slate-700 hover:bg-slate-50"
+                  className="border-slate-200 text-slate-700"
                   onClick={() => handleToggleJobHidden(selectedJob)}
                   disabled={actionId === selectedJob.id}
                 >
@@ -1464,7 +1466,7 @@ const ModeratorDashboard: React.FC = () => {
               <div className="flex gap-2 w-full sm:w-auto">
                 <Button
                   variant="outline"
-                  className="border-red-200 text-red-700 hover:bg-red-50"
+                  className="border-red-200 text-red-700 hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
                   onClick={() => handleRejectJob(selectedJob)}
                   disabled={actionId === selectedJob.id}
                 >
@@ -1485,7 +1487,7 @@ const ModeratorDashboard: React.FC = () => {
               <div className="flex gap-2 w-full sm:w-auto">
                 <Button
                   variant="outline"
-                  className="border-red-200 text-red-700 hover:bg-red-50"
+                  className="border-red-200 text-red-700 hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
                   onClick={() => handleTrashJob(selectedJob)}
                   disabled={actionId === selectedJob.id}
                 >
@@ -1776,7 +1778,7 @@ const ModeratorDashboard: React.FC = () => {
               <div className="flex gap-2 w-full sm:w-auto">
                 <Button
                   variant="outline"
-                  className="border-red-200 text-red-700 hover:bg-red-50"
+                  className="border-red-200 text-red-700 hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
                   onClick={() => handleReviewApplication(false)}
                   disabled={actionId === selectedApplication.id}
                 >

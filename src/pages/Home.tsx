@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { motion } from "framer-motion";
 import { ArrowRight, Briefcase, Users, Award, Eye, MapPin, Heart } from "lucide-react";
-import mscBackground from "@/assets/msc.jpg";
+import { BusinessHeroBackground } from "@/components/home/BusinessHeroBackground";
 import { useAuth } from "@/context/AuthContext";
 import { isCandidateRole, isRecruiterRole } from "@/lib/roles";
 import { toast } from "sonner";
@@ -118,26 +118,20 @@ const Home: React.FC = () => {
         <div className="min-h-screen bg-background">
             <SanityPageSections routePath="/" placement="top" />
             {/* Hero: Job search */}
-            {homeHero.isVisible !== false && <section id="trang-chu" className="relative scroll-mt-16 overflow-hidden py-20">
-                <div
-                    className="absolute inset-0 bg-cover bg-center bg-no-repeat hero-bg-zoom"
-                    style={{ backgroundImage: `url(${homeHero.imageUrl || mscBackground})` }}
-                    aria-hidden="true"
-                />
-                <div className="absolute inset-0 bg-white/75" aria-hidden="true" />
-                <div className="absolute inset-0 bg-primary/10" aria-hidden="true" />
+            {homeHero.isVisible !== false && <section id="trang-chu" className="relative scroll-mt-16 overflow-hidden pb-36">
+                <BusinessHeroBackground />
 
-                <div className="relative z-10 container mx-auto px-4 text-center flex flex-col items-center justify-center min-h-[420px] md:min-h-[520px]">
+                <div className="relative z-10 container mx-auto flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center px-4 py-12 text-center">
                     <div className="mb-6">
-                        <h1 className="text-5xl md:text-7xl font-extrabold mb-2 text-primary">
+                        <h1 className="text-5xl md:text-7xl font-extrabold mb-3 tracking-tight text-white drop-shadow-sm">
                             {homeHero.title || "InternHiring"}
                         </h1>
-                        <p className="text-2xl md:text-3xl font-medium text-black">
+                        <p className="text-2xl md:text-3xl font-medium text-blue-100">
                             {homeHero.subtitle || uiText("home.heroSubtitle", t("home.heroSubtitle"))}
                         </p>
                     </div>
 
-                    <p className="text-lg text-black mb-8 max-w-3xl mx-auto">
+                    <p className="text-lg text-blue-100/90 mb-8 max-w-3xl mx-auto">
                         {homeHero.description || uiText("home.heroDescription", t("home.heroDescription"))}
                     </p>
                 </div>
@@ -149,7 +143,7 @@ const Home: React.FC = () => {
             {/* About / Introduction */}
             {homeContent.aboutVisible !== false && <section
                 id="gioi-thieu"
-                className="scroll-mt-16 border-y py-12"
+                className="relative z-10 scroll-mt-16 border-b pb-12 pt-4"
                 style={{
                     backgroundColor: homeColor("aboutSectionBackgroundColor") || "#ffffff",
                     borderColor: homeColor("aboutSectionBorderColor") || undefined,
@@ -157,9 +151,9 @@ const Home: React.FC = () => {
             >
                 <div className="container mx-auto px-4">
                     <div
-                        className="mx-auto max-w-6xl rounded-lg border shadow-sm"
+                        className="mx-auto max-w-6xl rounded-xl border bg-white shadow-sm"
                         style={{
-                            backgroundColor: homeColor("aboutCardBackgroundColor") || undefined,
+                            backgroundColor: homeColor("aboutCardBackgroundColor") || "#ffffff",
                             borderColor: homeColor("aboutCardBorderColor") || undefined,
                         }}
                     >

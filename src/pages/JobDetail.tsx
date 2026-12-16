@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNetwork } from "@/features/network/hooks";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -21,7 +22,8 @@ import {
   Code2,
   FileText,
   MessageSquareQuote,
-  RotateCcw
+  RotateCcw,
+  Share2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -61,6 +63,7 @@ import { useTestMode } from "@/hooks/useTestMode";
 const JobDetail: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { jobId } = useParams();
+  const network = useNetwork();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, token } = useAuth();
@@ -232,6 +235,17 @@ const JobDetail: React.FC = () => {
       : job.experience
     : "-";
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const isJobExpired = Boolean(job.applicationDeadline && job.applicationDeadline.slice(0, 10) < todayIso);
+  const canShareToNetwork =
+    network.enabled &&
+    normalizedRole === "RECRUITER" &&
+    String(job.recruiterId ?? "") === String(user?.id ?? "") &&
+    job.status === "APPROVED" &&
+    !job.hidden &&
+    !job.deletedAt &&
+    !isJobExpired;
+
   return (
     <main className="min-h-screen bg-slate-50 pb-12">
       <SanityPageSections routePath="/jobs/:jobId" placement="top" />
@@ -279,54 +293,67 @@ const JobDetail: React.FC = () => {
               </div>
             </div>
 
-            {/* Apply Action block for candidates */}
-            {(!user || user.role === "CANDIDATE") && (
-              <div className="flex shrink-0 flex-wrap gap-2">
-                {job && (
-                  <FavoriteJobButton
-                    jobId={job.id}
-                    isFavorited={isFavorited}
-                    onFavoriteChange={handleFavoriteChange}
-                    className="h-11 w-11 border-white/30 bg-white/95"
-                  />
-                )}
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {canShareToNetwork && (
                 <Button
-                  size="lg"
-                  className="w-full md:w-auto gap-2 bg-white hover:bg-white/95 text-primary font-bold px-8 shadow-md hover:shadow-lg transition-all"
-                  onClick={handleOpenApplyModal}
+                  type="button"
+                  variant="outline"
+                  className="h-11 gap-2 border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                  onClick={() => navigate(`/feed?job=${job.id}`)}
                 >
-                  {isBlindJob && <ShieldCheck className="h-4 w-4 shrink-0" />}
-                  {existingApplication?.status === "IN_PROGRESS"
-                    ? t("microTask.cta.resumeTask")
-                    : existingApplication?.status === "AWAITING_DEFENSE"
-                      ? t("microTask.cta.answerDefense")
-                      : existingApplication
-                        ? t("microTask.cta.viewApplication")
-                        : screeningMode === "MICRO_TASK"
-                          ? t("microTask.cta.startTask")
-                          : isBlindJob
-                            ? t("blindPassport.oneClick.submitButton")
-                            : t("jobs.apply.button")}
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  {t("network.shareJob")}
                 </Button>
-                {testMode && existingApplication && (
+              )}
+              {/* Apply Action block for candidates */}
+              {(!user || user.role === "CANDIDATE") && (
+                <>
+                  {job && (
+                    <FavoriteJobButton
+                      jobId={job.id}
+                      isFavorited={isFavorited}
+                      onFavoriteChange={handleFavoriteChange}
+                      className="h-11 w-11 border-white/30 bg-white/95"
+                    />
+                  )}
                   <Button
-                    type="button"
                     size="lg"
-                    variant="outline"
-                    disabled={isResettingApp}
-                    onClick={() => void handleResetApplicationForTest()}
-                    className="w-full gap-2 border-amber-300 bg-[#E7B008] px-4 font-semibold text-[#252D37] hover:bg-[#F8CB44] md:w-auto"
+                    className="w-full md:w-auto gap-2 border border-white/40 bg-white text-primary hover:border-white/60 hover:bg-primary hover:text-primary-foreground font-bold px-8 shadow-md hover:shadow-lg transition-all"
+                    onClick={handleOpenApplyModal}
                   >
-                    {isResettingApp ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    )}
-                    {t("testMode.resetApplicationCta")}
+                    {isBlindJob && <ShieldCheck className="h-4 w-4 shrink-0" />}
+                    {existingApplication?.status === "IN_PROGRESS"
+                      ? t("microTask.cta.resumeTask")
+                      : existingApplication?.status === "AWAITING_DEFENSE"
+                        ? t("microTask.cta.answerDefense")
+                        : existingApplication
+                          ? t("microTask.cta.viewApplication")
+                          : screeningMode === "MICRO_TASK"
+                            ? t("microTask.cta.startTask")
+                            : isBlindJob
+                              ? t("blindPassport.oneClick.submitButton")
+                              : t("jobs.apply.button")}
                   </Button>
-                )}
-              </div>
-            )}
+                  {testMode && existingApplication && (
+                    <Button
+                      type="button"
+                      size="lg"
+                      variant="outline"
+                      disabled={isResettingApp}
+                      onClick={() => void handleResetApplicationForTest()}
+                      className="w-full gap-2 border-amber-300 bg-[#E7B008] px-4 font-semibold text-[#252D37] hover:bg-[#F8CB44] md:w-auto"
+                    >
+                      {isResettingApp ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      {t("testMode.resetApplicationCta")}
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </div>
       </section>

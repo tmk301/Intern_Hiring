@@ -16,14 +16,14 @@ export type ActionIconVariant =
   | "warning";
 
 const actionIconClassNames: Record<ActionIconVariant, string> = {
-  view: "border-sky-200 text-sky-700 hover:bg-sky-50 hover:text-sky-800",
-  show: "border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-800",
-  hide: "border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-800",
-  approve: "border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800",
-  reject: "border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800",
-  delete: "border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800",
-  restore: "border-blue-200 text-blue-700 hover:bg-blue-50 hover:text-blue-800",
-  warning: "border-amber-200 text-amber-700 hover:bg-amber-50 hover:text-amber-800",
+  view: "border-sky-200 text-sky-700 hover:border-primary hover:bg-primary hover:text-primary-foreground",
+  show: "border-slate-200 text-slate-700 hover:border-primary hover:bg-primary hover:text-primary-foreground",
+  hide: "border-slate-200 text-slate-700 hover:border-primary hover:bg-primary hover:text-primary-foreground",
+  approve: "border-emerald-200 text-emerald-700 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white",
+  reject: "border-red-200 text-red-700 hover:border-destructive hover:bg-destructive hover:text-destructive-foreground",
+  delete: "border-red-200 text-red-700 hover:border-destructive hover:bg-destructive hover:text-destructive-foreground",
+  restore: "border-blue-200 text-blue-700 hover:border-primary hover:bg-primary hover:text-primary-foreground",
+  warning: "border-amber-200 text-amber-700 hover:border-amber-500 hover:bg-amber-500 hover:text-white",
 };
 
 type ActionIconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {

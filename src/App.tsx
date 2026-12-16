@@ -17,6 +17,16 @@ import { LoadingScreen } from "./components/ui/LoadingScreen";
 import { defaultLoadingScreenConfig, loadManagedSiteConfig, type LoadingScreenConfig } from "./lib/siteConfig";
 import { globalLoadingEvents } from "./lib/globalLoading";
 
+import { NetworkProvider } from "./features/network/NetworkProvider";
+const FloatingChatDock = lazy(() =>
+  import("./features/network/FloatingChatDock").then((m) => ({ default: m.FloatingChatDock })),
+);
+const NetworkRoutes = lazy(() => import("./features/network/NetworkRoutes"));
+const FeedPage = lazy(() => import("./features/network/NetworkRoutes").then((m) => ({ default: m.FeedPage })));
+const MessagesPage = lazy(() => import("./features/network/NetworkRoutes").then((m) => ({ default: m.MessagesPage })));
+const NotificationsPage = lazy(() => import("./pages/Notifications"));
+const SearchPage = lazy(() => import("./pages/Search"));
+
 const Home = lazy(() => import("./pages/Home"));
 const Jobs = lazy(() => import("./pages/Jobs"));
 const JobDetail = lazy(() => import("./pages/JobDetail"));
@@ -25,6 +35,7 @@ const Auth = lazy(() => import("./pages/Auth"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
 const Profile = lazy(() => import("./pages/Profile"));
+const UserProfile = lazy(() => import("./pages/UserProfile"));
 const Purchase = lazy(() => import("./pages/Purchase"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPassword"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
@@ -79,6 +90,7 @@ export const getNormalizedRoutePath = (pathname: string): string => {
   if (pathname === "/" || pathname === "") return "/";
   if (pathname.startsWith("/jobs/")) return "/jobs/:jobId";
   if (pathname.startsWith("/companies/")) return "/companies/:companyId";
+  if (pathname.startsWith("/users/")) return "/users/:userId";
   if (pathname.startsWith("/admin/users/")) return "/admin/users/:userId";
   if (pathname.startsWith("/admin/company-reviews/")) return "/admin/company-reviews/:applicationId";
   return pathname;
@@ -211,6 +223,7 @@ const App = () => (
         <AuthProvider>
           <Sonner />
           <BrowserRouter>
+            <NetworkProvider>
             <ScrollToTop />
             <SanityContentGate>
               <Navbar />
@@ -226,7 +239,14 @@ const App = () => (
                       <Route path="/auth" element={<Auth />} />
                       <Route path="/login" element={<Login />} />
                       <Route path="/register" element={<Register />} />
+                      <Route path="/search" element={<SearchPage />} />
+                      <Route path="/feed" element={<RoleRoute><FeedPage /></RoleRoute>} />
+                      <Route path="/network/*" element={<RoleRoute><NetworkRoutes /></RoleRoute>} />
+                      <Route path="/messages" element={<RoleRoute><MessagesPage /></RoleRoute>} />
+                      <Route path="/messages/:threadId" element={<RoleRoute><MessagesPage /></RoleRoute>} />
+                      <Route path="/notifications" element={<RoleRoute><NotificationsPage /></RoleRoute>} />
                       <Route path="/profile" element={<Profile />} />
+                      <Route path="/users/:userId" element={<RoleRoute><UserProfile /></RoleRoute>} />
                       <Route path="/purchase" element={<Purchase />} />
                       <Route path="/membership" element={<Purchase />} />
                       <Route path="/companies/:companyId" element={<CompanyProfile />} />
@@ -249,7 +269,11 @@ const App = () => (
                 <SanityCustomSections />
                 <SiteFooter />
               </div>
+              <Suspense fallback={null}>
+                <FloatingChatDock />
+              </Suspense>
             </SanityContentGate>
+            </NetworkProvider>
           </BrowserRouter>
         </AuthProvider>
       </TooltipProvider>

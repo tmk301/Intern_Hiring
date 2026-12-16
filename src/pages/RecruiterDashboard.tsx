@@ -800,7 +800,7 @@ const RecruiterDashboard: React.FC = () => {
             <Button
               type="button"
               variant="outline"
-              className="w-full gap-2 border-transparent bg-white text-slate-900 shadow-sm hover:bg-slate-50 sm:w-auto"
+              className="w-full gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-white/50 hover:bg-primary hover:text-primary-foreground sm:w-auto"
               onClick={() => {
                 loadJobs();
                 loadSlaStatus();
@@ -1706,7 +1706,7 @@ const RecruiterDashboard: React.FC = () => {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={actionId === jobPendingDelete?.id}>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-dark"
               disabled={actionId === jobPendingDelete?.id}
               onClick={handleDeleteJob}
             >
