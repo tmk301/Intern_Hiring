@@ -1,6 +1,62 @@
 import { apiRequest, authHeaders } from "@/api/client";
 import type { CompanyProfile } from "@/api/company";
 import type { CandidateApplication } from "@/api/jobs";
+import type {
+  MicroTaskConfig,
+  MicroTaskFormat,
+  MicroTaskRequest,
+  MicroTaskSubmissionRecruiterResponse,
+  RecruiterDecisionStatus,
+  RecruiterSlaStatusResponse,
+} from "@/api/microTask";
+import type {
+  AiJobDraftResponse,
+  BlindScreeningMode,
+  RecruiterBlindDossierResponse,
+} from "@/api/blindPassport";
+
+export type AiMicroTaskDraftResponse = {
+  title: string;
+  taskFormat: MicroTaskFormat;
+  codeLanguage: string | null;
+  durationMinutes: number;
+  prompt: string;
+  starterCode: string | null;
+  fallbackDefenseQuestion: string;
+  evaluationRubric: string | null;
+  draftSource: string;
+};
+
+export type StudioTemplatePayload = {
+  templateName: string;
+  jobType?: string | null;
+  workMode?: string | null;
+  blindScreeningMode?: BlindScreeningMode;
+  slaDays?: number;
+  evaluationFocusTags?: string[];
+  descriptionMarkdown?: string | null;
+};
+
+export type StudioTemplateResponse = {
+  id: number;
+  templateName: string;
+  jobType: string | null;
+  workMode: string | null;
+  blindScreeningMode: BlindScreeningMode;
+  slaDays: number;
+  evaluationFocusTags: string[];
+  descriptionMarkdown: string | null;
+  createdAt: string | null;
+};
+
+export type RecruiterStudioOverviewResponse = {
+  partnerActive: boolean;
+  activeVisibleJobs: number;
+  maxActiveVisibleJobs: number | null;
+  aiDraftsUsed30d: number;
+  aiDraftsLimit30d: number | null;
+  templates: StudioTemplateResponse[];
+};
 
 export type RecruiterJobPost = {
   id: string | number;
@@ -23,6 +79,11 @@ export type RecruiterJobPost = {
   created_at: string | null;
   updated_at: string | null;
   deleted_at: string | null;
+  slaDays?: number;
+  blindModeEnabled?: boolean;
+  blindScreeningMode?: BlindScreeningMode;
+  evaluationFocusTags?: string[] | null;
+  microTask?: MicroTaskConfig | null;
 };
 
 export type RecruiterJobPayload = {
@@ -37,6 +98,11 @@ export type RecruiterJobPayload = {
   experience?: string;
   applicationDeadline?: string | null;
   description: string;
+  slaDays?: number;
+  blindModeEnabled?: boolean;
+  blindScreeningMode?: BlindScreeningMode;
+  evaluationFocusTags?: string[] | null;
+  microTask?: MicroTaskRequest | null;
 };
 
 export type RecruiterJobSnapshot = {
@@ -49,6 +115,18 @@ export type RecruiterJobSnapshot = {
   experience?: string;
   applicationDeadline?: string;
   description?: string;
+  slaDays?: number;
+  blindModeEnabled?: boolean;
+  blindScreeningMode?: string;
+  evaluationFocusTags?: string;
+  microTaskTitle?: string;
+  microTaskPrompt?: string;
+  microTaskFormat?: string;
+  microTaskCodeLanguage?: string;
+  microTaskStarterCode?: string;
+  microTaskDurationMinutes?: number;
+  microTaskFallbackDefenseQuestion?: string;
+  microTaskEvaluationRubric?: string;
 };
 
 export type RecruiterJobChangeLog = {
@@ -77,6 +155,13 @@ export const recruiterApi = {
   getCompanyProfile: (token: string) =>
     apiRequest<CompanyProfile>("/api/recruiter/company", {
       headers: authHeaders(token),
+    }),
+
+  saveCompanyProfile: (token: string, formData: Record<string, string>) =>
+    apiRequest<CompanyProfile>("/api/recruiter/company", {
+      method: "PUT",
+      headers: authHeaders(token),
+      body: JSON.stringify({ formData }),
     }),
 
   submitApplication: (token: string, formData: Record<string, string>) =>
@@ -174,14 +259,110 @@ export const recruiterApi = {
     token: string,
     jobId: string | number,
     applicationId: string | number,
-    status: CandidateApplication["status"],
+    status: RecruiterDecisionStatus | CandidateApplication["status"],
+    options?: {
+      rejectionTags?: string[];
+      rejectionNote?: string | null;
+    },
   ) =>
-    apiRequest<CandidateApplication>(
+    apiRequest<{ message?: string }>(
       `/api/recruiter/jobs/${encodeURIComponent(String(jobId))}/applications/${encodeURIComponent(String(applicationId))}/status`,
       {
         method: "PATCH",
         headers: authHeaders(token),
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({
+          status,
+          ...(options?.rejectionTags ? { rejectionTags: options.rejectionTags } : {}),
+          ...(options?.rejectionNote !== undefined ? { rejectionNote: options.rejectionNote } : {}),
+        }),
+      },
+    ),
+
+  getSlaStatus: (token: string) =>
+    apiRequest<RecruiterSlaStatusResponse>("/api/recruiter/sla-status", {
+      headers: authHeaders(token),
+    }),
+
+  getApplicationSubmission: (token: string, jobId: string | number, applicationId: string | number) =>
+    apiRequest<MicroTaskSubmissionRecruiterResponse>(
+      `/api/recruiter/jobs/${encodeURIComponent(String(jobId))}/applications/${encodeURIComponent(String(applicationId))}/submission`,
+      {
+        headers: authHeaders(token),
+      },
+    ),
+
+  generateAiJobDraft: (token: string, brief: string, language?: string) =>
+    apiRequest<AiJobDraftResponse>("/api/recruiter/jobs/ai-draft", {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify({ brief, language }),
+      timeoutMs: 25000,
+    }),
+
+  generateAiMicroTask: (
+    token: string,
+    payload: {
+      jobTitle: string;
+      description?: string;
+      evaluationFocusTags?: string[];
+      language?: string;
+    },
+  ) =>
+    apiRequest<AiMicroTaskDraftResponse>("/api/recruiter/jobs/ai-micro-task", {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify(payload),
+      timeoutMs: 25000,
+    }),
+
+  getStudioOverview: (token: string) =>
+    apiRequest<RecruiterStudioOverviewResponse>("/api/recruiter/studio/overview", {
+      headers: authHeaders(token),
+    }),
+
+  createStudioTemplate: (token: string, payload: StudioTemplatePayload) =>
+    apiRequest<StudioTemplateResponse>("/api/recruiter/studio/templates", {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify(payload),
+    }),
+
+  deleteStudioTemplate: (token: string, templateId: number) =>
+    apiRequest<void>(`/api/recruiter/studio/templates/${encodeURIComponent(String(templateId))}`, {
+      method: "DELETE",
+      headers: authHeaders(token),
+    }),
+
+  compareApplications: (token: string, jobId: string | number, applicationIds: number[]) =>
+    apiRequest<RecruiterBlindDossierResponse[]>(
+      `/api/recruiter/jobs/${encodeURIComponent(String(jobId))}/applications/compare`,
+      {
+        method: "POST",
+        headers: authHeaders(token),
+        body: JSON.stringify({ applicationIds }),
+      },
+    ),
+
+  getApplicationDossier: (token: string, jobId: string | number, applicationId: string | number) =>
+    apiRequest<RecruiterBlindDossierResponse>(
+      `/api/recruiter/jobs/${encodeURIComponent(String(jobId))}/applications/${encodeURIComponent(String(applicationId))}/dossier`,
+      {
+        headers: authHeaders(token),
+      },
+    ),
+
+  updateRubricScores: (
+    token: string,
+    jobId: string | number,
+    applicationId: string | number,
+    payload: { scores: Record<string, number>; note?: string | null },
+  ) =>
+    apiRequest<RecruiterBlindDossierResponse>(
+      `/api/recruiter/jobs/${encodeURIComponent(String(jobId))}/applications/${encodeURIComponent(String(applicationId))}/rubric-score`,
+      {
+        method: "PATCH",
+        headers: authHeaders(token),
+        body: JSON.stringify(payload),
       },
     ),
 };

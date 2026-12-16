@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
@@ -13,9 +13,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { isAdminRole, isCandidateRole, isModeratorRole, isRecruiterRole } from "@/lib/roles";
 import {
   purchaseApi,
   isUserMember,
+  type PlanTargetRole,
   type SubscriptionPlan,
   type OrderResponse,
   type UserSubscriptionResponse,
@@ -52,6 +54,7 @@ export const Purchase = () => {
   const initialRequestId = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
+  const [audienceOverride, setAudienceOverride] = useState<PlanTargetRole | null>(null);
   const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [usingFallback, setUsingFallback] = useState(false);
@@ -75,11 +78,25 @@ export const Purchase = () => {
 
   const locale = getAppLocale(i18n.resolvedLanguage);
   const hasMember = isUserMember(user);
+  const isRecruiterUser = isRecruiterRole(user?.role);
+  const isCandidateUser = isCandidateRole(user?.role);
+  const requestedAudienceParam = searchParams.get("audience");
+  const requestedAudience: PlanTargetRole | null =
+    requestedAudienceParam === "RECRUITER"
+      ? "RECRUITER"
+      : requestedAudienceParam === "CANDIDATE"
+        ? "CANDIDATE"
+        : null;
+  const canSwitchAudience = !isRecruiterUser;
+  const activeAudience: PlanTargetRole = isRecruiterUser
+    ? "RECRUITER"
+    : audienceOverride ?? requestedAudience ?? "CANDIDATE";
+  const isPartnerView = activeAudience === "RECRUITER";
+  const visiblePlans = plans.filter((p) => (p.targetRole ?? "CANDIDATE") === activeAudience);
   const expiry = user?.memberExpireAt || activeSubscription?.endDate;
   const daysRemaining = expiry
     ? Math.max(0, Math.ceil((parseIsoToMillis(expiry) - Date.now()) / 86400000))
     : null;
-  const monthlyPlan = plans.find((plan) => plan.billingCycle === "MONTHLY");
   const selectedPlan = plans.find(
     (plan) => plan.id === (order?.planId ?? selectedPlanId),
   );
@@ -93,7 +110,7 @@ export const Purchase = () => {
   };
 
   const planName = (plan: SubscriptionPlan) =>
-    t(plan.billingCycle === "YEARLY" ? "yearlyName" : "monthlyName");
+    t(`planNames.${plan.code}`, { defaultValue: plan.name });
 
   const orderPlanName = (item: OrderResponse) => {
     const plan = plans.find((candidate) => candidate.id === item.planId);
@@ -312,6 +329,10 @@ export const Purchase = () => {
       verifyingSession ||
       (Boolean(token) && verifiedSession.current !== sessionId));
 
+  if (!isAuthLoading && isAuthenticated && (isAdminRole(user?.role) || isModeratorRole(user?.role))) {
+    return <Navigate to={isAdminRole(user?.role) ? "/admin" : "/moderator"} replace />;
+  }
+
   if (isVerifyingReturn) {
     return (
       <div className="fixed inset-0 z-[100]">
@@ -335,7 +356,7 @@ export const Purchase = () => {
         >
           <span className="inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.14em] text-primary-dark md:text-xs [&>svg]:size-[19px] [&>svg]:text-yellow-700">
             <Crown className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />{" "}
-            INTERNHIRING MEMBER
+            {t(isPartnerView ? "partnerBrandEyebrow" : "memberBrandEyebrow")}
           </span>
           <h1
             className="text-balance font-bold leading-tight tracking-tight"
@@ -344,7 +365,9 @@ export const Purchase = () => {
           >
             {t(
               step === "PLANS"
-                ? "heroTitle"
+                ? isPartnerView
+                  ? "partnerHeroTitle"
+                  : "heroTitle"
                 : step === "CHECKOUT"
                   ? "checkoutTitle"
                   : "successTitle",
@@ -353,9 +376,13 @@ export const Purchase = () => {
             <span>
               {t(
                 step === "PLANS"
-                  ? "heroHighlight"
+                  ? isPartnerView
+                    ? "partnerHeroHighlight"
+                    : "heroHighlight"
                   : step === "CHECKOUT"
-                    ? "checkoutHighlight"
+                    ? isPartnerView
+                      ? "partnerCheckoutHighlight"
+                      : "checkoutHighlight"
                     : "successHighlight",
               )}
             </span>
@@ -363,7 +390,9 @@ export const Purchase = () => {
           <p>
             {t(
               step === "PLANS"
-                ? "heroDescription"
+                ? isPartnerView
+                  ? "partnerHeroDescription"
+                  : "heroDescription"
                 : step === "CHECKOUT"
                   ? "checkoutDescription"
                   : "successDescription",
@@ -427,13 +456,13 @@ export const Purchase = () => {
               </span>
               <div>
                 <span className="mb-2 block text-[10px] font-bold leading-normal tracking-[0.13em] text-primary">
-                  {t("yourMembership")}
+                  {t(isPartnerView ? "yourPartner" : "yourMembership")}
                 </span>
                 <h2
                   className="text-balance text-[clamp(24px,2.5vw,30px)] font-bold leading-tight tracking-[-0.035em]"
                   id="current-membership-title"
                 >
-                  {t("membershipActive")}
+                  {t(isPartnerView ? "partnerActive" : "membershipActive")}
                 </h2>
                 <p>{user?.email}</p>
               </div>
@@ -443,12 +472,15 @@ export const Purchase = () => {
                 <span>{t("currentPlan")}</span>
                 <strong>
                   {activeSubscription
-                    ? t(
-                        activeSubscription.billingCycle === "YEARLY"
-                          ? "yearlyName"
-                          : "monthlyName",
-                      )
-                    : "InternHiring Member"}
+                    ? t(`planNames.${activeSubscription.planCode}`, {
+                        defaultValue: activeSubscription.planName,
+                      })
+                    : (() => {
+                        const latestCompletedOrder = myOrders.find((item) => item.status === "COMPLETED");
+                        return latestCompletedOrder
+                          ? orderPlanName(latestCompletedOrder)
+                          : t(isPartnerView ? "partnerBrandEyebrow" : "memberBrandEyebrow");
+                      })()}
                 </strong>
               </div>
               <div>
@@ -472,9 +504,21 @@ export const Purchase = () => {
 
         {step === "PLANS" && (
           <>
+            {isCandidateUser && isPartnerView && (
+              <div className="mb-6 flex items-start gap-3 rounded-xl border border-primary/25 bg-primary/[0.04] p-4 text-sm text-slate-800">
+                <BadgeCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                <div>
+                  <p className="font-semibold text-primary-dark">{t("partnerUpgradeNoticeTitle")}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{t("partnerUpgradeNoticeDescription")}</p>
+                </div>
+              </div>
+            )}
+
             <PlanCardsSection
-              plans={plans}
-              monthlyPlan={monthlyPlan}
+              plans={visiblePlans}
+              audience={activeAudience}
+              canSwitchAudience={canSwitchAudience}
+              onAudienceChange={setAudienceOverride}
               selectedPlanId={selectedPlanId}
               loading={loading}
               busy={busy}
@@ -493,13 +537,13 @@ export const Purchase = () => {
             >
               <div className="md:col-span-3 lg:col-span-1 [&>p]:mt-3 [&>p]:text-[13px] [&>p]:text-slate-600">
                 <span className="mb-2 block text-[10px] font-bold leading-normal tracking-[0.13em] text-primary">
-                  {t("benefitsEyebrow")}
+                  {t(isPartnerView ? "partnerBenefitsEyebrow" : "benefitsEyebrow")}
                 </span>
                 <h2
                   className="text-balance text-[clamp(24px,2.5vw,30px)] font-bold leading-tight tracking-[-0.035em]"
                   id="benefits-title"
                 >
-                  {t("benefitsTitle")}
+                  {t(isPartnerView ? "partnerBenefitsTitle" : "benefitsTitle")}
                 </h2>
                 <p>{t("benefitsDescription")}</p>
               </div>
@@ -510,7 +554,7 @@ export const Purchase = () => {
                 <h3 className="text-balance font-bold leading-tight tracking-tight">
                   {t("benefitBadgeTitle")}
                 </h3>
-                <p>{t("benefitBadgeDescription")}</p>
+                <p>{t(isPartnerView ? "partnerBenefitBadgeDescription" : "benefitBadgeDescription")}</p>
               </div>
               <div className="relative pl-[52px] md:pl-0 [&>span]:absolute [&>span]:left-0 [&>span]:top-0 [&>span]:mb-3.5 [&>span]:size-9 [&>span]:rounded-lg [&>span]:border [&>span]:border-border [&>span]:bg-background md:[&>span]:static [&_svg]:size-[18px] [&>h3]:mb-[9px] [&>h3]:text-[15px] [&>h3]:tracking-[-0.02em] [&>p]:text-[13px] [&>p]:leading-7 [&>p]:text-slate-600">
                 <span className={purchaseIconTileClassName}>
@@ -562,10 +606,10 @@ export const Purchase = () => {
                 {[1, 2, 3].map((index) => (
                   <details key={index}>
                     <summary>
-                      {t(`faq${index}Question`)}
+                      {t(index === 1 && isPartnerView ? "partnerFaq1Question" : `faq${index}Question`)}
                       <ChevronDown className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
                     </summary>
-                    <p>{t(`faq${index}Answer`)}</p>
+                    <p>{t(index === 1 && isPartnerView ? "partnerFaq1Answer" : `faq${index}Answer`)}</p>
                   </details>
                 ))}
               </div>
@@ -595,6 +639,7 @@ export const Purchase = () => {
         {step === "SUCCESS" && order && (
           <PurchaseSuccess
             order={order}
+            isPartner={selectedPlan?.targetRole === "RECRUITER" || isPartnerView}
             orderPlanName={orderPlanName}
             formatPrice={formatPrice}
             onManageMembership={() => setStep("PLANS")}

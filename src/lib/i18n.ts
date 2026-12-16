@@ -50,4 +50,16 @@ i18n
 syncDocumentLanguage(i18n.resolvedLanguage || i18n.language);
 i18n.on("languageChanged", syncDocumentLanguage);
 
+if (import.meta.hot) {
+  import.meta.hot.accept(["../locales/vi.json", "../locales/en.json"], ([nextVi, nextEn]) => {
+    if (nextVi?.default) {
+      i18n.addResourceBundle("vi", "translation", nextVi.default, true, true);
+    }
+    if (nextEn?.default) {
+      i18n.addResourceBundle("en", "translation", nextEn.default, true, true);
+    }
+    void i18n.changeLanguage(i18n.resolvedLanguage || i18n.language);
+  });
+}
+
 export default i18n;

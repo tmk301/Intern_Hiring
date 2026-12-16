@@ -10,7 +10,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Briefcase, Users, Award, Eye, MapPin, Heart } from "lucide-react";
 import mscBackground from "@/assets/msc.jpg";
 import { useAuth } from "@/context/AuthContext";
-import { isCandidateRole } from "@/lib/roles";
+import { isCandidateRole, isRecruiterRole } from "@/lib/roles";
 import { toast } from "sonner";
 import { companyApi, jobApi, type CompanyProfile, type PublicJobPost } from "@/lib/api";
 import { useFavoriteJobs } from "@/hooks/useFavoriteJobs";
@@ -102,11 +102,16 @@ const Home: React.FC = () => {
             return;
         }
 
+        if (isRecruiterRole(user?.role)) {
+            navigate("/recruiter");
+            return;
+        }
+
         if (!isCandidateRole(user?.role)) {
             return;
         }
 
-        navigate("/recruiter-verification");
+        navigate("/purchase?audience=RECRUITER");
     };
 
     return (

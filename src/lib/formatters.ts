@@ -109,3 +109,65 @@ export const formatCompanySize = (
   const translationKey = code ? COMPANY_SIZE_KEYS[code] : undefined;
   return translationKey ? translate(translationKey) : trimmed;
 };
+
+export const formatCountdownSeconds = (totalSeconds: number): string => {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const minutes = Math.floor(safe / 60);
+  const seconds = safe % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+};
+
+export const formatResponseHours = (
+  hours: number | null | undefined,
+  translate: (key: string, options?: Record<string, unknown>) => string,
+): string => {
+  if (hours === null || hours === undefined || !Number.isFinite(hours)) {
+    return translate("sla.badge.noData");
+  }
+  if (hours < 24) {
+    const rounded = Math.max(0.1, Math.round(hours * 10) / 10);
+    return translate("sla.badge.avgResponseHours", { hours: rounded });
+  }
+  const days = Math.round((hours / 24) * 10) / 10;
+  return translate("sla.badge.avgResponseDays", { days });
+};
+
+export type SlaRemainingInfo = {
+  isOverdue: boolean;
+  isDueSoon: boolean;
+  hoursRemaining: number;
+  daysRemaining: number;
+};
+
+export const getSlaRemainingInfo = (deadlineAt?: string | null): SlaRemainingInfo | null => {
+  if (!deadlineAt) return null;
+  const deadlineMs = new Date(deadlineAt).getTime();
+  if (Number.isNaN(deadlineMs)) return null;
+  const diffMs = deadlineMs - Date.now();
+  const isOverdue = diffMs <= 0;
+  const hoursRemaining = isOverdue ? 0 : Math.max(1, Math.ceil(diffMs / 3600000));
+  const daysRemaining = isOverdue ? 0 : Math.ceil(diffMs / 86400000);
+  return {
+    isOverdue,
+    isDueSoon: !isOverdue && diffMs <= 24 * 3600000,
+    hoursRemaining,
+    daysRemaining,
+  };
+};
+
+export function stripMarkdownToPlainText(markdown: string): string {
+  if (!markdown) return "";
+  return markdown
+    .replace(/```[\s\S]*?```/g, (block) => block.replace(/```[^\n]*\n?/g, "").trim())
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/^[ \t]{0,3}#{1,6}\s+/gm, "")
+    .replace(/^[ \t]*>\s?/gm, "")
+    .replace(/^[ \t]*([-*_]){3,}\s*$/gm, "")
+    .replace(/^[ \t]*([-*+]|\d+\.)\s+/gm, "• ")
+    .replace(/(\*\*|__)(.*?)\1/g, "$2")
+    .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}

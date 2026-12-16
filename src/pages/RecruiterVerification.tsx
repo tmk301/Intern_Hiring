@@ -162,6 +162,7 @@ const RecruiterVerification: React.FC = () => {
   const [customFormValue, setCustomFormValue] = useState<Record<string, string>>({});
   const [loadingCustomFields, setLoadingCustomFields] = useState(true);
   const [loadingCompany, setLoadingCompany] = useState(false);
+  const [hasExistingCompany, setHasExistingCompany] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const isRecruiter = isRecruiterRole(user?.role);
   const canAccessPage = isCandidateRole(user?.role) || isRecruiter;
@@ -247,6 +248,7 @@ const RecruiterVerification: React.FC = () => {
       try {
         const company = await recruiterApi.getCompanyProfile(token);
         if (!mounted) return;
+        setHasExistingCompany(true);
 
         setFormValue({
           companyFullName: company.companyFullName || "",
@@ -326,6 +328,60 @@ const RecruiterVerification: React.FC = () => {
 
   if (!canAccessPage) {
     return <Navigate to="/" replace />;
+  }
+
+  if (!isRecruiter) {
+    return (
+      <main className="min-h-screen bg-slate-50 py-12">
+        <div className="container mx-auto max-w-2xl px-4">
+          <Button variant="ghost" className="mb-4 w-auto" onClick={() => navigate("/")}>
+            <ArrowLeft className="h-4 w-4" />
+            {t("common.back")}
+          </Button>
+          <Card className="border-primary/20 shadow-sm">
+            <CardHeader className="space-y-2 pb-4">
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Building2 className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <CardTitle className="text-2xl font-bold text-slate-950">
+                {t("recruiterVerification.partnerGate.title")}
+              </CardTitle>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {t("recruiterVerification.partnerGate.description")}
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <ol className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-4 text-sm text-slate-700">
+                <li className="flex items-start gap-2.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">1</span>
+                  <span>{t("recruiterVerification.partnerGate.step1")}</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">2</span>
+                  <span>{t("recruiterVerification.partnerGate.step2")}</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">3</span>
+                  <span>{t("recruiterVerification.partnerGate.step3")}</span>
+                </li>
+              </ol>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  type="button"
+                  className="w-auto bg-primary px-5 text-white hover:bg-primary-dark"
+                  onClick={() => navigate("/purchase?audience=RECRUITER")}
+                >
+                  {t("recruiterVerification.partnerGate.cta")}
+                </Button>
+                <Button type="button" variant="outline" className="w-auto px-4" onClick={() => navigate("/")}>
+                  {t("common.back")}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+    );
   }
 
   if (loadingCompany) {
@@ -635,7 +691,7 @@ const RecruiterVerification: React.FC = () => {
         isDefault: address.isDefault,
       }));
 
-      await recruiterApi.submitApplication(token, {
+      await recruiterApi.saveCompanyProfile(token, {
         logoUrl,
         coverUrl,
         companyFullName: formValue.companyFullName.trim(),
@@ -655,8 +711,14 @@ const RecruiterVerification: React.FC = () => {
         }, {}),
       });
 
-      toast.success(t(isRecruiter ? "recruiterVerification.toast.updateSuccess" : "recruiterVerification.toast.success"));
-      navigate(isRecruiter ? "/profile" : "/");
+      toast.success(
+        t(
+          hasExistingCompany
+            ? "recruiterVerification.toast.directUpdateSuccess"
+            : "recruiterVerification.toast.directCreateSuccess",
+        ),
+      );
+      navigate(hasExistingCompany ? "/profile" : "/recruiter");
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : t("recruiterVerification.toast.error"));
     } finally {

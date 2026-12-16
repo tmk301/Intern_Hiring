@@ -1,13 +1,16 @@
 import { apiRequest, authHeaders } from "@/api/client";
 
+export type PlanTargetRole = "CANDIDATE" | "RECRUITER";
+
 export type SubscriptionPlan = {
   id: number;
   code: string;
   name: string;
   description: string;
   price: number;
-  billingCycle: "MONTHLY" | "YEARLY";
+  billingCycle: "MONTHLY" | "QUARTERLY" | "SEMI_ANNUAL" | "YEARLY";
   durationDays: number;
+  targetRole?: PlanTargetRole;
 };
 
 export type OrderResponse = {
@@ -30,6 +33,7 @@ export type UserSubscriptionResponse = {
   planCode: string;
   planName: string;
   billingCycle: string;
+  targetRole?: PlanTargetRole;
   startDate: string;
   endDate: string;
   status: "ACTIVE" | "EXPIRED" | "CANCELLED";
@@ -84,7 +88,10 @@ export const purchaseApi = {
       headers: authHeaders(token),
     }),
 
-  getPlans: () => apiRequest<SubscriptionPlan[]>("/api/subscription-plans"),
+  getPlans: (targetRole?: PlanTargetRole) =>
+    apiRequest<SubscriptionPlan[]>("/api/subscription-plans", {
+      params: targetRole ? { targetRole } : undefined,
+    }),
 
   checkout: (token: string, payload: CreateOrderPayload) =>
     apiRequest<OrderResponse>("/api/purchases/checkout", {

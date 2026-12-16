@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FileText, Loader2 } from "lucide-react";
+import { Clock, FileText, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,6 +22,7 @@ type ApplyJobDialogProps = {
   onSelectCv: (cvId: string) => void;
   onSubmit: () => void;
   isSubmitting: boolean;
+  slaDays?: number | null;
 };
 
 export const ApplyJobDialog: React.FC<ApplyJobDialogProps> = ({
@@ -32,6 +33,7 @@ export const ApplyJobDialog: React.FC<ApplyJobDialogProps> = ({
   onSelectCv,
   onSubmit,
   isSubmitting,
+  slaDays,
 }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -43,6 +45,13 @@ export const ApplyJobDialog: React.FC<ApplyJobDialogProps> = ({
           <DialogTitle>{t("jobs.apply.dialogTitle")}</DialogTitle>
           <DialogDescription>{t("jobs.apply.dialogDescription")}</DialogDescription>
         </DialogHeader>
+
+        {typeof slaDays === "number" && slaDays > 0 && (
+          <div className="flex items-start gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-xs text-slate-700">
+            <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+            <span>{t("blindMode.jobDetail.slaPromise", { days: slaDays })}</span>
+          </div>
+        )}
 
         <div className="min-w-0 py-4">
           {cvList.length === 0 ? (

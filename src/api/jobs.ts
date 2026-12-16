@@ -1,4 +1,11 @@
 import { apiRequest, authHeaders } from "@/api/client";
+import type {
+  JobApplicationStatus,
+  MicroTaskOverview,
+  MicroTaskSubmissionSummary,
+  SlaMetrics,
+} from "@/api/microTask";
+import type { BlindScreeningMode, VivaProofSummary } from "@/api/blindPassport";
 
 export type PublicJobPost = {
   id: string | number;
@@ -24,6 +31,12 @@ export type PublicJobPost = {
   createdAt: string;
   updatedAt: string | null;
   deletedAt: string | null;
+  slaDays?: number;
+  blindModeEnabled?: boolean;
+  blindScreeningMode?: BlindScreeningMode;
+  evaluationFocusTags?: string[] | null;
+  slaMetrics?: SlaMetrics | null;
+  microTask?: MicroTaskOverview | null;
 };
 
 export type CandidateApplication = {
@@ -37,12 +50,25 @@ export type CandidateApplication = {
   mode?: string | null;
   jobType?: string | null;
   experience?: string | null;
-  applicantId: string | number;
-  applicantName: string;
-  applicantEmail: string;
-  appliedCvUrl: string;
-  status: "PENDING" | "REVIEWED" | "ACCEPTED" | "REJECTED";
+  applicantId: string | number | null;
+  applicantName: string | null;
+  applicantEmail: string | null;
+  appliedCvUrl: string | null;
+  status: JobApplicationStatus;
   appliedAt: string;
+  anonymousCode?: string | null;
+  isBlind?: boolean;
+  slaDeadlineAt?: string | null;
+  slaOverdueAt?: string | null;
+  firstRespondedAt?: string | null;
+  slaMet?: boolean | null;
+  isOverdue?: boolean;
+  rejectionTags?: string[] | null;
+  rejectionNote?: string | null;
+  microTaskSummary?: MicroTaskSubmissionSummary | null;
+  blindScreeningMode?: BlindScreeningMode;
+  hasBlindCv?: boolean;
+  vivaSummary?: VivaProofSummary | null;
 };
 
 export const jobApi = {
@@ -78,11 +104,19 @@ export const jobApi = {
 };
 
 export const candidateApi = {
-  applyJob: (token: string, jobId: string | number, cvId: string) =>
+  applyJob: (
+    token: string,
+    jobId: string | number,
+    cvId?: string | null,
+    authenticityProofId?: number | null,
+  ) =>
     apiRequest<void>(`/api/candidates/jobs/${encodeURIComponent(String(jobId))}/apply`, {
       method: "POST",
       headers: authHeaders(token),
-      body: JSON.stringify({ cvId }),
+      body: JSON.stringify({
+        ...(cvId ? { cvId } : {}),
+        ...(authenticityProofId ? { authenticityProofId } : {}),
+      }),
     }),
 
   listApplications: (token: string, status?: CandidateApplication["status"]) =>
@@ -104,6 +138,12 @@ export const candidateApi = {
 
   removeFavoriteJob: (token: string, jobId: string | number) =>
     apiRequest<PublicJobPost>(`/api/candidates/jobs/${encodeURIComponent(String(jobId))}/favorite`, {
+      method: "DELETE",
+      headers: authHeaders(token),
+    }),
+
+  resetJobApplicationForTest: (token: string, jobId: string | number) =>
+    apiRequest<void>(`/api/candidates/jobs/${encodeURIComponent(String(jobId))}/test-reset`, {
       method: "DELETE",
       headers: authHeaders(token),
     }),

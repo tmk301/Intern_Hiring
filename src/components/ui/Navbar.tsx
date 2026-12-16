@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, User as UserIcon, Menu, Crown } from "lucide-react";
+import { LogOut, User as UserIcon, Menu, Crown, FlaskConical } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Sheet,
@@ -35,6 +35,8 @@ import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NotificationButton } from "./NotificationButton";
 import { SanityNavbarItem, useSanityManagedInterface } from "@/lib/sanityInterfaceText";
+import { useTestMode } from "@/hooks/useTestMode";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 type NavbarDisplayItem = SanityNavbarItem & {
   label: string;
@@ -46,7 +48,12 @@ const Navbar = () => {
   const location = useLocation();
   const { t, i18n } = useTranslation();
   const hasMember = isUserMember(user);
-  const membershipLabel = t(hasMember ? "nav.membership" : "nav.upgradeMembership");
+  const testMode = useTestMode();
+  const isRecruiter = isRecruiterRole(user?.role);
+  const canPurchaseMembership = isCandidateRole(user?.role) || isRecruiter;
+  const membershipLabel = isRecruiter
+    ? t(hasMember ? "nav.partnerPlan" : "nav.upgradePartner")
+    : t(hasMember ? "nav.membership" : "nav.upgradeMembership");
   const { navbar } = useSanityManagedInterface("/");
   const showProfileLink = location.pathname !== "/profile";
   const showRecruitmentNavItem = !isAuthenticated || isCandidateRole(user?.role);
@@ -57,6 +64,7 @@ const Navbar = () => {
     { visible: isRecruiterRole(user?.role) && location.pathname !== "/recruiter", to: "/recruiter", label: t("nav.recruiter") },
     { visible: isModeratorRole(user?.role) && location.pathname !== "/moderator", to: "/moderator", label: t("nav.moderator") },
     { visible: isCandidateRole(user?.role) && location.pathname !== "/applications", to: "/applications", label: t("nav.candidate") },
+    { visible: isCandidateRole(user?.role) && location.pathname !== "/blind-passport", to: "/blind-passport", label: t("blindPassport.navLabel") },
   ].filter((item) => item.visible);
 
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
@@ -131,9 +139,24 @@ const Navbar = () => {
       style={{backgroundColor: navbar.isEnabled ? navbar.backgroundColor || "#ffffff" : "#ffffff"}}
     >
       <div className="container mx-auto relative flex h-16 items-center px-4">
-        <button type="button" className="flex shrink-0 items-center" onClick={() => scrollToSection()}>
-          <span className="font-bold text-xl text-primary">{brandName}</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button type="button" className="flex shrink-0 items-center" onClick={() => scrollToSection()}>
+            <span className="font-bold text-xl text-primary">{brandName}</span>
+          </button>
+          {testMode && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-400 bg-[#E7B008]/25 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide text-[#252D37]">
+                  <FlaskConical className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span>{t("testMode.badge")}</span>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs text-xs">
+                {t("testMode.navbarTooltip")}
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
 
         <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 xl:flex 2xl:gap-10">
           {navItems.map((item) => (
@@ -163,7 +186,7 @@ const Navbar = () => {
                           {user?.firstName?.charAt(0) || <UserIcon className="h-4 w-4" />}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="text-sm font-medium flex items-center gap-2">{user?.firstName}{hasMember && <MemberBadge size="sm" />}</span>
+                      <span className="text-sm font-medium flex items-center gap-2">{user?.firstName}{canPurchaseMembership && hasMember && <MemberBadge size="sm" />}</span>
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -177,15 +200,17 @@ const Navbar = () => {
                         <Link to="/profile">{t("nav.profile")}</Link>
                       </DropdownMenuItem>
                     )}
-                    <DropdownMenuItem
-                      asChild
-                      className="cursor-pointer gap-2 font-medium text-primary hover:bg-primary/5 hover:text-primary-dark focus:bg-primary/5 focus:text-primary-dark"
-                    >
-                      <Link to="/purchase">
-                        <Crown className="h-4 w-4 text-amber-700 dark:text-amber-300" aria-hidden="true" />
-                        <span>{membershipLabel}</span>
-                      </Link>
-                    </DropdownMenuItem>
+                    {canPurchaseMembership && (
+                      <DropdownMenuItem
+                        asChild
+                        className="cursor-pointer gap-2 font-medium text-primary hover:bg-primary/5 hover:text-primary-dark focus:bg-primary/5 focus:text-primary-dark"
+                      >
+                        <Link to="/purchase">
+                          <Crown className="h-4 w-4 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                          <span>{membershipLabel}</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem
                       className="focus:bg-red-600 focus:text-white hover:bg-red-600 hover:text-white dark:focus:bg-red-700 dark:hover:bg-red-700 cursor-pointer text-slate-700 dark:text-slate-200"
                       onSelect={(e) => {
@@ -274,19 +299,21 @@ const Navbar = () => {
                                   {user?.firstName?.charAt(0) || <UserIcon className="h-4 w-4" />}
                                 </AvatarFallback>
                               </Avatar>
-                              <span className="text-sm font-medium flex items-center gap-2">{user?.firstName}{hasMember && <MemberBadge size="sm" />}</span>
+                              <span className="text-sm font-medium flex items-center gap-2">{user?.firstName}{canPurchaseMembership && hasMember && <MemberBadge size="sm" />}</span>
                             </Link>
                           </SheetClose>
                         )}
-                        <SheetClose asChild>
-                          <Link
-                            to="/purchase"
-                            className="mb-2 flex items-center gap-2 rounded-md p-2 font-medium text-primary transition hover:bg-primary/5"
-                          >
-                            <Crown className="h-4 w-4 text-amber-700 dark:text-amber-300" aria-hidden="true" />
-                            <span className="text-sm">{membershipLabel}</span>
-                          </Link>
-                        </SheetClose>
+                        {canPurchaseMembership && (
+                          <SheetClose asChild>
+                            <Link
+                              to="/purchase"
+                              className="mb-2 flex items-center gap-2 rounded-md p-2 font-medium text-primary transition hover:bg-primary/5"
+                            >
+                              <Crown className="h-4 w-4 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                              <span className="text-sm">{membershipLabel}</span>
+                            </Link>
+                          </SheetClose>
+                        )}
                         <SheetClose asChild>
                           <Button onClick={handleLogoutClick} className="w-full">
                             {t("nav.logout")}

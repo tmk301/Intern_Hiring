@@ -88,22 +88,44 @@ export const ORDER_STATUS_META: Record<
 
 export const FALLBACK_PLANS: SubscriptionPlan[] = [
   {
-    id: 1,
-    code: "MEMBER_MONTHLY",
-    name: "Gói Thành Viên Tháng",
+    id: 101,
+    code: "CANDIDATE_MONTHLY",
+    name: "Gói Hội viên Tháng",
     description: "",
-    price: 99000,
+    price: 30000,
     billingCycle: "MONTHLY",
     durationDays: 30,
+    targetRole: "CANDIDATE",
   },
   {
-    id: 2,
-    code: "MEMBER_YEARLY",
-    name: "Gói Thành Viên Năm",
+    id: 102,
+    code: "CANDIDATE_6M",
+    name: "Gói Hội viên 6 Tháng (Mua 5 tặng 1)",
     description: "",
-    price: 990000,
+    price: 150000,
+    billingCycle: "SEMI_ANNUAL",
+    durationDays: 180,
+    targetRole: "CANDIDATE",
+  },
+  {
+    id: 201,
+    code: "PARTNER_6M",
+    name: "Gói Đối tác Doanh nghiệp 6 Tháng",
+    description: "",
+    price: 1490000,
+    billingCycle: "SEMI_ANNUAL",
+    durationDays: 180,
+    targetRole: "RECRUITER",
+  },
+  {
+    id: 202,
+    code: "PARTNER_YEARLY",
+    name: "Gói Đối tác Doanh nghiệp Năm",
+    description: "",
+    price: 2490000,
     billingCycle: "YEARLY",
     durationDays: 365,
+    targetRole: "RECRUITER",
   },
 ];
 
@@ -114,12 +136,20 @@ export const PAYMENT_CARD_BRANDS = [
   { name: "AMEX", logo: "amex" },
 ] as const;
 
-export const PLAN_BENEFIT_KEYS = [
-  "profilePriorityBenefit",
-  "jobRecommendationsBenefit",
-  "careerResourcesBenefit",
-  "prioritySupportBenefit",
+export const CANDIDATE_BENEFIT_KEYS = [
+  "candidateCvQuotaBenefit",
+  "candidateProofQuotaBenefit",
+  "candidateMockVivaBenefit",
+  "candidateFitCheckBenefit",
   "durationBenefit",
   "renewalBenefit",
-  "managementBenefit",
+] as const;
+
+export const PARTNER_BENEFIT_KEYS = [
+  "partnerJobQuotaBenefit",
+  "partnerAiUnlimitedBenefit",
+  "partnerAiMicroTaskBenefit",
+  "partnerCompareExportBenefit",
+  "partnerTemplatesBenefit",
+  "partnerRenewalBenefit",
 ] as const;

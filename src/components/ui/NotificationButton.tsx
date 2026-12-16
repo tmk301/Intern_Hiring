@@ -48,7 +48,21 @@ const getNotificationPath = (notification: ApiNotification, user?: ApiUser | nul
 
   switch (notification.type) {
     case "NEW_APPLICATION":
-      return isRecruiterRole(user?.role) ? "/recruiter" : "/admin?section=employer-requests";
+      return isRecruiterRole(user?.role)
+        ? notification.jobId
+          ? `/recruiter?focus=applications&jobId=${notification.jobId}`
+          : "/recruiter?focus=applications"
+        : "/admin?section=employer-requests";
+    case "NEW_BLIND_APPLICATION":
+    case "SLA_REMINDER_24H":
+      return notification.jobId
+        ? `/recruiter?focus=applications&jobId=${notification.jobId}`
+        : "/recruiter?focus=applications";
+    case "SLA_OVERDUE":
+    case "SLA_POSTING_BLOCKED":
+      return notification.jobId
+        ? `/recruiter?focus=overdue&jobId=${notification.jobId}`
+        : "/recruiter?focus=overdue";
     case "JOB_PENDING_REVIEW":
     case "JOB_APPROVED":
     case "JOB_REJECTED":
@@ -57,20 +71,27 @@ const getNotificationPath = (notification: ApiNotification, user?: ApiUser | nul
       if (isAdminRole(user?.role)) return "/admin?section=jobs";
       if (isModeratorRole(user?.role)) return "/moderator";
       return "/admin?section=jobs";
+    case "APPLICATION_SHORTLISTED":
     case "APPLICATION_ACCEPTED":
     case "APPLICATION_REJECTED":
-      return "/jobs";
+    case "APPLICATION_EXPIRED_NO_RESPONSE":
+    case "MICRO_TASK_AUTO_SUBMITTED":
+      return "/applications";
     default:
       return notification.jobId ? "/jobs" : "/profile";
   }
 };
 
-const mapApiNotification = (notification: ApiNotification, user?: ApiUser | null): NotificationItem => {
+const mapApiNotification = (
+  notification: ApiNotification,
+  fallbackTitle: string,
+  user?: ApiUser | null,
+): NotificationItem => {
   const read = Boolean(notification.read || notification.isRead || notification.readAt);
 
   return {
     id: String(notification.id),
-    title: notification.title || "Notification",
+    title: notification.title || fallbackTitle,
     description: notification.message || notification.content || notification.description || "",
     path: getNotificationPath(notification, user),
     source: "api",
@@ -128,12 +149,17 @@ export function NotificationButton({ user, token, mobile = false }: Notification
     return notificationApi
       .list(token)
       .then((response) => {
-        setApiNotifications(normalizeNotificationResponse(response).map((notification) => mapApiNotification(notification, user)));
+        const fallbackTitle = t("notifications.title");
+        setApiNotifications(
+          normalizeNotificationResponse(response).map((notification) =>
+            mapApiNotification(notification, fallbackTitle, user),
+          ),
+        );
       })
       .catch(() => {
         setApiNotifications([]);
       });
-  }, [token, user]);
+  }, [t, token, user]);
 
   useEffect(() => {
     let mounted = true;

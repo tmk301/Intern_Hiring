@@ -2,7 +2,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Building2, Globe, ImageIcon, Loader2, Mail, MapPin, Phone, Pencil } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, CheckCircle2, Clock, Globe, ImageIcon, Loader2, Mail, MapPin, Phone, Pencil } from "lucide-react";
 
 import { companyApi, CompanyProfile as CompanyProfileData } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +12,9 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 import { isSafeGoogleMapsEmbedUrl } from "@/lib/urlSafety";
-import { formatCompanySize, parseJsonArray } from "@/lib/formatters";
+import { formatCompanySize, formatResponseHours, parseJsonArray } from "@/lib/formatters";
+import { SlaReputationBadge } from "@/components/jobs/SlaReputationBadge";
+import { MemberBadge } from "@/components/MemberBadge";
 
 type CompanyAddress = {
   headOffice?: string;
@@ -60,43 +62,47 @@ const CompanyProfile: React.FC = () => {
       <SanityPageSections routePath="/companies/:companyId" placement="top" />
       <section className="border-b bg-white">
         <div className="container mx-auto px-4 py-6">
-          <Button variant="ghost" className="mb-4" onClick={() => navigate(-1)}>
+          <Button variant="ghost" className="-ml-2 mb-4 px-2.5" onClick={() => navigate(-1)}>
             <ArrowLeft className="h-4 w-4" />
             {t("common.back")}
           </Button>
 
           <div className="overflow-hidden rounded-lg border bg-white">
             {company.coverUrl ? (
-              <div className="flex h-56 w-full items-center justify-center bg-slate-100">
-                <img src={company.coverUrl} alt="" className="h-full w-full object-contain" />
+              <div className="flex h-32 w-full items-center justify-center bg-slate-100 sm:h-48 md:h-56">
+                <img src={company.coverUrl} alt="" className="h-full w-full object-cover" />
               </div>
             ) : (
-              <div className="flex h-56 w-full items-center justify-center bg-slate-100">
+              <div className="flex h-32 w-full items-center justify-center bg-slate-100 sm:h-48 md:h-56">
                 <ImageIcon className="h-10 w-10 text-muted-foreground" />
               </div>
             )}
             <div className="flex flex-col gap-4 p-5 md:flex-row md:items-end justify-between">
               <div className="flex flex-col gap-4 md:flex-row md:items-end min-w-0 flex-1">
-                <div className="-mt-16 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-white shadow-sm">
+                <div className="-mt-10 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-white shadow-sm sm:-mt-16 sm:h-24 sm:w-24">
                   {company.logoUrl ? (
                     <img src={company.logoUrl} alt="" className="h-full w-full object-contain" />
                   ) : (
                     <Building2 className="h-10 w-10 text-muted-foreground" />
                   )}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h1 className="truncate text-3xl font-bold text-slate-950">{displayName}</h1>
-                  <p className="mt-1 text-sm text-muted-foreground">{company.companyFullName}</p>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="truncate text-3xl font-bold text-slate-950">{displayName}</h1>
+                    {company.partnerActive && <MemberBadge role="RECRUITER" size="md" />}
+                    <SlaReputationBadge slaMetrics={company.slaMetrics} variant="compact" />
+                  </div>
+                  <p className="text-sm text-muted-foreground">{company.companyFullName}</p>
                 </div>
               </div>
 
-              {isOwner && (
+                {isOwner && (
                 <Button 
                   onClick={() => navigate("/recruiter-verification")}
                   className="shrink-0 flex items-center gap-2"
                 >
                   <Pencil className="h-4 w-4" />
-                  {t("profile.companyProfileEdit") || "Chỉnh sửa hồ sơ"}
+                  {t("profile.companyProfileEdit")}
                 </Button>
               )}
             </div>
@@ -107,6 +113,75 @@ const CompanyProfile: React.FC = () => {
 
       <section className="container mx-auto grid gap-6 px-4 py-8 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
+          {company.slaMetrics && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Clock className="h-5 w-5 text-primary" />
+                  {t("sla.companyCard.title")}
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">{t("sla.companyCard.subtitle")}</p>
+              </CardHeader>
+              <Separator />
+              <CardContent className="space-y-4 p-4">
+                {company.slaMetrics.totalEvaluated > 0 ? (
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                      <div className="text-xs font-medium text-muted-foreground">
+                        {t("sla.companyCard.onTimeRate")}
+                      </div>
+                      <div className="mt-1 text-xl font-bold text-slate-950">
+                        {company.slaMetrics.onTimeRatePercent !== null
+                          ? `${company.slaMetrics.onTimeRatePercent}%`
+                          : t("sla.badge.noData")}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                      <div className="text-xs font-medium text-muted-foreground">
+                        {t("sla.companyCard.avgResponse")}
+                      </div>
+                      <div className="mt-1 text-xl font-bold text-slate-950">
+                        {formatResponseHours(company.slaMetrics.avgResponseHours, t)}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                      <div className="text-xs font-medium text-muted-foreground">
+                        {t("sla.companyCard.evaluated")}
+                      </div>
+                      <div className="mt-1 text-xl font-bold text-slate-950">
+                        {company.slaMetrics.onTimeCount}/{company.slaMetrics.totalEvaluated}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                      <div className="text-xs font-medium text-muted-foreground">
+                        {t("sla.companyCard.overdueActive")}
+                      </div>
+                      <div className="mt-1 text-xl font-bold text-slate-950">
+                        {company.slaMetrics.overdueActiveCount}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">{t("sla.companyCard.noDataDesc")}</p>
+                )}
+
+                {company.slaMetrics.postingBlockedBySla ? (
+                  <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{t("sla.companyCard.blockedNotice")}</span>
+                  </div>
+                ) : (
+                  company.slaMetrics.totalEvaluated > 0 && (
+                    <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{t("sla.companyCard.healthyNotice")}</span>
+                    </div>
+                  )
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

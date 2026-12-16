@@ -94,7 +94,10 @@ export type ManagedSiteConfig = {
   registerHero: RegisterHeroConfig;
   emailTemplate: EmailTemplateConfig;
   loadingScreen: LoadingScreenConfig;
+  sla_block_threshold?: number;
 };
+
+export const DEFAULT_SLA_BLOCK_THRESHOLD = 3;
 
 export type FilterCategoryKey = keyof JobFilterOptions;
 
@@ -213,6 +216,7 @@ export const defaultManagedSiteConfig: ManagedSiteConfig = {
   registerHero: defaultRegisterHeroConfig,
   emailTemplate: defaultEmailTemplateConfig,
   loadingScreen: defaultLoadingScreenConfig,
+  sla_block_threshold: DEFAULT_SLA_BLOCK_THRESHOLD,
 };
 
 const SITE_CONFIG_ENDPOINT = "/api/site-config";
@@ -279,7 +283,17 @@ export const normalizeManagedSiteConfig = (config?: Partial<ManagedSiteConfig> |
         ? Math.max(150, Math.min(2000, config.loadingScreen.overlayMinimumMs))
         : defaultLoadingScreenConfig.overlayMinimumMs,
   },
+  sla_block_threshold: parseSlaBlockThreshold(config),
 });
+
+export const parseSlaBlockThreshold = (raw?: Record<string, unknown> | Partial<ManagedSiteConfig> | null): number => {
+  if (!raw || typeof raw !== "object") return DEFAULT_SLA_BLOCK_THRESHOLD;
+  const record = raw as Record<string, unknown>;
+  const candidate = record.sla_block_threshold ?? record.slaBlockThreshold;
+  const parsed = typeof candidate === "number" ? candidate : typeof candidate === "string" ? Number(candidate) : Number.NaN;
+  if (!Number.isFinite(parsed) || parsed < 1) return DEFAULT_SLA_BLOCK_THRESHOLD;
+  return Math.max(1, Math.floor(parsed));
+};
 
 const readLocalConfigFallback = () => {
   try {
@@ -419,7 +433,7 @@ export const loadRegisterHeroConfig = async (lang?: string): Promise<RegisterHer
 
   for (const field of fieldsToCheck) {
     if (config.registerHero[field] === defaultRegisterHeroConfig[field]) {
-      mergedHero[field] = defaultHero[field] as any;
+      mergedHero[field] = defaultHero[field];
     }
   }
 
@@ -431,17 +445,36 @@ export const saveManagedSiteConfig = async (config: ManagedSiteConfig, token: st
   const normalized = normalizeManagedSiteConfig(config);
   let savedConfig: Partial<ManagedSiteConfig> | ManagedSiteConfig;
 
+  let existingRaw: Record<string, unknown> = {};
+  try {
+    const raw = await apiRequest<Record<string, unknown>>(SITE_CONFIG_ENDPOINT);
+    if (raw && typeof raw === "object") {
+      existingRaw = raw;
+    }
+  } catch {
+    existingRaw = {};
+  }
+
+  const mergedPayload: Record<string, unknown> = {
+    ...existingRaw,
+    ...normalized,
+    sla_block_threshold:
+      config.sla_block_threshold !== undefined
+        ? parseSlaBlockThreshold(config)
+        : parseSlaBlockThreshold(existingRaw),
+  };
+
   try {
     savedConfig = await apiRequest<Partial<ManagedSiteConfig> | ManagedSiteConfig>(ADMIN_SITE_CONFIG_ENDPOINT, {
       method: "PUT",
       headers: {
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify(normalized),
+      body: JSON.stringify(mergedPayload),
     });
   } catch (error) {
     if (canUseLocalConfigFallback()) {
-      return saveLocalConfigFallback(normalized);
+      return saveLocalConfigFallback(normalizeManagedSiteConfig(mergedPayload as Partial<ManagedSiteConfig>));
     }
 
     throw error;
@@ -454,6 +487,53 @@ export const saveManagedSiteConfig = async (config: ManagedSiteConfig, token: st
   }
 
   return nextConfig;
+};
+
+export const loadSlaBlockThreshold = async (): Promise<number> => {
+  try {
+    const raw = await apiRequest<Record<string, unknown>>(SITE_CONFIG_ENDPOINT);
+    return parseSlaBlockThreshold(raw);
+  } catch {
+    return DEFAULT_SLA_BLOCK_THRESHOLD;
+  }
+};
+
+export const saveSlaBlockThreshold = async (threshold: number, token: string): Promise<number> => {
+  const safeThreshold = Math.max(1, Math.floor(threshold));
+  let existingRaw: Record<string, unknown> = {};
+  try {
+    const raw = await apiRequest<Record<string, unknown>>(SITE_CONFIG_ENDPOINT);
+    if (raw && typeof raw === "object") {
+      existingRaw = raw;
+    }
+  } catch {
+    existingRaw = {};
+  }
+
+  const payload: Record<string, unknown> = {
+    ...normalizeManagedSiteConfig(existingRaw as Partial<ManagedSiteConfig>),
+    ...existingRaw,
+    sla_block_threshold: safeThreshold,
+  };
+  delete payload.slaBlockThreshold;
+
+  const saved = await apiRequest<Record<string, unknown>>(ADMIN_SITE_CONFIG_ENDPOINT, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const persisted = parseSlaBlockThreshold(saved);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("managed-site-config-updated", {
+        detail: normalizeManagedSiteConfig(saved as Partial<ManagedSiteConfig>),
+      }),
+    );
+  }
+  return persisted;
 };
 
 export const createOptionValue = (label: string) =>

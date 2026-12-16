@@ -1,12 +1,15 @@
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { userApi, CvItem, recruiterApi, CompanyProfile, RecruiterApplication, isApiError, isUserMember } from "@/lib/api";
+import { blindPassportApi } from "@/api/blindPassport";
 import { isCandidateRole, isRecruiterRole } from "@/lib/roles";
 import { getRoleBadgeClassName, normalizeRoleName } from "@/lib/dashboardStyles";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,12 +22,15 @@ import { AvatarCropDialog } from "@/components/AvatarCropDialog";
 import { MemberBadge } from "@/components/MemberBadge";
 import {
   ArrowLeft,
+  ArrowRight,
   Camera,
   Save,
   User as UserIcon,
   Mail,
   Phone,
   Shield,
+  ShieldCheck,
+  Sparkles,
   Lock,
   Loader2,
   CalendarDays,
@@ -192,6 +198,17 @@ const Profile = () => {
     dob: formatProfileDate(user?.dob),
   });
 
+  useEffect(() => {
+    if (!user || isEditing) return;
+    setFormData({
+      firstName: user.firstName || "",
+      lastName: user.lastName || "",
+      phoneNumber: user.phoneNumber || "",
+      gender: user.gender || "",
+      dob: formatProfileDate(user.dob),
+    });
+  }, [user, isEditing]);
+
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
     newPassword: "",
@@ -293,6 +310,12 @@ const Profile = () => {
     }
   }, [isThemeColorDialogOpen, user?.id, user?.themeColor]);
 
+  const { data: blindPassportOverview } = useQuery({
+    queryKey: ["blind-passport-overview", token],
+    queryFn: () => blindPassportApi.getOverview(token!),
+    enabled: Boolean(token && isCandidateRole(user?.role)),
+  });
+
   if (isLoading) {
     return (
       <main className="flex h-[calc(100dvh-4rem)] items-center justify-center bg-gradient-subtle">
@@ -324,7 +347,8 @@ const Profile = () => {
     resumeInputRef.current?.click();
   };
 
-  const MAX_CVS = 3;
+  const isMember = isUserMember(user);
+  const MAX_CVS = isMember ? 10 : 3;
   const cvList = user.cvList || [];
   const defaultCv = cvList.find((cv: CvItem) => cv.isDefault) || cvList[0];
   const showCvSection = isCandidateRole(user.role);
@@ -636,7 +660,7 @@ const Profile = () => {
   return (
     <main className="min-h-[calc(100dvh-4rem)] bg-gradient-to-b from-slate-50 to-white">
       <SanityPageSections routePath="/profile" placement="top" />
-      <div className="container mx-auto flex min-h-[calc(100dvh-4rem)] items-start justify-center px-3 py-4 sm:px-4">
+      <div className="container mx-auto flex min-h-[calc(100dvh-4rem)] items-start justify-center px-3 py-6 sm:px-4 sm:py-8">
         <div className="w-full max-w-5xl">
           <div className="grid grid-rows-[auto_auto] gap-6">
             {/* TOP ROW: back button, avatar, personal info */}
@@ -714,7 +738,7 @@ const Profile = () => {
 
                     <h3 className="text-lg font-bold text-center flex items-center justify-center gap-2 flex-wrap">
                       <span>{user.lastName} {user.firstName}</span>
-                      {isUserMember(user) && <MemberBadge size="sm" />}
+                      {(isCandidateRole(user.role) || isRecruiterRole(user.role)) && isUserMember(user) && <MemberBadge size="sm" />}
                     </h3>
                     <p className="text-sm text-muted-foreground text-center">{user.email}</p>
                     <div
@@ -827,7 +851,20 @@ const Profile = () => {
                   <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <CardTitle className="text-lg">{uiText("profile.personal_info", t("profile.personal_info"))}</CardTitle>
                     {!isEditing ? (
-                      <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setFormData({
+                            firstName: user.firstName || "",
+                            lastName: user.lastName || "",
+                            phoneNumber: user.phoneNumber || "",
+                            gender: user.gender || "",
+                            dob: formatProfileDate(user.dob),
+                          });
+                          setIsEditing(true);
+                        }}
+                      >
                         {uiText("profile.edit", t("profile.edit"))}
                       </Button>
                     ) : (
@@ -986,6 +1023,60 @@ const Profile = () => {
             </div>
             <SanityPageSections routePath="/profile" placement="afterHero" />
 
+            {showCvSection && (
+              <div className="grid items-stretch gap-6 md:grid-cols-[48px_1fr]">
+                <div className="hidden md:block" />
+                <Card className="border-blue-200 bg-white shadow-sm">
+                  <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-base font-semibold text-[#252D37]">
+                        <ShieldCheck className="h-5 w-5 text-[#2463EB]" />
+                        {t("blindPassport.profileCardTitle")}
+                      </div>
+                      <p className="text-sm text-slate-600">{t("blindPassport.profileCardDesc")}</p>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <Badge
+                          variant="outline"
+                          className={
+                            blindPassportOverview?.activeBlindCv
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : "border-amber-300 bg-[#E7B008]/20 text-[#252D37]"
+                          }
+                        >
+                          <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
+                          {blindPassportOverview?.activeBlindCv
+                            ? t("blindPassport.profileReadyCv", {
+                                count: blindPassportOverview.activeBlindCv.redactedCount,
+                              })
+                            : t("blindPassport.profileMissingCv")}
+                        </Badge>
+                        <Badge
+                          variant="outline"
+                          className="border-blue-200 bg-blue-50 text-[#0F3EA3]"
+                        >
+                          <Sparkles className="mr-1 h-3.5 w-3.5" />
+                          {t("blindPassport.profileProofCount", {
+                            count: (blindPassportOverview?.workProofs ?? []).filter(
+                              (p) => p.status === "COMPLETED",
+                            ).length,
+                          })}
+                        </Badge>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      className="w-auto shrink-0 bg-[#2463EB] px-5 text-white hover:bg-[#0F3EA3]"
+                      onClick={() => navigate("/blind-passport")}
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      {t("blindPassport.openStudioCta")}
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
             {/* BOTTOM ROW: CV (when allowed) + password change */}
             <div className="grid items-stretch gap-6 md:grid-cols-[48px_320px_1fr]">
               <div className="hidden md:block" />
@@ -997,6 +1088,15 @@ const Profile = () => {
                         <p className="text-sm font-semibold text-slate-950">
                     {uiText("profile.cv_title", t("profile.cv_title"))} ({cvList.length}/{MAX_CVS})
                         </p>
+                        {!isMember && cvList.length >= MAX_CVS && (
+                          <button
+                            type="button"
+                            onClick={() => navigate("/purchase")}
+                            className="mt-0.5 text-xs font-medium text-[#2463EB] hover:underline"
+                          >
+                            {t("memberPerks.upgradeCvQuotaHint")}
+                          </button>
+                        )}
                       </div>
                       <TooltipProvider>
                         <div className="flex items-center gap-2">
@@ -1196,10 +1296,8 @@ const Profile = () => {
                     </CardContent>
                   </Card>
                 </div>
-              ) : (
-                <div />
-              )}
-              <div className="min-w-0">
+              ) : null}
+              <div className={cn("min-w-0", !showCvSection && !showCompanyProfileSection && "md:col-span-2")}>
                 <Card className="h-full">
                   <CardHeader>
                     <CardTitle className="text-lg">{uiText("profile.change_password", t("profile.change_password"))}</CardTitle>

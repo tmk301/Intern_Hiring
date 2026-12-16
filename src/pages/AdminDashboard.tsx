@@ -21,6 +21,7 @@ import {
   RotateCcw,
   Search,
   ShieldAlert,
+  SlidersHorizontal,
   Trash2,
   Users,
   UserCog,
@@ -59,6 +60,7 @@ import { Input } from "@/components/ui/input";
 import { getReviewStatusBadgeClassName, getRoleBadgeClassName, getRoleBadgeDarkClassName, normalizeRoleName } from "@/lib/dashboardStyles";
 import { getSafePage, paginateItems } from "@/lib/pagination";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import { SafeMarkdownPreview } from "@/features/microtask/MicroTaskEditorPanel";
 import {
   defaultManagedSiteConfig,
   loadManagedSiteConfig,
@@ -82,8 +84,9 @@ import {
 import { AdminEmailFormatPanel } from "@/features/admin/AdminEmailFormatPanel";
 import { AdminLoadingScreenPanel } from "@/features/admin/AdminLoadingScreenPanel";
 import { AdminAuditLogsPanel } from "@/features/admin/AdminAuditLogsPanel";
+import { AdminSlaConfigPanel } from "@/features/admin/AdminSlaConfigPanel";
 
-type AdminSection = "users" | "jobs" | "employer-requests" | "audit-logs" | "email-format" | "loading-screen";
+type AdminSection = "users" | "jobs" | "employer-requests" | "audit-logs" | "email-format" | "loading-screen" | "sla-config";
 type JobStatusFilter = "ALL" | "PENDING" | "APPROVED" | "REJECTED";
 type JobHiddenFilter = "ALL" | "HIDDEN" | "VISIBLE" | "TRASH";
 type JobDeleteMode = "trash" | "permanent";
@@ -134,7 +137,7 @@ const getAccountStatusBadgeClassName = (restricted: boolean) =>
     ? "whitespace-nowrap border-red-200 bg-red-50 text-red-700"
     : "whitespace-nowrap border-emerald-200 bg-emerald-50 text-emerald-700";
 
-const adminSections: AdminSection[] = ["users", "jobs", "employer-requests", "audit-logs", "email-format", "loading-screen"];
+const adminSections: AdminSection[] = ["users", "jobs", "employer-requests", "audit-logs", "email-format", "loading-screen", "sla-config"];
 const SANITY_STUDIO_URL = import.meta.env.VITE_SANITY_STUDIO_URL || "http://localhost:3333";
 
 const AdminDashboard: React.FC = () => {
@@ -378,7 +381,8 @@ const AdminDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    const requestedSection = searchParams.get("section") as AdminSection | null;
+    const rawSection = searchParams.get("section");
+    const requestedSection = (rawSection === "sla" ? "sla-config" : rawSection) as AdminSection | null;
     if (requestedSection && adminSections.includes(requestedSection)) {
       setActiveSection(requestedSection);
     }
@@ -801,7 +805,7 @@ const AdminDashboard: React.FC = () => {
       <SanityPageSections routePath="/admin" placement="afterHero" />
 
       <section className="container mx-auto max-w-6xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-4 sm:py-8">
-      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
           {pageContent.usersCardVisible !== false && <Card
             className={`cursor-pointer transition hover:shadow-md ${activeSection === "users" ? "border-primary" : ""}`}
             style={adminCardStyle("users")}
@@ -813,7 +817,7 @@ const AdminDashboard: React.FC = () => {
             </CardHeader>
             <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               <div className="text-3xl font-bold leading-none">{users.length}</div>
-              <p className="text-xs text-slate-500">{uiText("admin.stats.usersDescription", t("admin.stats.usersDescription"))}</p>
+              <p className="mt-1.5 text-xs text-slate-500">{uiText("admin.stats.usersDescription", t("admin.stats.usersDescription"))}</p>
             </CardContent>
           </Card>}
 
@@ -828,7 +832,7 @@ const AdminDashboard: React.FC = () => {
             </CardHeader>
             <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               <div className="text-3xl font-bold leading-none">{jobs.length}</div>
-              <p className="text-xs text-slate-500">{t("admin.stats.trashCount", { count: trashedJobs.length })}</p>
+              <p className="mt-1.5 text-xs text-slate-500">{t("admin.stats.trashCount", { count: trashedJobs.length })}</p>
             </CardContent>
           </Card>}
 
@@ -843,7 +847,7 @@ const AdminDashboard: React.FC = () => {
             </CardHeader>
             <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               <div className="text-3xl font-bold leading-none">{auditTotal}</div>
-              <p className="text-xs text-slate-500">{t("admin.stats.auditLogsDescription")}</p>
+              <p className="mt-1.5 text-xs text-slate-500">{t("admin.stats.auditLogsDescription")}</p>
             </CardContent>
           </Card>}
 
@@ -879,6 +883,23 @@ const AdminDashboard: React.FC = () => {
             <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               <p className="text-sm text-slate-500">
                 {t("admin.loadingScreen.cardDescription")}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card
+            className={`cursor-pointer transition hover:shadow-md ${activeSection === "sla-config" ? "border-primary" : ""}`}
+            onClick={() => openSection("sla-config")}
+          >
+            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
+              <CardTitle className="text-sm font-medium leading-snug">
+                {t("sla.admin.sectionNav")}
+              </CardTitle>
+              <SlidersHorizontal className="h-5 w-5 shrink-0 text-[#2463EB]" />
+            </CardHeader>
+            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+              <p className="text-sm text-slate-500">
+                {t("sla.admin.sectionDesc")}
               </p>
             </CardContent>
           </Card>
@@ -981,7 +1002,6 @@ const AdminDashboard: React.FC = () => {
                     <TableBody>
                       {paginatedUsers.items.map((account) => {
                         const restricted = isRestrictedUser(account);
-                        const pendingRequest = pendingRequestByApplicantId.get(String(account.id));
 
                         return (
                           <TableRow key={account.id}>
@@ -1019,19 +1039,12 @@ const AdminDashboard: React.FC = () => {
                                 <div className="relative">
                                   <ActionIconButton
                                     icon={Eye}
-                                    label={pendingRequest ? t("admin.users.reviewCompanyRequest") : t("common.view")}
+                                    label={t("common.view")}
                                     variantStyle="view"
                                     onClick={() =>
-                                      navigate(
-                                        pendingRequest
-                                          ? `/admin/company-reviews/${encodeURIComponent(String(pendingRequest.id))}`
-                                          : `/admin/users/${encodeURIComponent(String(account.id))}`,
-                                      )
+                                      navigate(`/admin/users/${encodeURIComponent(String(account.id))}`)
                                     }
                                   />
-                                  {pendingRequest && (
-                                    <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-white bg-red-500" />
-                                  )}
                                 </div>
                                 <ActionIconButton
                                   icon={ShieldAlert}
@@ -1278,6 +1291,10 @@ const AdminDashboard: React.FC = () => {
               />
             )}
 
+            {activeSection === "sla-config" && token && (
+              <AdminSlaConfigPanel token={token} />
+            )}
+
             {activeSection === "audit-logs" && pageContent.auditPanelVisible !== false && (
               <AdminAuditLogsPanel
                 auditLogs={auditLogs}
@@ -1402,7 +1419,9 @@ const AdminDashboard: React.FC = () => {
               </div>
               <div>
                 <strong>{t("common.description")}:</strong>
-                <p className="mt-2 whitespace-pre-wrap rounded-md bg-muted p-3">{selectedJob.description || "-"}</p>
+                <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-slate-200 bg-slate-50 p-3">
+                  <SafeMarkdownPreview content={selectedJob.description || ""} emptyMessage="-" />
+                </div>
               </div>
             </div>
           )}

@@ -3,16 +3,20 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
+  AlertTriangle,
+  Award,
   BriefcaseBusiness,
   CalendarDays,
   CheckCircle2,
   Clock3,
-  ExternalLink,
   FileText,
   Heart,
   Loader2,
   MapPin,
+  MessageSquareQuote,
+  Play,
   RefreshCw,
+  ShieldCheck,
   XCircle,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -26,6 +30,7 @@ import {
 import { isCandidateRole, USER_ROLES } from "@/lib/roles";
 import { CURRENCY_OPTIONS, defaultJobFilterOptions, getSalaryRangeOption, formatSalaryRangeLabel, JOB_TYPE_OPTIONS, WORK_MODE_OPTIONS } from "@/components/jobs/jobFilterConfig";
 import { FavoriteJobButton } from "@/components/jobs/FavoriteJobButton";
+import { formatDateOnly, formatDateTime, getSlaRemainingInfo } from "@/lib/formatters";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PaginationControls } from "@/components/ui/pagination-controls";
@@ -45,17 +50,36 @@ const getOptionLabel = (
   return option?.labelKey ? translate(option.labelKey) : value;
 };
 
-const formatDate = (value: string) =>
-  new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value));
-
 const ApplicationCard = ({ application }: { application: CandidateApplication }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
   const jobTypeLabel = getOptionLabel(JOB_TYPE_OPTIONS, application.jobType, t);
   const workModeLabel = getOptionLabel(WORK_MODE_OPTIONS, application.mode, t);
   const salaryLabel = application.salary ? formatSalaryRangeLabel(application.salary, application.currency, t) : "";
   const experienceLabel = getOptionLabel(defaultJobFilterOptions.experience, application.experience, t);
+  const slaRemaining = getSlaRemainingInfo(application.slaDeadlineAt);
+  const rejectionTags = Array.isArray(application.rejectionTags) ? application.rejectionTags : [];
+  const hasRejectionFeedback =
+    application.status === "REJECTED" && (rejectionTags.length > 0 || Boolean(application.rejectionNote));
+
+  const renderStatusIcon = () => {
+    switch (application.status) {
+      case "ACCEPTED":
+        return <CheckCircle2 className="mr-1 h-3.5 w-3.5" />;
+      case "SHORTLISTED":
+        return <ShieldCheck className="mr-1 h-3.5 w-3.5" />;
+      case "OVERDUE":
+        return <AlertTriangle className="mr-1 h-3.5 w-3.5" />;
+      case "REJECTED":
+      case "EXPIRED_NO_RESPONSE":
+        return <XCircle className="mr-1 h-3.5 w-3.5" />;
+      case "BLIND_REVIEW":
+        return <ShieldCheck className="mr-1 h-3.5 w-3.5" />;
+      default:
+        return <Clock3 className="mr-1 h-3.5 w-3.5" />;
+    }
+  };
 
   return (
     <article
@@ -73,11 +97,30 @@ const ApplicationCard = ({ application }: { application: CandidateApplication })
       <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary to-primary-light" />
       <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-primary/10 transition-smooth group-hover:scale-125" />
       <div className="relative flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-        <div className="space-y-4">
+        <div className="min-w-0 flex-1 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className={getReviewStatusBadgeClassName(application.status)}>
+            <Badge variant="outline" className={`inline-flex items-center ${getReviewStatusBadgeClassName(application.status)}`}>
+              {renderStatusIcon()}
               {t(`recruiter.applications.statuses.${getReviewStatusTranslationKey(application.status)}`)}
             </Badge>
+            {application.isBlind && application.anonymousCode && (
+              <Badge variant="outline" className="inline-flex items-center gap-1 border-primary/30 bg-primary/10 font-mono text-xs text-[#0F3EA3]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {t("blindMode.badge.anonymousCode", { code: application.anonymousCode })}
+              </Badge>
+            )}
+            {application.hasBlindCv && (
+              <Badge variant="outline" className="inline-flex items-center gap-1 border-blue-200 bg-blue-50 text-xs text-[#0F3EA3]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {t("blindMode.badge.blindCvOnly")}
+              </Badge>
+            )}
+            {application.vivaSummary && (
+              <Badge variant="outline" className="inline-flex items-center gap-1 border-emerald-200 bg-emerald-50 text-xs text-emerald-700">
+                <Award className="h-3.5 w-3.5" />
+                {t("viva.scoreLabel", { score: application.vivaSummary.authenticityScore ?? 0 })}
+              </Badge>
+            )}
             {jobTypeLabel && <Badge variant="secondary" className="rounded-full px-3 py-1">{jobTypeLabel}</Badge>}
             {salaryLabel && <Badge variant="secondary" className="rounded-full px-3 py-1">{salaryLabel}</Badge>}
             {workModeLabel && <Badge variant="secondary" className="rounded-full px-3 py-1">{workModeLabel}</Badge>}
@@ -89,11 +132,112 @@ const ApplicationCard = ({ application }: { application: CandidateApplication })
           </div>
           <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
             {application.location && <span className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1"><MapPin className="h-4 w-4 text-primary" />{application.location}</span>}
-            <span className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1"><CalendarDays className="h-4 w-4 text-primary" />{t("candidateDashboard.appliedDate", { date: formatDate(application.appliedAt) })}</span>
+            <span className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1"><CalendarDays className="h-4 w-4 text-primary" />{t("candidateDashboard.appliedDate", { date: formatDateOnly(application.appliedAt, i18n.resolvedLanguage) })}</span>
+            {application.slaDeadlineAt && (application.status === "PENDING" || application.status === "BLIND_REVIEW") && (
+              <span className="flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 font-medium text-[#0F3EA3]">
+                <Clock3 className="h-4 w-4" />
+                {t("sla.countdown.deadlineLabel", {
+                  date: formatDateTime(application.slaDeadlineAt, i18n.resolvedLanguage),
+                })}
+                {slaRemaining && !slaRemaining.isOverdue && (
+                  <span>
+                    {" "}
+                    •{" "}
+                    {slaRemaining.isDueSoon
+                      ? t("sla.countdown.dueSoon", { hours: slaRemaining.hoursRemaining })
+                      : t("sla.countdown.remainingDays", { days: slaRemaining.daysRemaining })}
+                  </span>
+                )}
+              </span>
+            )}
           </div>
+
+          {application.status === "SHORTLISTED" && (
+            <div className="flex items-start gap-2.5 rounded-lg border border-primary/25 bg-primary/5 p-3 text-xs text-slate-700">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <div>
+                <p className="font-semibold text-[#0F3EA3]">{t("sla.candidateFeedback.shortlistedBannerTitle")}</p>
+                <p className="mt-0.5">{t("sla.candidateFeedback.shortlistedBannerDesc")}</p>
+              </div>
+            </div>
+          )}
+
+          {(application.status === "OVERDUE" || application.isOverdue) && (
+            <div className="flex items-start gap-2.5 rounded-lg border border-[#E7B008] bg-[#E7B008]/20 p-3 text-xs text-[#252D37]">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                <p className="font-semibold">{t("sla.candidateFeedback.overdueBannerTitle")}</p>
+                <p className="mt-0.5">{t("sla.candidateFeedback.overdueBannerDesc")}</p>
+              </div>
+            </div>
+          )}
+
+          {application.status === "EXPIRED_NO_RESPONSE" && (
+            <div className="flex items-start gap-2.5 rounded-lg border border-slate-300 bg-slate-100 p-3 text-xs text-slate-700">
+              <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" />
+              <div>
+                <p className="font-semibold text-slate-900">{t("sla.candidateFeedback.expiredBannerTitle")}</p>
+                <p className="mt-0.5">{t("sla.candidateFeedback.expiredBannerDesc")}</p>
+              </div>
+            </div>
+          )}
+
+          {hasRejectionFeedback && (
+            <div className="space-y-2 rounded-lg border border-red-200 bg-red-50/70 p-3.5 text-xs text-slate-800">
+              <div className="flex items-center gap-1.5 font-semibold text-red-800">
+                <MessageSquareQuote className="h-4 w-4 shrink-0" />
+                <span>{t("sla.candidateFeedback.title")}</span>
+              </div>
+              {rejectionTags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {rejectionTags.map((tag) => (
+                    <Badge key={tag} variant="outline" className="border-red-200 bg-white text-red-800">
+                      {t(`sla.rejectionTags.${tag}`, { defaultValue: tag })}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+              {application.rejectionNote && (
+                <div className="pt-1">
+                  <span className="font-semibold text-slate-700">{t("sla.candidateFeedback.noteLabel")}: </span>
+                  <span className="whitespace-pre-wrap text-slate-700">{application.rejectionNote}</span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-        <div className="flex flex-wrap gap-2 lg:justify-end relative z-10" onClick={(e) => e.stopPropagation()}>
-          <Button asChild variant="cta" className="w-auto"><a href={application.appliedCvUrl} target="_blank" rel="noreferrer"><FileText className="mr-2 h-4 w-4" />{t("candidateDashboard.sentCv")}</a></Button>
+
+        <div className="flex flex-wrap gap-2 lg:justify-end relative z-10 shrink-0" onClick={(e) => e.stopPropagation()}>
+          {application.status === "IN_PROGRESS" && (
+            <Button
+              type="button"
+              variant="cta"
+              className="w-auto gap-1.5"
+              onClick={() => navigate(`/jobs/${application.jobId}/micro-task`)}
+            >
+              <Play className="h-4 w-4" />
+              {t("microTask.cta.resumeTask")}
+            </Button>
+          )}
+          {application.status === "AWAITING_DEFENSE" && (
+            <Button
+              type="button"
+              variant="cta"
+              className="w-auto gap-1.5 bg-[#E7B008] text-[#252D37] hover:bg-[#F8CB44]"
+              onClick={() => navigate(`/jobs/${application.jobId}/micro-task`)}
+            >
+              <MessageSquareQuote className="h-4 w-4" />
+              {t("microTask.cta.answerDefense")}
+            </Button>
+          )}
+          {application.appliedCvUrl && (
+            <Button asChild variant="cta" className="w-auto">
+              <a href={application.appliedCvUrl} target="_blank" rel="noreferrer">
+                <FileText className="mr-2 h-4 w-4" />
+                {t("candidateDashboard.sentCv")}
+              </a>
+            </Button>
+          )}
         </div>
       </div>
     </article>
@@ -282,8 +426,15 @@ const Applications = () => {
 
   const { submittedApplications, acceptedApplications, rejectedApplications } = useMemo(() => {
     const accepted = data.filter((application) => application.status === "ACCEPTED");
-    const rejected = data.filter((application) => application.status === "REJECTED");
-    const submitted = data.filter((application) => application.status !== "ACCEPTED" && application.status !== "REJECTED");
+    const rejected = data.filter(
+      (application) => application.status === "REJECTED" || application.status === "EXPIRED_NO_RESPONSE",
+    );
+    const submitted = data.filter(
+      (application) =>
+        application.status !== "ACCEPTED" &&
+        application.status !== "REJECTED" &&
+        application.status !== "EXPIRED_NO_RESPONSE",
+    );
     return { submittedApplications: submitted, acceptedApplications: accepted, rejectedApplications: rejected };
   }, [data]);
 
@@ -340,10 +491,18 @@ const Applications = () => {
                 {uiText("applications.hero.description", t("candidateDashboard.description"))}
               </p>
             </div>
-            <Button variant="outline" className="bg-white text-slate-900 hover:bg-slate-50 border-transparent shadow-sm w-auto gap-2" onClick={() => { refetch(); refetchFavorites(); }} disabled={isLoading || isFavoritesLoading}>
-              {isLoading || isFavoritesLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-              {t("common.refresh")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild className="bg-white/15 text-white hover:bg-white/25 border border-white/25 w-auto gap-2">
+                <Link to="/blind-passport">
+                  <ShieldCheck className="h-4 w-4" />
+                  {t("blindPassport.openStudioCta")}
+                </Link>
+              </Button>
+              <Button variant="outline" className="bg-white text-slate-900 hover:bg-slate-50 border-transparent shadow-sm w-auto gap-2" onClick={() => { refetch(); refetchFavorites(); }} disabled={isLoading || isFavoritesLoading}>
+                {isLoading || isFavoritesLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                {t("common.refresh")}
+              </Button>
+            </div>
           </div>
         </div>
       </section>

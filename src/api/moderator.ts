@@ -1,4 +1,6 @@
 import { apiRequest, authHeaders } from "@/api/client";
+import type { MicroTaskConfig } from "@/api/microTask";
+import type { BlindScreeningMode } from "@/api/blindPassport";
 
 export type ModeratorJobPost = {
   id: string | number;
@@ -20,6 +22,13 @@ export type ModeratorJobPost = {
   createdAt?: string;
   updatedAt?: string;
   deletedAt?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  slaDays?: number;
+  blindModeEnabled?: boolean;
+  blindScreeningMode?: BlindScreeningMode;
+  evaluationFocusTags?: string[] | null;
+  microTask?: MicroTaskConfig | null;
 };
 
 export const moderatorApi = {

@@ -1,4 +1,6 @@
 export * from "@/api/client";
+export * from "@/api/blindPassport";
+export * from "@/api/microTask";
 export * from "@/api/user";
 export * from "@/api/notifications";
 export * from "@/api/company";

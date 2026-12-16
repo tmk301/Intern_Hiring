@@ -2,21 +2,31 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
+  AlertTriangle,
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   ArrowUpDown,
+  Award,
   Briefcase,
   Building2,
   ChevronDown,
+  Clock,
+  Columns2,
   Eye,
   EyeOff,
   Loader2,
-  PlusCircle,
+  Lock,
   RefreshCw,
   Search,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
   Trash2,
+  Unlock,
   Users,
   CheckCircle2,
+  X,
   XCircle,
   FileText,
   History,
@@ -26,20 +36,35 @@ import {
 import { toast } from "sonner";
 
 import { useAuth } from "@/context/AuthContext";
-import {
-  CURRENCY_OPTIONS,
-  JOB_TYPE_OPTIONS,
-  SALARY_RANGE_OPTIONS,
-  WORK_MODE_OPTIONS,
-  convertVndToCurrency,
-  defaultJobFilterOptions,
-  getCurrencyCode,
-  getSalaryRangeOption,
-  type SalaryRangeOption,
-} from "@/components/jobs/jobFilterConfig";
 import { isRecruiterRole } from "@/lib/roles";
-import { recruiterApi, CandidateApplication, CompanyProfile, isApiError, type RecruiterJobChangeLog, type RecruiterJobSnapshot, type RecruiterApplication } from "@/lib/api";
-import { getReviewStatusBadgeClassName, getReviewStatusTranslationKey, getRoleBadgeClassName, getRoleBadgeDarkClassName, normalizeRoleName } from "@/lib/dashboardStyles";
+import {
+  recruiterApi,
+  CandidateApplication,
+  CompanyProfile,
+  isApiError,
+  isUserMember,
+  type AuthenticityLevel,
+  type RecruiterDecisionStatus,
+  type RecruiterJobChangeLog,
+  type RecruiterJobPost,
+  type RecruiterJobSnapshot,
+  type RecruiterSlaStatusResponse,
+} from "@/lib/api";
+import { resolveEffectiveScreeningMode } from "@/api/blindPassport";
+import {
+  getAllowedRecruiterTransitions,
+  getAuthenticityBadgeClassName,
+  getReviewStatusBadgeClassName,
+  getReviewStatusTranslationKey,
+  getRoleBadgeDarkClassName,
+  normalizeRoleName,
+} from "@/lib/dashboardStyles";
+import { BlindModeBadge } from "@/components/jobs/BlindModeBadge";
+import { RecruiterSlaBanner } from "@/features/recruiter/RecruiterSlaBanner";
+import { RejectionFeedbackDialog } from "@/features/recruiter/RejectionFeedbackDialog";
+import { BlindSubmissionReviewDialog } from "@/features/recruiter/BlindSubmissionReviewDialog";
+import { BlindAssessmentCockpitDialog } from "@/features/recruiter/BlindAssessmentCockpitDialog";
+import { BlindCandidateCompareDialog } from "@/features/recruiter/BlindCandidateCompareDialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { PaginationControls } from "@/components/ui/pagination-controls";
@@ -48,17 +73,14 @@ import { ActionIconButton } from "@/components/ui/action-icon-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
 import {
   compareNullable,
   formatDateOnly,
   formatDateTime,
-  formatNumber,
+  getSlaRemainingInfo,
   getTimeValue,
-  parseJsonArray,
 } from "@/lib/formatters";
 import { useSanityInterfaceText } from "@/lib/sanityInterfaceText";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
@@ -67,25 +89,19 @@ type JobSortKey = "title" | "company" | "type" | "applicationDeadline" | "status
 type ApplicationSortKey = "applicant" | "jobTitle" | "status" | "appliedAt";
 type SortDirection = "asc" | "desc";
 
-type RecruiterJob = {
-  id: string | number;
-  company: string | null;
-  created_at: string | null;
-  deleted_at: string | null;
-  description: string | null;
-  employer_email: string | null;
-  employer_name: string | null;
-  location: string | null;
-  salary: string | null;
-  currency: string | null;
-  mode: string | null;
-  experience: string | null;
-  status: string | null;
-  hidden: boolean;
-  title: string | null;
-  type: string | null;
-  updated_at: string | null;
-  applicationDeadline: string | null;
+type RecruiterJob = RecruiterJobPost;
+
+const getAuthenticityLabelKey = (level?: AuthenticityLevel | null) => {
+  switch (level) {
+    case "HIGH":
+      return "microTask.review.levelHigh";
+    case "MEDIUM":
+      return "microTask.review.levelMedium";
+    case "LOW":
+      return "microTask.review.levelLow";
+    default:
+      return "sla.badge.noData";
+  }
 };
 
 type JobHistoryVersion = {
@@ -105,62 +121,21 @@ const JOB_SNAPSHOT_FIELDS: JobSnapshotField[] = [
   "salary",
   "experience",
   "applicationDeadline",
+  "slaDays",
+  "blindModeEnabled",
   "description",
 ];
 
-type JobFormValue = {
-  title: string;
-  company: string;
-  employerName: string;
-  employerEmail: string;
-  location: string;
-  streetNumber: string;
-  streetName: string;
-  city: string;
-  ward: string;
-  salaryRange: string;
-  currency: string;
-  applicationDeadline: string;
-  workMode: string;
-  jobType: string;
-  experience: string;
-  description: string;
-};
-
-type CompanyAddressRecord = {
-  headOffice?: string;
-  province?: string;
-  district?: string;
-  detail?: string;
-  isDefault?: boolean;
-};
-
-type CompanyAddressOption = {
-  value: string;
-  label: string;
-  isDefault: boolean;
-};
-
-const emptyJobFormValue: JobFormValue = {
-  title: "",
-  company: "",
-  employerName: "",
-  employerEmail: "",
-  location: "",
-  streetNumber: "",
-  streetName: "",
-  city: "",
-  ward: "",
-  salaryRange: "",
-  currency: "",
-  applicationDeadline: "",
-  workMode: "",
-  jobType: "",
-  experience: "",
-  description: "",
-};
-
-const formatCurrencyAmount = (value: number) => formatNumber(value);
+const MICRO_TASK_SNAPSHOT_FIELDS: JobSnapshotField[] = [
+  "microTaskTitle",
+  "microTaskFormat",
+  "microTaskCodeLanguage",
+  "microTaskDurationMinutes",
+  "microTaskPrompt",
+  "microTaskStarterCode",
+  "microTaskFallbackDefenseQuestion",
+  "microTaskEvaluationRubric",
+];
 
 const normalizeStatus = (status?: string | null) => status?.trim().toUpperCase() || "PENDING";
 
@@ -169,22 +144,6 @@ const isHiddenJob = (job: RecruiterJob) => job.hidden;
 const isDeletedJob = (job: RecruiterJob) => Boolean(job.deleted_at);
 
 const isActiveJob = (job: RecruiterJob) => !isDeletedJob(job);
-
-const getLocalDateInputValue = (date = new Date()) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
-const parseCompanyAddresses = (value?: string | null): CompanyAddressRecord[] =>
-  parseJsonArray<CompanyAddressRecord>(value);
-
-const formatCompanyAddressOption = (address: CompanyAddressRecord): string => {
-  return [address.headOffice, address.detail, address.district, address.province]
-    .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
-    .join(", ");
-};
 
 const getJobStatusSortValue = (job: RecruiterJob) =>
   normalizeStatus(job.status);
@@ -217,8 +176,8 @@ const compareApplications = (
   switch (key) {
     case "applicant":
       return compareNullable(
-        `${first.applicantName ?? ""} ${first.applicantEmail ?? ""}`.trim(),
-        `${second.applicantName ?? ""} ${second.applicantEmail ?? ""}`.trim(),
+        `${first.applicantName ?? first.anonymousCode ?? ""} ${first.applicantEmail ?? ""}`.trim(),
+        `${second.applicantName ?? second.anonymousCode ?? ""} ${second.applicantEmail ?? ""}`.trim(),
         direction,
       );
     case "jobTitle":
@@ -238,27 +197,19 @@ const RecruiterDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user, token, isAuthenticated, isLoading } = useAuth();
   const [jobs, setJobs] = useState<RecruiterJob[]>([]);
-  const [formValue, setFormValue] = useState<JobFormValue>(emptyJobFormValue);
+  const [slaStatus, setSlaStatus] = useState<RecruiterSlaStatusResponse | null>(null);
+  const [loadingSlaStatus, setLoadingSlaStatus] = useState(false);
   const [loadingJobs, setLoadingJobs] = useState(true);
   const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(null);
-  const [pendingCompanyApplication, setPendingCompanyApplication] = useState<RecruiterApplication | undefined>();
   const [loadingCompanyProfile, setLoadingCompanyProfile] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
   const [actionId, setActionId] = useState<string | number | null>(null);
   const [jobPendingDelete, setJobPendingDelete] = useState<RecruiterJob | null>(null);
-  const [isJobFormOpen, setIsJobFormOpen] = useState(true);
   const [isJobListOpen, setIsJobListOpen] = useState(true);
   const [isApplicationsOpen, setIsApplicationsOpen] = useState(true);
-  const [editingJob, setEditingJob] = useState<RecruiterJob | null>(null);
   const [historyJob, setHistoryJob] = useState<RecruiterJob | null>(null);
   const [jobHistory, setJobHistory] = useState<RecruiterJobChangeLog[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
-      const setUrlPage = (key: string, page: number) => {
-    const next = new URLSearchParams(searchParams);
-    next.set(key, String(page));
-    setSearchParams(next);
-  };
+  const [searchParams] = useSearchParams();
   const [jobSort, setJobSort] = useState<{ key: JobSortKey; direction: SortDirection }>({
     key: "createdAt",
     direction: "desc",
@@ -288,9 +239,17 @@ const RecruiterDashboard: React.FC = () => {
   // State bộ lọc hồ sơ ứng tuyển
   const [appFilterStatus, setAppFilterStatus] = useState<string>("ALL");
   const [appFilterAppliedAt, setAppFilterAppliedAt] = useState<string>("");
+  const [appFilterJobId, setAppFilterJobId] = useState<string | null>(null);
+  const [reviewingApp, setReviewingApp] = useState<CandidateApplication | null>(null);
+  const [cockpitApp, setCockpitApp] = useState<CandidateApplication | null>(null);
+  const [compareSelection, setCompareSelection] = useState<{ jobId: number; appIds: number[] } | null>(null);
+  const [compareDialogOpen, setCompareDialogOpen] = useState(false);
+  const [rejectingApp, setRejectingApp] = useState<CandidateApplication | null>(null);
+  const [rejectSubmitting, setRejectSubmitting] = useState(false);
+  const isPartner = isUserMember(user);
 
   // Refs to cards for scrolling
-  const jobFormRef = useRef<HTMLDivElement>(null);
+  const slaBannerRef = useRef<HTMLDivElement>(null);
   const jobListRef = useRef<HTMLDivElement>(null);
   const applicationsRef = useRef<HTMLDivElement>(null);
 
@@ -310,27 +269,6 @@ const RecruiterDashboard: React.FC = () => {
   };
 
   const recruiterEmail = user?.email ?? "";
-  const recruiterName = useMemo(
-    () => [user?.lastName, user?.firstName].filter(Boolean).join(" ").trim() || recruiterEmail,
-    [recruiterEmail, user?.firstName, user?.lastName],
-  );
-  const companyAddressOptions = useMemo<CompanyAddressOption[]>(() => {
-    if (!companyProfile) return [];
-
-    const parsedOptions = parseCompanyAddresses(companyProfile.addresses)
-      .map((address) => {
-        const label = formatCompanyAddressOption(address);
-        return label ? { value: label, label, isDefault: Boolean(address.isDefault) } : null;
-      })
-      .filter((option): option is CompanyAddressOption => Boolean(option));
-
-    if (parsedOptions.length > 0) return parsedOptions;
-
-    const billingAddress = companyProfile.billingAddress?.trim();
-    return billingAddress ? [{ value: billingAddress, label: billingAddress, isDefault: true }] : [];
-  }, [companyProfile]);
-  const registeredCompanyName = companyProfile?.companyDisplayName || companyProfile?.companyFullName || "";
-  const dateLocale = i18n.language?.startsWith("vi") ? "vi-VN" : "en-US";
   const activeJobs = useMemo(() => jobs.filter(isActiveJob), [jobs]);
   const visibleJobs = useMemo(() => activeJobs.filter((job) => !isHiddenJob(job)), [activeJobs]);
   const hiddenJobs = useMemo(() => activeJobs.filter(isHiddenJob), [activeJobs]);
@@ -406,6 +344,10 @@ const RecruiterDashboard: React.FC = () => {
 
   const filteredApplications = useMemo(() => {
     return sortedApplications.filter((app) => {
+      if (appFilterJobId && String(app.jobId) !== appFilterJobId) {
+        return false;
+      }
+
       if (appFilterStatus !== "ALL") {
         if (appFilterStatus === "ACCEPTED") {
           if (app.status !== "ACCEPTED") return false;
@@ -423,15 +365,17 @@ const RecruiterDashboard: React.FC = () => {
       }
 
       if (appSearch) {
-        const nameMatches = app.applicantName?.toLowerCase().includes(appSearch.toLowerCase());
-        const emailMatches = app.applicantEmail?.toLowerCase().includes(appSearch.toLowerCase());
-        const titleMatches = app.jobTitle?.toLowerCase().includes(appSearch.toLowerCase());
-        if (!nameMatches && !emailMatches && !titleMatches) return false;
+        const query = appSearch.toLowerCase();
+        const nameMatches = app.applicantName?.toLowerCase().includes(query);
+        const emailMatches = app.applicantEmail?.toLowerCase().includes(query);
+        const codeMatches = app.anonymousCode?.toLowerCase().includes(query);
+        const titleMatches = app.jobTitle?.toLowerCase().includes(query);
+        if (!nameMatches && !emailMatches && !codeMatches && !titleMatches) return false;
       }
 
       return true;
     });
-  }, [sortedApplications, appFilterStatus, appFilterAppliedAt, appSearch]);
+  }, [sortedApplications, appFilterJobId, appFilterStatus, appFilterAppliedAt, appSearch]);
 
   const paginatedJobs = useMemo(
     () => paginateItems(filteredJobs, jobPage, jobPageSize),
@@ -443,34 +387,39 @@ const RecruiterDashboard: React.FC = () => {
     [applicationPage, applicationPageSize, filteredApplications],
   );
 
-  const resetForm = useCallback(() => {
-    const defaultAddress = companyAddressOptions.find((option) => option.isDefault) || companyAddressOptions[0];
-
-    setFormValue({
-      ...emptyJobFormValue,
-      company: registeredCompanyName,
-      employerName: recruiterName,
-      employerEmail: recruiterEmail,
-      location: defaultAddress?.value || "",
-    });
-  }, [companyAddressOptions, recruiterEmail, recruiterName, registeredCompanyName]);
-
-  useEffect(() => {
-    resetForm();
-  }, [resetForm]);
-
   useEffect(() => {
     setJobPage(1);
   }, [jobSort.direction, jobSort.key, jobFilterStatus, jobFilterVisibility, jobFilterCreatedAt, jobFilterDeadline]);
 
   useEffect(() => {
     setApplicationPage(1);
-  }, [applicationSort.direction, applicationSort.key, appFilterStatus, appFilterAppliedAt]);
+  }, [applicationSort.direction, applicationSort.key, appFilterJobId, appFilterStatus, appFilterAppliedAt]);
+
+  useEffect(() => {
+    const focus = searchParams.get("focus");
+    const jobIdParam = searchParams.get("jobId");
+    if (!focus && !jobIdParam) return;
+
+    if (focus === "overdue") {
+      setAppFilterStatus("OVERDUE");
+      setIsApplicationsOpen(true);
+    } else if (focus === "applications") {
+      setIsApplicationsOpen(true);
+    }
+
+    if (jobIdParam) {
+      setAppFilterJobId(jobIdParam);
+      setIsApplicationsOpen(true);
+    }
+
+    window.requestAnimationFrame(() => {
+      scrollToElement(applicationsRef);
+    });
+  }, [searchParams]);
 
   useEffect(() => {
     if (!token) {
       setCompanyProfile(null);
-      setPendingCompanyApplication(undefined);
       setLoadingCompanyProfile(false);
       return;
     }
@@ -478,24 +427,17 @@ const RecruiterDashboard: React.FC = () => {
     let mounted = true;
     setLoadingCompanyProfile(true);
 
-    Promise.allSettled([
-      recruiterApi.getCompanyProfile(token),
-      recruiterApi.getPendingApplication(token),
-    ])
-      .then(([companyResult, pendingResult]) => {
+    recruiterApi
+      .getCompanyProfile(token)
+      .then((profile) => {
+        if (mounted) setCompanyProfile(profile);
+      })
+      .catch((error: unknown) => {
         if (!mounted) return;
-
-        if (companyResult.status === "fulfilled") {
-          setCompanyProfile(companyResult.value);
-        } else {
-          setCompanyProfile(null);
-          const error = companyResult.reason as unknown;
-          if (!isApiError(error) || (error.status !== 400 && error.status !== 404)) {
-            toast.error(error instanceof Error ? error.message : t("recruiter.toast.companyProfileLoadError"));
-          }
+        setCompanyProfile(null);
+        if (!isApiError(error) || (error.status !== 400 && error.status !== 404)) {
+          toast.error(error instanceof Error ? error.message : t("recruiter.toast.companyProfileLoadError"));
         }
-
-        setPendingCompanyApplication(pendingResult.status === "fulfilled" ? pendingResult.value : undefined);
       })
       .finally(() => {
         if (mounted) setLoadingCompanyProfile(false);
@@ -526,9 +468,26 @@ const RecruiterDashboard: React.FC = () => {
     }
   }, [recruiterEmail, t, token]);
 
+  const loadSlaStatus = useCallback(async () => {
+    if (!token) {
+      setSlaStatus(null);
+      return;
+    }
+    setLoadingSlaStatus(true);
+    try {
+      const data = await recruiterApi.getSlaStatus(token);
+      setSlaStatus(data);
+    } catch {
+      // Non-fatal: banner remains hidden or preserves last known status
+    } finally {
+      setLoadingSlaStatus(false);
+    }
+  }, [token]);
+
   useEffect(() => {
     loadJobs();
-  }, [loadJobs]);
+    loadSlaStatus();
+  }, [loadJobs, loadSlaStatus]);
 
   // Load danh sách ứng viên (Dựa trên mảng jobs đã có)
   const loadApplications = useCallback(async () => {
@@ -568,104 +527,58 @@ const RecruiterDashboard: React.FC = () => {
   }, [loadApplications]);
 
   // Xử lý Duyệt/Từ chối hồ sơ
-  const handleUpdateAppStatus = async (jobId: string | number, appId: string | number, newStatus: CandidateApplication["status"]) => {
+  const handleUpdateAppStatus = async (
+    jobId: string | number,
+    appId: string | number,
+    newStatus: RecruiterDecisionStatus,
+    options?: {
+      rejectionTags?: string[];
+      rejectionNote?: string | null;
+      isBlind?: boolean;
+    },
+  ) => {
     if (!token) return;
     setActionId(appId);
     try {
-      await recruiterApi.updateApplicationStatus(token, jobId, appId, newStatus);
-      toast.success(t("recruiter.toast.updateApplicationStatusSuccess"));
-      await loadApplications();
+      await recruiterApi.updateApplicationStatus(token, jobId, appId, newStatus, {
+        rejectionTags: options?.rejectionTags,
+        rejectionNote: options?.rejectionNote,
+      });
+      if (newStatus === "REJECTED") {
+        toast.success(t("sla.rejectionDialog.successToast"));
+      } else if (newStatus === "SHORTLISTED" && options?.isBlind) {
+        toast.success(t("microTask.review.shortlistSuccessToast"));
+      } else {
+        toast.success(t("recruiter.toast.updateApplicationStatusSuccess"));
+      }
+      await Promise.all([loadApplications(), loadSlaStatus()]);
     } catch (error: unknown) {
-      toast.error(t("recruiter.toast.updateApplicationStatusError"));
+      toast.error(error instanceof Error ? error.message : t("recruiter.toast.updateApplicationStatusError"));
     } finally {
       setActionId(null);
     }
   };
 
-  const updateFormValue = (field: keyof JobFormValue, value: string) => {
-    setFormValue((current) => ({ ...current, [field]: value }));
-  };
-
-  const getExperienceLabel = (value: string) => {
-    const option = defaultJobFilterOptions.experience.find((item) => item.value === value);
-    if (!option) return value;
-    return option.labelKey ? t(option.labelKey, { defaultValue: option.label }) : option.label;
-  };
-
-  const getSalaryRangeLabel = (option: SalaryRangeOption) => {
-    const currency = getCurrencyCode(formValue.currency);
-    if (currency === "VND") return t(option.labelKey);
-
-    const min = convertVndToCurrency(option.minVnd, currency);
-    const max = option.maxVnd === null ? null : convertVndToCurrency(option.maxVnd, currency);
-
-    if (max === null) return t("jobs.filters.options.salaryRanges.usdFrom", { amount: formatCurrencyAmount(min) });
-    if (option.minVnd === 0) return t("jobs.filters.options.salaryRanges.usdUnder", { amount: formatCurrencyAmount(max) });
-    return t("jobs.filters.options.salaryRanges.usdBetween", {
-      min: formatCurrencyAmount(min),
-      max: formatCurrencyAmount(max),
-    });
-  };
-
-  const validateForm = () => {
-    const requiredFields: Array<keyof JobFormValue> = [
-      "title",
-      "company",
-      "employerName",
-      "employerEmail",
-      "location",
-      "applicationDeadline",
-      "workMode",
-      "jobType",
-      "experience",
-      "description",
-    ];
-
-    if (!editingJob) requiredFields.push("salaryRange", "currency");
-
-    return Boolean(companyProfile) && requiredFields.every((field) => formValue[field].trim().length > 0);
-  };
-
-  const buildJobPayload = () => ({
-    title: formValue.title.trim(),
-    company: formValue.company.trim(),
-    employerName: formValue.employerName.trim(),
-    location: formValue.location.trim(),
-    type: formValue.jobType,
-    salary: formValue.salaryRange,
-    currency: formValue.currency,
-    mode: formValue.workMode,
-    experience: formValue.experience,
-    applicationDeadline: formValue.applicationDeadline,
-    description: formValue.description.trim(),
-  });
-
-  const startEditJob = (job: RecruiterJob) => {
-    setEditingJob(job);
-    setIsJobFormOpen(true);
-    setFormValue({
-      ...emptyJobFormValue,
-      title: job.title || "",
-      company: job.company || registeredCompanyName,
-      employerName: job.employer_name || recruiterName,
-      employerEmail: job.employer_email || recruiterEmail,
-      location: job.location || "",
-      salaryRange: job.salary || "",
-      currency: job.currency || "",
-      applicationDeadline: job.applicationDeadline || "",
-      workMode: job.mode || "",
-      jobType: job.type || "",
-      experience: job.experience || "",
-      description: job.description || "",
-    });
-    window.requestAnimationFrame(() => {
-      scrollToElement(jobFormRef);
-    });
-  };
-
-  const cancelEditJob = () => {
-    setEditingJob(null);
-    resetForm();
+  const handleConfirmReject = async (payload: {
+    rejectionTags: string[];
+    rejectionNote: string | null;
+  }) => {
+    if (!rejectingApp) return;
+    setRejectSubmitting(true);
+    try {
+      await handleUpdateAppStatus(rejectingApp.jobId, rejectingApp.id, "REJECTED", {
+        rejectionTags: payload.rejectionTags,
+        rejectionNote: payload.rejectionNote,
+        isBlind: rejectingApp.isBlind,
+      });
+      const rejectedId = rejectingApp.id;
+      setRejectingApp(null);
+      if (reviewingApp && String(reviewingApp.id) === String(rejectedId)) {
+        setReviewingApp(null);
+      }
+    } finally {
+      setRejectSubmitting(false);
+    }
   };
 
   const openJobHistory = async (job: RecruiterJob) => {
@@ -696,6 +609,16 @@ const RecruiterDashboard: React.FC = () => {
       experience: historyJob.experience || "",
       applicationDeadline: historyJob.applicationDeadline || "",
       description: historyJob.description || "",
+      slaDays: historyJob.slaDays,
+      blindModeEnabled: historyJob.blindModeEnabled,
+      microTaskTitle: historyJob.microTask?.title,
+      microTaskFormat: historyJob.microTask?.taskFormat,
+      microTaskCodeLanguage: historyJob.microTask?.codeLanguage ?? undefined,
+      microTaskDurationMinutes: historyJob.microTask?.durationMinutes,
+      microTaskPrompt: historyJob.microTask?.prompt,
+      microTaskStarterCode: historyJob.microTask?.starterCode ?? undefined,
+      microTaskFallbackDefenseQuestion: historyJob.microTask?.fallbackDefenseQuestion,
+      microTaskEvaluationRubric: historyJob.microTask?.evaluationRubric ?? undefined,
     };
 
     return [
@@ -714,35 +637,6 @@ const RecruiterDashboard: React.FC = () => {
         createdAt: log.createdAt,
       })),
     ];
-  };
-
-  const handleSubmitJob = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    if (!validateForm()) {
-      toast.error(t("recruiter.toast.required"));
-      return;
-    }
-
-    if (!token) return;
-
-    setSubmitting(true);
-    try {
-      if (editingJob) {
-        await recruiterApi.updateJob(token, editingJob.id, buildJobPayload());
-        toast.success(t("recruiter.toast.updateSuccess"));
-        setEditingJob(null);
-      } else {
-        await recruiterApi.createJob(token, buildJobPayload());
-        toast.success(t("recruiter.toast.createSuccess"));
-      }
-      resetForm();
-      await loadJobs();
-    } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : t("recruiter.toast.createError"));
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   const updateJobHidden = async (job: RecruiterJob, hidden: boolean) => {
@@ -819,21 +713,60 @@ const RecruiterDashboard: React.FC = () => {
   const renderApplicationSortableHeader = (key: ApplicationSortKey, label: string, className = "") =>
     renderSortableHeader(key, label, applicationSort, setApplicationSort, className);
 
-  const renderApplicationAction = (application: CandidateApplication, status: "ACCEPTED" | "REJECTED") => {
-    const isApprove = status === "ACCEPTED";
-    const label = t(isApprove ? "recruiter.applications.approve" : "recruiter.applications.reject");
-    const Icon = isApprove ? CheckCircle2 : XCircle;
+  const renderApplicationActions = (application: CandidateApplication) => {
+    const allowed = getAllowedRecruiterTransitions(application);
+    const isMaskedBlind = Boolean(application.isBlind && !application.applicantEmail);
 
     return (
-      <ActionIconButton
-        icon={Icon}
-        label={label}
-        variantStyle={isApprove ? "approve" : "reject"}
-        disabled={actionId === application.id}
-        onClick={() => handleUpdateAppStatus(application.jobId, application.id, status)}
-      />
+      <div className="flex flex-wrap justify-center gap-2">
+        {allowed.includes("SHORTLISTED") && (
+          <ActionIconButton
+            icon={Unlock}
+            label={t(
+              isMaskedBlind ? "microTask.cta.shortlistAndUnmask" : "microTask.cta.shortlist",
+            )}
+            variantStyle="view"
+            disabled={actionId === application.id}
+            onClick={() =>
+              handleUpdateAppStatus(application.jobId, application.id, "SHORTLISTED", {
+                isBlind: application.isBlind,
+              })
+            }
+          />
+        )}
+        {allowed.includes("ACCEPTED") && (
+          <ActionIconButton
+            icon={CheckCircle2}
+            label={t("microTask.cta.acceptCandidate")}
+            variantStyle="approve"
+            disabled={actionId === application.id}
+            onClick={() =>
+              handleUpdateAppStatus(application.jobId, application.id, "ACCEPTED", {
+                isBlind: application.isBlind,
+              })
+            }
+          />
+        )}
+        {allowed.includes("REJECTED") && (
+          <ActionIconButton
+            icon={XCircle}
+            label={t("microTask.cta.rejectCandidate")}
+            variantStyle="reject"
+            disabled={actionId === application.id}
+            onClick={() => setRejectingApp(application)}
+          />
+        )}
+      </div>
     );
   };
+
+  const filteringJobTitle = useMemo(() => {
+    if (!appFilterJobId) return null;
+    const matchedJob = jobs.find((job) => String(job.id) === appFilterJobId);
+    if (matchedJob?.title) return matchedJob.title;
+    const matchedOverdue = slaStatus?.overdueJobs.find((item) => String(item.jobId) === appFilterJobId);
+    return matchedOverdue?.jobTitle ?? `#${appFilterJobId}`;
+  }, [appFilterJobId, jobs, slaStatus?.overdueJobs]);
 
   if (isLoading) {
     return (
@@ -864,8 +797,17 @@ const RecruiterDashboard: React.FC = () => {
               <h1 className="text-2xl font-bold text-white sm:text-3xl">{uiText("recruiter.title", t("recruiter.title"))}</h1>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-blue-100/90">{t("recruiter.description")}</p>
             </div>
-            <Button type="button" variant="outline" className="w-full gap-2 border-transparent bg-white text-slate-900 shadow-sm hover:bg-slate-50 sm:w-auto" onClick={loadJobs} disabled={loadingJobs}>
-              {loadingJobs ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full gap-2 border-transparent bg-white text-slate-900 shadow-sm hover:bg-slate-50 sm:w-auto"
+              onClick={() => {
+                loadJobs();
+                loadSlaStatus();
+              }}
+              disabled={loadingJobs || loadingSlaStatus}
+            >
+              {loadingJobs || loadingSlaStatus ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               {t("common.refresh")}
             </Button>
           </div>
@@ -874,6 +816,25 @@ const RecruiterDashboard: React.FC = () => {
       <SanityPageSections routePath="/recruiter" placement="afterHero" />
 
       <section className="container mx-auto max-w-6xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-4 sm:py-8">
+        <div ref={slaBannerRef}>
+          <RecruiterSlaBanner
+            slaStatus={slaStatus}
+            loading={loadingSlaStatus}
+            onViewOverdueJob={(jobId) => {
+              setAppFilterJobId(String(jobId));
+              setAppFilterStatus("OVERDUE");
+              setIsApplicationsOpen(true);
+              window.requestAnimationFrame(() => scrollToElement(applicationsRef));
+            }}
+            onViewAllOverdue={() => {
+              setAppFilterJobId(null);
+              setAppFilterStatus("OVERDUE");
+              setIsApplicationsOpen(true);
+              window.requestAnimationFrame(() => scrollToElement(applicationsRef));
+            }}
+          />
+        </div>
+
         {/* Thống kê */}
         <div className="space-y-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{uiText("recruiter.stats.jobStatsTitle", t("recruiter.stats.jobStatsTitle"))}</h2>
@@ -959,217 +920,103 @@ const RecruiterDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Form tạo việc làm mới */}
-        <Card ref={jobFormRef}>
-          <CardHeader className="p-0">
-            <button
-              type="button"
-              className="flex w-full items-center justify-between gap-4 rounded-t-lg p-6 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              onClick={() => setIsJobFormOpen((current) => !current)}
-              aria-expanded={isJobFormOpen}
-            >
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <PlusCircle className="h-5 w-5 text-primary" />
-                {editingJob ? t("recruiter.form.editTitle") : t("recruiter.form.title")}
-              </CardTitle>
-              <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${isJobFormOpen ? "rotate-180" : ""}`} />
-            </button>
-          </CardHeader>
-          {isJobFormOpen && (
-          <CardContent>
-            <form className="grid gap-5 md:grid-cols-2 xl:grid-cols-4" onSubmit={handleSubmitJob}>
-              {!loadingCompanyProfile && !companyProfile && (
-                <div className="md:col-span-2 xl:col-span-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                  {t("recruiter.form.companyProfileRequired")}
+        {/* Hiring Studio Launchpad Card */}
+        <Card className="overflow-hidden border-blue-200 bg-white shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="inline-flex items-center gap-1.5 border border-blue-200 bg-blue-50 text-[#0F3EA3] hover:bg-blue-50">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {t("hiringStudio.launchpadBadge")}
+                  </Badge>
+                  {isPartner ? (
+                    <Badge className="inline-flex items-center gap-1 border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50">
+                      <Building2 className="h-3.5 w-3.5" />
+                      {t("partnerPerks.unlimitedJobsBadge")}
+                    </Badge>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigate("/purchase")}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-[#E7B008]/20 px-2.5 py-0.5 text-xs font-semibold text-[#252D37] hover:bg-[#E7B008]/30"
+                    >
+                      {t("partnerPerks.freeJobsQuotaBadge", { count: visibleJobs.length, max: 3 })}
+                    </button>
+                  )}
+                  {companyProfile && (
+                    <button
+                      type="button"
+                      onClick={() => navigate("/recruiter-verification")}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-[#252D37] transition hover:border-[#2463EB]/40 hover:bg-blue-50/60 hover:text-[#0F3EA3]"
+                    >
+                      <Building2 className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
+                      <span>{companyProfile.companyDisplayName || companyProfile.companyFullName}</span>
+                    </button>
+                  )}
                 </div>
-              )}
-
-              <div className="space-y-2">
-                <Label htmlFor="recruiter-job-title">{t("recruiter.form.jobTitle")}</Label>
-                <Input
-                  id="recruiter-job-title"
-                  value={formValue.title}
-                  onChange={(event) => updateFormValue("title", event.target.value)}
-                  placeholder={t("recruiter.form.jobTitlePlaceholder")}
-                  className="h-11 bg-white"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="recruiter-job-type">{t("recruiter.form.type")}</Label>
-                <Select value={formValue.jobType} onValueChange={(value) => updateFormValue("jobType", value)}>
-                  <SelectTrigger id="recruiter-job-type" className="h-11 bg-white">
-                    <SelectValue placeholder={t("recruiter.form.typePlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {JOB_TYPE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.labelKey ? t(option.labelKey, { defaultValue: option.label }) : option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="recruiter-job-experience">{t("recruiter.form.experience")}</Label>
-                <Select value={formValue.experience} onValueChange={(value) => updateFormValue("experience", value)}>
-                  <SelectTrigger id="recruiter-job-experience" className="h-11 bg-white">
-                    <SelectValue placeholder={t("recruiter.form.experiencePlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {defaultJobFilterOptions.experience.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.labelKey ? t(option.labelKey, { defaultValue: option.label }) : option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="recruiter-job-work-mode">{t("recruiter.form.workMode")}</Label>
-                <Select value={formValue.workMode} onValueChange={(value) => updateFormValue("workMode", value)}>
-                  <SelectTrigger id="recruiter-job-work-mode" className="h-11 bg-white">
-                    <SelectValue placeholder={t("recruiter.form.workModePlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {WORK_MODE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.labelKey ? t(option.labelKey, { defaultValue: option.label }) : option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="recruiter-employer-name">{t("recruiter.form.employerName")}</Label>
-                <Input
-                  id="recruiter-employer-name"
-                  value={formValue.employerName}
-                  readOnly
-                  className="h-11 bg-muted"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="recruiter-employer-email">{t("recruiter.form.employerEmail")}</Label>
-                <Input
-                  id="recruiter-employer-email"
-                  value={formValue.employerEmail}
-                  readOnly
-                  className="h-11 bg-muted"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="recruiter-job-company">{t("recruiter.form.company")}</Label>
-                <Input
-                  id="recruiter-job-company"
-                  value={formValue.company}
-                  placeholder={t("recruiter.form.companyPlaceholder")}
-                  readOnly
-                  className="h-11 bg-muted"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="recruiter-job-application-deadline">{t("recruiter.form.applicationDeadline")}</Label>
-                <Input
-                  id="recruiter-job-application-deadline"
-                  type="date"
-                  value={formValue.applicationDeadline}
-                  min={getLocalDateInputValue()}
-                  onChange={(event) => updateFormValue("applicationDeadline", event.target.value)}
-                  className="h-11 bg-white"
-                />
-              </div>
-
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="recruiter-job-location">{t("recruiter.form.location")}</Label>
-                <Select
-                  value={formValue.location}
-                  onValueChange={(value) => updateFormValue("location", value)}
-                  disabled={loadingCompanyProfile || companyAddressOptions.length === 0}
-                >
-                  <SelectTrigger id="recruiter-job-location" className="h-11 bg-white">
-                    <SelectValue
-                      placeholder={
-                        loadingCompanyProfile
-                          ? t("common.loading")
-                          : t("recruiter.form.branchPlaceholder")
-                      }
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {companyAddressOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">{t("recruiter.form.companyLockedHint")}</p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="recruiter-job-currency">{t("recruiter.form.currency")}</Label>
-                <Select value={formValue.currency} onValueChange={(value) => updateFormValue("currency", value)}>
-                  <SelectTrigger id="recruiter-job-currency" className="h-11 bg-white">
-                    <SelectValue placeholder={t("recruiter.form.currencyPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CURRENCY_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.labelKey ? t(option.labelKey, { defaultValue: option.label }) : option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="recruiter-job-salary-range">{t("recruiter.form.salary")}</Label>
-                <Select value={formValue.salaryRange} onValueChange={(value) => updateFormValue("salaryRange", value)}>
-                  <SelectTrigger id="recruiter-job-salary-range" className="h-11 bg-white">
-                    <SelectValue placeholder={t("recruiter.form.salaryPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SALARY_RANGE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {getSalaryRangeLabel(option)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2 md:col-span-2 xl:col-span-4">
-                <Label htmlFor="recruiter-job-description">{t("recruiter.form.jobDescription")}</Label>
-                <Textarea
-                  id="recruiter-job-description"
-                  value={formValue.description}
-                  onChange={(event) => updateFormValue("description", event.target.value)}
-                  placeholder={t("recruiter.form.jobDescriptionPlaceholder")}
-                  className="min-h-32 bg-white"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 md:col-span-2 xl:col-span-4">
-                {editingJob && (
-                  <Button type="button" variant="outline" className="w-auto" onClick={cancelEditJob} disabled={submitting}>
-                    {t("common.cancel")}
-                  </Button>
+                <div className="space-y-1">
+                  <h2 className="text-xl font-bold text-[#252D37]">
+                    {t("hiringStudio.launchpadTitle")}
+                  </h2>
+                  <p className="max-w-2xl text-sm text-slate-600">
+                    {t("hiringStudio.launchpadDesc")}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-3 text-xs font-medium text-slate-700">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#2463EB]" />
+                    {t("hiringStudio.launchpadFeature1")}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#2463EB]" />
+                    {t("hiringStudio.launchpadFeature2")}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1">
+                    <Eye className="h-3.5 w-3.5 text-[#2463EB]" />
+                    {t("hiringStudio.launchpadFeature3")}
+                  </span>
+                </div>
+                {!loadingCompanyProfile && !companyProfile && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50/90 px-3 py-2 text-xs text-slate-900">
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                      {t("recruiter.form.companyProfileRequired")}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 w-auto border-amber-400 bg-white px-3 text-xs font-semibold text-slate-900 hover:bg-amber-100"
+                      onClick={() => navigate("/recruiter-verification")}
+                    >
+                      {t("recruiter.setupCompanyCta")}
+                    </Button>
+                  </div>
                 )}
-                <Button type="submit" variant="cta" className="w-auto" disabled={submitting || loadingCompanyProfile || !companyProfile}>
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : editingJob ? <Pencil className="h-4 w-4" /> : <PlusCircle className="h-4 w-4" />}
-                  {editingJob ? t("recruiter.form.saveChanges") : t("recruiter.form.submit")}
+                {slaStatus?.postingBlockedBySla && (
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-red-700">
+                    <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {t("sla.recruiterBanner.postingLockedHint")}
+                  </p>
+                )}
+              </div>
+
+              <div className="shrink-0">
+                <Button
+                  type="button"
+                  size="lg"
+                  className="w-full bg-[#2463EB] text-white hover:bg-[#0F3EA3] lg:w-auto"
+                  disabled={loadingCompanyProfile || !companyProfile || Boolean(slaStatus?.postingBlockedBySla)}
+                  onClick={() => navigate("/recruiter/studio")}
+                >
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  {t("hiringStudio.launchpadCta")}
+                  <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </div>
-            </form>
+            </div>
           </CardContent>
-          )}
         </Card>
 
         <div ref={jobListRef}>
@@ -1309,7 +1156,25 @@ const RecruiterDashboard: React.FC = () => {
                           if (!deleted) navigate(`/jobs/${job.id}`);
                         }}
                       >
-                        <TableCell className="font-semibold text-slate-900 max-w-[200px] truncate" title={job.title || ""}>{job.title || "-"}</TableCell>
+                        <TableCell className="max-w-[240px]">
+                          <div className="truncate font-semibold text-slate-900" title={job.title || ""}>{job.title || "-"}</div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            {resolveEffectiveScreeningMode(job.blindScreeningMode, job.blindModeEnabled) !== "STANDARD_CV" && (
+                              <BlindModeBadge
+                                variant="compact"
+                                screeningMode={resolveEffectiveScreeningMode(job.blindScreeningMode, job.blindModeEnabled)}
+                                durationMinutes={job.microTask?.durationMinutes}
+                              />
+                            )}
+                            <Badge
+                              variant="outline"
+                              className="whitespace-nowrap border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-700"
+                            >
+                              <Clock className="mr-1 h-3 w-3 text-[#2463EB]" aria-hidden="true" />
+                              {t("sla.badge.commitment", { days: job.slaDays ?? 7 })}
+                            </Badge>
+                          </div>
+                        </TableCell>
                         <TableCell className="text-slate-700 max-w-[150px] truncate" title={job.type || ""}>{job.type || "-"}</TableCell>
                         <TableCell className="text-center">
                           {showingTrashedJobs ? formatDateTime(job.deleted_at, i18n.resolvedLanguage) : formatDateOnly(job.applicationDeadline, i18n.resolvedLanguage)}
@@ -1350,7 +1215,7 @@ const RecruiterDashboard: React.FC = () => {
                                   label={t("recruiter.jobs.edit")}
                                   variantStyle="show"
                                   disabled={actionId === job.id}
-                                  onClick={(e) => { e.stopPropagation(); startEditJob(job); }}
+                                  onClick={(e) => { e.stopPropagation(); navigate(`/recruiter/studio/${job.id}`); }}
                                 />
                                 <ActionIconButton
                                   icon={History}
@@ -1429,15 +1294,37 @@ const RecruiterDashboard: React.FC = () => {
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {appFilterJobId && filteringJobTitle && (
+                        <Badge
+                          variant="outline"
+                          className="flex h-10 items-center gap-1.5 border-[#2463EB]/30 bg-[#2463EB]/10 px-3 text-xs font-medium text-[#0F3EA3]"
+                        >
+                          <span className="max-w-[180px] truncate">
+                            {t("sla.recruiterBanner.filteringByJob", { title: filteringJobTitle })}
+                          </span>
+                          <button
+                            type="button"
+                            className="rounded-full p-0.5 hover:bg-[#2463EB]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2463EB]"
+                            aria-label={t("sla.recruiterBanner.clearJobFilter")}
+                            onClick={() => setAppFilterJobId(null)}
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </Badge>
+                      )}
                       <Select value={appFilterStatus} onValueChange={setAppFilterStatus}>
-                        <SelectTrigger id="app-filter-status" className="w-full sm:w-40 h-10 bg-white">
+                        <SelectTrigger id="app-filter-status" className="w-full sm:w-44 h-10 bg-white">
                           <SelectValue placeholder={t("common.status")} />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="ALL">{t("recruiter.applications.allStatuses")}</SelectItem>
                           <SelectItem value="PENDING">{t("recruiter.applications.statuses.PENDING")}</SelectItem>
+                          <SelectItem value="BLIND_REVIEW">{t("recruiter.applications.statuses.BLIND_REVIEW")}</SelectItem>
+                          <SelectItem value="OVERDUE">{t("recruiter.applications.statuses.OVERDUE")}</SelectItem>
+                          <SelectItem value="SHORTLISTED">{t("recruiter.applications.statuses.SHORTLISTED")}</SelectItem>
                           <SelectItem value="ACCEPTED">{t("recruiter.applications.statuses.APPROVED")}</SelectItem>
                           <SelectItem value="REJECTED">{t("recruiter.applications.statuses.REJECTED")}</SelectItem>
+                          <SelectItem value="EXPIRED_NO_RESPONSE">{t("recruiter.applications.statuses.EXPIRED_NO_RESPONSE")}</SelectItem>
                         </SelectContent>
                       </Select>
                       <Input
@@ -1455,9 +1342,10 @@ const RecruiterDashboard: React.FC = () => {
                           setAppSearch("");
                           setAppFilterStatus("ALL");
                           setAppFilterAppliedAt("");
+                          setAppFilterJobId(null);
                         }}
                         className="w-auto"
-                        disabled={!appSearch && appFilterStatus === "ALL" && !appFilterAppliedAt}
+                        disabled={!appSearch && appFilterStatus === "ALL" && !appFilterAppliedAt && !appFilterJobId}
                       >
                         <RotateCcw className="h-4 w-4 mr-2" />
                         {t("jobs.filters.reset")}
@@ -1472,9 +1360,56 @@ const RecruiterDashboard: React.FC = () => {
                   <p className="py-10 text-center text-sm text-muted-foreground">{t("jobs.page.emptyDescription")}</p>
                 ) : (
                   <>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                    <span className="text-slate-600">
+                      {compareSelection && compareSelection.appIds.length > 0
+                        ? t("partnerPerks.compareSelectedCount", { count: compareSelection.appIds.length })
+                        : t("partnerPerks.compareSelectHint")}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {compareSelection && compareSelection.appIds.length > 0 && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 w-auto px-2.5 text-xs"
+                          onClick={() => setCompareSelection(null)}
+                        >
+                          {t("common.cancel")}
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={isPartner ? "default" : "outline"}
+                        disabled={!compareSelection || compareSelection.appIds.length < 2}
+                        className={
+                          isPartner
+                            ? "h-8 w-auto bg-[#2463EB] px-3.5 text-xs text-white hover:bg-[#0F3EA3]"
+                            : "h-8 w-auto border-[#2463EB]/30 bg-white px-3.5 text-xs text-[#0F3EA3]"
+                        }
+                        onClick={() => {
+                          if (!isPartner) {
+                            toast.info(t("partnerPerks.partnerOnlyToast"));
+                            navigate("/purchase");
+                            return;
+                          }
+                          setCompareDialogOpen(true);
+                        }}
+                      >
+                        {isPartner ? (
+                          <Columns2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <Lock className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        {t("partnerPerks.compareButtonCta")}
+                      </Button>
+                    </div>
+                  </div>
                   <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-10 text-center">#</TableHead>
                     {renderApplicationSortableHeader("applicant", t("recruiter.applications.applicant"))}
                     {renderApplicationSortableHeader("jobTitle", t("recruiter.applications.jobTitle"))}
                     <TableHead>{t("profile.cv_title")}</TableHead>
@@ -1484,40 +1419,189 @@ const RecruiterDashboard: React.FC = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paginatedApplications.items.map((app) => (
-                    <TableRow key={app.id}>
-                      <TableCell className="max-w-[200px] truncate">
-                        <div className="font-medium truncate" title={app.applicantName || undefined}>{app.applicantName || t("recruiter.applications.applicant")}</div>
-                        <div className="text-xs text-muted-foreground truncate" title={app.applicantEmail}>{app.applicantEmail}</div>
-                      </TableCell>
-                      <TableCell className="max-w-[200px] truncate" title={app.jobTitle}>
-                        {app.jobTitle}
-                      </TableCell>
-                      <TableCell>
-                        <a
-                          href={app.appliedCvUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
-                        >
-                          <FileText className="h-4 w-4" />
-                          {t("recruiter.applications.viewCv")}
-                        </a>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={getReviewStatusBadgeClassName(app.status)}>
-                          {t(`recruiter.applications.statuses.${getReviewStatusTranslationKey(app.status)}`)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-slate-500 text-xs">{formatDateTime(app.appliedAt, i18n.resolvedLanguage)}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap justify-center gap-2">
-                          {app.status !== "ACCEPTED" && renderApplicationAction(app, "ACCEPTED")}
-                          {app.status !== "REJECTED" && renderApplicationAction(app, "REJECTED")}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {paginatedApplications.items.map((app) => {
+                    const isMaskedBlind = Boolean(app.isBlind && !app.applicantEmail);
+                    const useCockpit = Boolean(
+                      app.hasBlindCv ||
+                        app.vivaSummary ||
+                        (app.blindScreeningMode &&
+                          app.blindScreeningMode !== "MICRO_TASK" &&
+                          app.blindScreeningMode !== "STANDARD_CV"),
+                    );
+                    const hasMicroTaskSubmission = Boolean(!useCockpit && (app.isBlind || app.microTaskSummary));
+                    const authLevel = app.microTaskSummary?.authenticityLevel;
+                    const AuthIcon =
+                      authLevel === "HIGH"
+                        ? ShieldCheck
+                        : authLevel === "LOW"
+                          ? ShieldAlert
+                          : AlertTriangle;
+                    const showSlaChip =
+                      Boolean(app.slaDeadlineAt) &&
+                      (app.status === "PENDING" ||
+                        app.status === "REVIEWED" ||
+                        app.status === "BLIND_REVIEW" ||
+                        app.status === "OVERDUE");
+                    const slaInfo = showSlaChip ? getSlaRemainingInfo(app.slaDeadlineAt) : null;
+
+                    const appIdNum = Number(app.id);
+                    const jobIdNum = Number(app.jobId);
+                    const isSelectedForCompare =
+                      compareSelection?.jobId === jobIdNum &&
+                      compareSelection.appIds.includes(appIdNum);
+                    const toggleCompareSelect = () => {
+                      setCompareSelection((prev) => {
+                        if (!prev || prev.jobId !== jobIdNum) {
+                          return { jobId: jobIdNum, appIds: [appIdNum] };
+                        }
+                        if (prev.appIds.includes(appIdNum)) {
+                          const nextIds = prev.appIds.filter((id) => id !== appIdNum);
+                          return nextIds.length > 0 ? { jobId: jobIdNum, appIds: nextIds } : null;
+                        }
+                        if (prev.appIds.length >= 3) {
+                          toast.info(t("partnerPerks.compareMaxThree"));
+                          return prev;
+                        }
+                        return { jobId: jobIdNum, appIds: [...prev.appIds, appIdNum] };
+                      });
+                    };
+
+                    return (
+                      <TableRow key={app.id}>
+                        <TableCell className="w-10 text-center">
+                          <input
+                            type="checkbox"
+                            checked={isSelectedForCompare}
+                            onChange={toggleCompareSelect}
+                            aria-label={t("partnerPerks.compareSelectRow")}
+                            className="h-4 w-4 cursor-pointer rounded border-slate-300 text-[#2463EB] focus:ring-[#2463EB]"
+                          />
+                        </TableCell>
+                        <TableCell className="max-w-[220px]">
+                          {isMaskedBlind ? (
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-1.5 font-mono text-sm font-semibold text-[#0F3EA3]">
+                                <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                <span className="truncate">
+                                  {app.anonymousCode || t("microTask.review.anonymousCandidateLabel")}
+                                </span>
+                              </div>
+                              <div className="truncate text-xs text-muted-foreground">
+                                {t("blindMode.badge.identityMasked")}
+                              </div>
+                            </div>
+                          ) : (
+                            <div>
+                              <div className="flex items-center gap-1.5 font-medium">
+                                <span className="truncate" title={app.applicantName || undefined}>
+                                  {app.applicantName || t("recruiter.applications.applicant")}
+                                </span>
+                                {app.anonymousCode && (
+                                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600">
+                                    {app.anonymousCode}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="truncate text-xs text-muted-foreground" title={app.applicantEmail || undefined}>
+                                {app.applicantEmail || t("common.emptyValue")}
+                              </div>
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell className="max-w-[200px] truncate" title={app.jobTitle}>
+                          {app.jobTitle}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col items-start gap-1.5">
+                            {useCockpit && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-[#0F3EA3] hover:bg-[#2463EB]/10"
+                                onClick={() => setCockpitApp(app)}
+                              >
+                                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t("cockpit.openCockpitCta")}
+                              </Button>
+                            )}
+                            {hasMicroTaskSubmission && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-[#0F3EA3] hover:bg-[#2463EB]/10"
+                                onClick={() => setReviewingApp(app)}
+                              >
+                                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t("microTask.cta.reviewSubmission")}
+                              </Button>
+                            )}
+                            {!isMaskedBlind && app.appliedCvUrl ? (
+                              <a
+                                href={app.appliedCvUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                              >
+                                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t("recruiter.applications.viewCv")}
+                              </a>
+                            ) : !useCockpit && !hasMicroTaskSubmission ? (
+                              <span className="text-xs text-muted-foreground">{t("common.emptyValue")}</span>
+                            ) : null}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col items-start gap-1.5">
+                            <Badge variant="outline" className={getReviewStatusBadgeClassName(app.status)}>
+                              {t(`recruiter.applications.statuses.${getReviewStatusTranslationKey(app.status)}`)}
+                            </Badge>
+                            {app.vivaSummary && (
+                              <Badge
+                                variant="outline"
+                                className="border-emerald-200 bg-emerald-50 text-[11px] font-medium text-emerald-700"
+                              >
+                                <Award className="mr-1 h-3 w-3" aria-hidden="true" />
+                                Viva {app.vivaSummary.authenticityScore ?? 0}/100
+                              </Badge>
+                            )}
+                            {authLevel && (
+                              <Badge
+                                variant="outline"
+                                className={`text-[11px] ${getAuthenticityBadgeClassName(authLevel)}`}
+                              >
+                                <AuthIcon className="mr-1 h-3 w-3" aria-hidden="true" />
+                                {t(getAuthenticityLabelKey(authLevel))}
+                              </Badge>
+                            )}
+                            {slaInfo && (
+                              <span
+                                className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                                  slaInfo.isOverdue
+                                    ? "text-red-700"
+                                    : slaInfo.isDueSoon
+                                      ? "rounded bg-[#E7B008]/20 px-1.5 py-0.5 text-[#252D37]"
+                                      : "text-slate-600"
+                                }`}
+                              >
+                                <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                {slaInfo.isOverdue
+                                  ? t("sla.countdown.overdueBy")
+                                  : slaInfo.isDueSoon
+                                    ? t("sla.countdown.dueSoon", { hours: slaInfo.hoursRemaining })
+                                    : slaInfo.hoursRemaining < 24
+                                      ? t("sla.countdown.remainingHours", { hours: slaInfo.hoursRemaining })
+                                      : t("sla.countdown.remainingDays", { days: slaInfo.daysRemaining })}
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-slate-500 text-xs">{formatDateTime(app.appliedAt, i18n.resolvedLanguage)}</TableCell>
+                        <TableCell>{renderApplicationActions(app)}</TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
               <PaginationControls
@@ -1562,17 +1646,41 @@ const RecruiterDashboard: React.FC = () => {
                     <div className="text-xs text-muted-foreground">{formatDateTime(version.createdAt, i18n.resolvedLanguage)}</div>
                   </div>
                   <div className="grid gap-3 md:grid-cols-2">
-                    {JOB_SNAPSHOT_FIELDS.map((field) => {
+                    {[
+                      ...JOB_SNAPSHOT_FIELDS,
+                      ...MICRO_TASK_SNAPSHOT_FIELDS.filter(
+                        (field) =>
+                          version.changedFields.includes(field) ||
+                          (version.data[field] !== undefined &&
+                            version.data[field] !== null &&
+                            String(version.data[field]).trim() !== ""),
+                      ),
+                    ].map((field) => {
                       const changed = version.changedFields.includes(field);
+                      const rawValue = version.data[field];
+                      const displayValue =
+                        typeof rawValue === "boolean"
+                          ? rawValue
+                            ? t("common.yes")
+                            : t("common.no")
+                          : rawValue !== undefined && rawValue !== null && String(rawValue) !== ""
+                            ? String(rawValue)
+                            : "-";
+                      const fullWidth =
+                        field === "description" ||
+                        field === "microTaskPrompt" ||
+                        field === "microTaskStarterCode" ||
+                        field === "microTaskFallbackDefenseQuestion" ||
+                        field === "microTaskEvaluationRubric";
                       return (
                         <div
                           key={field}
                           className={`rounded-md border p-3 text-sm transition-colors ${
                             changed ? "border-orange-300 bg-orange-50 text-orange-950" : "border-slate-200 bg-slate-50 text-slate-700"
-                          } ${field === "description" ? "md:col-span-2" : ""}`}
+                          } ${fullWidth ? "md:col-span-2" : ""}`}
                         >
                           <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{field}</div>
-                          <div className="whitespace-pre-wrap break-words">{String(version.data[field] || "-")}</div>
+                          <div className="whitespace-pre-wrap break-words">{displayValue}</div>
                         </div>
                       );
                     })}
@@ -1608,6 +1716,64 @@ const RecruiterDashboard: React.FC = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {token && (
+        <BlindSubmissionReviewDialog
+          open={Boolean(reviewingApp)}
+          token={token}
+          application={reviewingApp}
+          actionBusy={Boolean(reviewingApp && actionId === reviewingApp.id)}
+          onOpenChange={(open) => {
+            if (!open) setReviewingApp(null);
+          }}
+          onShortlist={async (app) => {
+            await handleUpdateAppStatus(app.jobId, app.id, "SHORTLISTED", { isBlind: app.isBlind });
+          }}
+          onAccept={async (app) => {
+            await handleUpdateAppStatus(app.jobId, app.id, "ACCEPTED", { isBlind: app.isBlind });
+          }}
+          onRequestReject={(app) => setRejectingApp(app)}
+        />
+      )}
+
+      {token && (
+        <BlindAssessmentCockpitDialog
+          open={Boolean(cockpitApp)}
+          onOpenChange={(open) => {
+            if (!open) setCockpitApp(null);
+          }}
+          token={token}
+          jobId={cockpitApp ? Number(cockpitApp.jobId) : null}
+          applicationId={cockpitApp ? Number(cockpitApp.id) : null}
+          onStatusUpdated={() => {
+            void Promise.all([loadApplications(), loadSlaStatus()]);
+          }}
+          onRequestReject={(appId) => {
+            const matched = applications.find((item) => Number(item.id) === appId) ?? cockpitApp;
+            if (matched) setRejectingApp(matched);
+          }}
+        />
+      )}
+
+      {token && (
+        <BlindCandidateCompareDialog
+          open={compareDialogOpen}
+          onOpenChange={setCompareDialogOpen}
+          token={token}
+          jobId={compareSelection?.jobId ?? null}
+          applicationIds={compareSelection?.appIds ?? []}
+        />
+      )}
+
+      <RejectionFeedbackDialog
+        open={Boolean(rejectingApp)}
+        application={rejectingApp}
+        submitting={rejectSubmitting}
+        onOpenChange={(open) => {
+          if (!open) setRejectingApp(null);
+        }}
+        onConfirm={handleConfirmReject}
+      />
+
       <SanityPageSections routePath="/recruiter" placement="bottom" />
     </main>
   );

@@ -1,4 +1,5 @@
 import { apiRequest } from "@/api/client";
+import type { SlaMetrics } from "@/api/microTask";
 
 export type CompanyProfile = {
   id: string | number;
@@ -20,6 +21,8 @@ export type CompanyProfile = {
   mapUrl?: string | null;
   createdAt?: string;
   updatedAt?: string;
+  slaMetrics?: SlaMetrics | null;
+  partnerActive?: boolean | null;
 };
 
 export const companyApi = {

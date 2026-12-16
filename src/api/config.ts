@@ -7,7 +7,17 @@ export type CategoryKey =
   | "DISTRICTS"
   | "WARDS"
   | "COMPANIES"
-  | "CURRENCIES";
+  | "CURRENCIES"
+  | "REJECTION_REASONS";
+
+export const DEFAULT_REJECTION_REASON_CODES = [
+  "SKILL_GAP_TECHNICAL",
+  "LACK_OF_PROBLEM_SOLVING",
+  "COMMUNICATION_CLARITY",
+  "POSITION_FILLED",
+  "REQUIREMENT_MISMATCH",
+  "INCOMPLETE_MICRO_TASK",
+] as const;
 
 export type CategoryOption = {
   id: string | number;
@@ -74,5 +84,14 @@ export const configApi = {
     apiRequest<void>(`/api/recruiter/form-fields/${encodeURIComponent(String(id))}`, {
       method: "DELETE",
       headers: authHeaders(token),
+    }),
+
+  getRawSiteConfig: () => apiRequest<Record<string, unknown>>("/api/site-config"),
+
+  saveRawSiteConfig: (token: string, config: Record<string, unknown>) =>
+    apiRequest<Record<string, unknown>>("/api/admin/site-config", {
+      method: "PUT",
+      headers: authHeaders(token),
+      body: JSON.stringify(config),
     }),
 };

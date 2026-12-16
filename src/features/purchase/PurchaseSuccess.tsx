@@ -13,6 +13,7 @@ import {
 
 type PurchaseSuccessProps = {
   order: OrderResponse;
+  isPartner?: boolean;
   orderPlanName: (item: OrderResponse) => string;
   formatPrice: (amount: number) => string;
   onManageMembership: () => void;
@@ -20,6 +21,7 @@ type PurchaseSuccessProps = {
 
 export const PurchaseSuccess = ({
   order,
+  isPartner = false,
   orderPlanName,
   formatPrice,
   onManageMembership,
@@ -34,14 +36,14 @@ export const PurchaseSuccess = ({
       <span className="mx-auto mb-[18px] flex size-[72px] items-center justify-center rounded-full bg-emerald-50 text-emerald-700 [&>svg]:size-9">
         <CheckCircle2 className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
       </span>
-      <MemberBadge size="sm" />
+      <MemberBadge size="sm" role={isPartner ? "RECRUITER" : "CANDIDATE"} />
       <h2
         className="text-balance text-[clamp(24px,2.5vw,30px)] font-bold leading-tight tracking-[-0.035em]"
         id="success-receipt-title"
       >
-        {t("welcomeMember")}
+        {t(isPartner ? "partnerWelcome" : "welcomeMember")}
       </h2>
-      <p>{t("successMessage")}</p>
+      <p>{t(isPartner ? "partnerSuccessMessage" : "successMessage")}</p>
       <dl className="mt-7 grid gap-4 rounded-lg border border-border bg-primary/[0.03] p-4 text-left text-xs md:p-5 [&>div]:flex [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-5 [&_dt]:text-slate-600 [&_dd]:min-w-0 [&_dd]:text-right [&_dd]:font-semibold [&_dd]:[overflow-wrap:anywhere]">
         <div>
           <dt>{t("orderCode")}</dt>
@@ -76,18 +78,39 @@ export const PurchaseSuccess = ({
         </div>
       </dl>
       <div className="mt-6 grid gap-3">
-        <Button className={purchaseButtonClassName} asChild>
-          <Link to="/profile">
-            {t("viewProfile")}
-            <ArrowRight className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
-          </Link>
-        </Button>
-        <Button
-          className={cn(purchaseButtonClassName, purchaseOutlineButtonClassName)}
-          onClick={onManageMembership}
-        >
-          {t("manageMembership")}
-        </Button>
+        {isPartner ? (
+          <>
+            <Button className={purchaseButtonClassName} asChild>
+              <Link to="/recruiter-verification">
+                {t("setupCompanyProfileNow")}
+                <ArrowRight className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button
+              className={cn(purchaseButtonClassName, purchaseOutlineButtonClassName)}
+              asChild
+            >
+              <Link to="/recruiter">
+                {t("setupCompanyLaterDashboard")}
+              </Link>
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button className={purchaseButtonClassName} asChild>
+              <Link to="/profile">
+                {t("viewProfile")}
+                <ArrowRight className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button
+              className={cn(purchaseButtonClassName, purchaseOutlineButtonClassName)}
+              onClick={onManageMembership}
+            >
+              {t("manageMembership")}
+            </Button>
+          </>
+        )}
       </div>
     </section>
   );

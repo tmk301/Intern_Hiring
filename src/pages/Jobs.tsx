@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Briefcase, CalendarDays, Loader2, MapPin } from "lucide-react";
+import { Briefcase, CalendarDays, Loader2, MapPin, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,11 @@ import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 import { useSanityManagedInterface } from "@/lib/sanityInterfaceText";
 import { FavoriteJobButton } from "@/components/jobs/FavoriteJobButton";
 import { ApplyJobDialog } from "@/components/jobs/ApplyJobDialog";
+import { BlindOneClickApplyDialog } from "@/components/jobs/BlindOneClickApplyDialog";
+import { BlindModeBadge } from "@/components/jobs/BlindModeBadge";
+import { resolveEffectiveScreeningMode } from "@/api/blindPassport";
+import { SlaReputationBadge } from "@/components/jobs/SlaReputationBadge";
+import { stripMarkdownToPlainText } from "@/lib/formatters";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { formatDateOnly, getErrorMessage } from "@/lib/formatters";
 import { filterJobs, matchesDistrict, matchesWard } from "@/lib/jobFilters";
@@ -58,6 +63,7 @@ const Jobs: React.FC = () => {
   const { text: uiText, pageContent } = useSanityManagedInterface("/jobs");
   const { isJobFavorited, syncFavoriteInCache } = useFavoriteJobs();
   const [applyJobId, setApplyJobId] = useState<string | number | null>(null);
+  const [blindApplyJob, setBlindApplyJob] = useState<PublicJobPost | null>(null);
   const [selectedCvId, setSelectedCvId] = useState<string>("");
   const [isApplying, setIsApplying] = useState(false);
 
@@ -173,7 +179,7 @@ const Jobs: React.FC = () => {
     }
   };
 
-  const handleOpenApplyModal = (jobId: string | number) => {
+  const handleOpenApplyModal = (job: PublicJobPost) => {
     if (!user || !token) {
       toast.info(t("jobs.toast.loginRequired"));
       navigate("/login");
@@ -183,10 +189,24 @@ const Jobs: React.FC = () => {
       toast.error(t("jobs.toast.candidateOnly"));
       return;
     }
+    const screeningMode = resolveEffectiveScreeningMode(job.blindScreeningMode, job.blindModeEnabled);
+    if (screeningMode === "MICRO_TASK") {
+      navigate(`/jobs/${job.id}/micro-task`);
+      return;
+    }
+    if (screeningMode === "BLIND_CV_WITH_VIVA" || screeningMode === "BLIND_CV_ONLY") {
+      setBlindApplyJob(job);
+      return;
+    }
     const defaultCv = user.cvList?.find((cv) => cv.isDefault) ?? user.cvList?.[0];
     setSelectedCvId(defaultCv?.id ?? "");
-    setApplyJobId(jobId);
+    setApplyJobId(job.id);
   };
+
+  const activeApplyJob = useMemo(
+    () => (applyJobId ? jobs.find((item) => String(item.id) === String(applyJobId)) ?? null : null),
+    [applyJobId, jobs],
+  );
 
   const submitApplication = async () => {
     if (!applyJobId || !selectedCvId || !token) return;
@@ -255,7 +275,10 @@ const Jobs: React.FC = () => {
         ) : (
           <div className="space-y-6">
             <div className="grid gap-4 md:grid-cols-2 min-h-[400px]">
-              {paginatedJobs.items.map((job) => (
+              {paginatedJobs.items.map((job) => {
+                const screeningMode = resolveEffectiveScreeningMode(job.blindScreeningMode, job.blindModeEnabled);
+                const isBlindJob = screeningMode !== "STANDARD_CV";
+                return (
                 <Card
                   key={job.id}
                   className="group relative overflow-hidden flex flex-col h-full hover:shadow-medium shadow-soft border bg-card transition-smooth hover:-translate-y-1"
@@ -308,6 +331,17 @@ const Jobs: React.FC = () => {
                     </CardHeader>
                     <CardContent className="space-y-4 flex-1">
                       <div className="flex flex-wrap gap-2">
+                        {isBlindJob && (
+                          <BlindModeBadge
+                            screeningMode={screeningMode}
+                            durationMinutes={job.microTask?.durationMinutes}
+                          />
+                        )}
+                        <SlaReputationBadge
+                          slaDays={job.slaDays}
+                          slaMetrics={job.slaMetrics}
+                          variant="compact"
+                        />
                         {job.type && <Badge variant="secondary" className="rounded-full px-3 py-1">{JOB_TYPE_OPTIONS.find(o => o.value === job.type)?.labelKey ? t(JOB_TYPE_OPTIONS.find(o => o.value === job.type)!.labelKey!) : job.type}</Badge>}
                         {job.salary && (
                            <Badge variant="secondary" className="rounded-full px-3 py-1">
@@ -319,7 +353,7 @@ const Jobs: React.FC = () => {
                       </div>
                       {job.description && (
                         <p className="line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-slate-600" style={{color: pageContent.jobCardTextColor ? String(pageContent.jobCardTextColor) : undefined}}>
-                          {job.description}
+                          {stripMarkdownToPlainText(job.description)}
                         </p>
                       )}
                     </CardContent>
@@ -330,19 +364,25 @@ const Jobs: React.FC = () => {
                     <CardFooter className="relative bg-slate-50/50 border-t p-4 flex justify-end z-10">
                       <Button
                         variant="cta"
-                        className="bg-primary text-primary-foreground hover:bg-primary-dark w-auto px-5"
+                        className="bg-primary text-primary-foreground hover:bg-primary-dark w-auto gap-1.5 px-5"
                         style={{
                           backgroundColor: pageContent.applyButtonBackgroundColor ? String(pageContent.applyButtonBackgroundColor) : undefined,
                           color: pageContent.applyButtonTextColor ? String(pageContent.applyButtonTextColor) : undefined,
                         }}
-                        onClick={() => handleOpenApplyModal(job.id)}
+                        onClick={() => handleOpenApplyModal(job)}
                       >
-                        {uiText("jobs.apply.button", t("jobs.apply.button"))}
+                        {isBlindJob && <ShieldCheck className="h-4 w-4 shrink-0" />}
+                        {screeningMode === "MICRO_TASK"
+                          ? t("microTask.cta.startTask")
+                          : isBlindJob
+                            ? t("blindPassport.oneClick.submitButton")
+                            : uiText("jobs.apply.button", t("jobs.apply.button"))}
                       </Button>
                     </CardFooter>
                   )}
                 </Card>
-              ))}
+                );
+              })}
             </div>
             <PaginationControls
               page={jobPage}
@@ -369,6 +409,15 @@ const Jobs: React.FC = () => {
         onSelectCv={setSelectedCvId}
         onSubmit={submitApplication}
         isSubmitting={isApplying}
+        slaDays={activeApplyJob?.slaDays}
+      />
+
+      <BlindOneClickApplyDialog
+        open={Boolean(blindApplyJob)}
+        onOpenChange={(open) => {
+          if (!open) setBlindApplyJob(null);
+        }}
+        job={blindApplyJob}
       />
 
       <Dialog open={!!updateCoordJob} onOpenChange={(open) => !open && setUpdateCoordJob(null)}>

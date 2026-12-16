@@ -149,7 +149,7 @@ const AdminUserProfile: React.FC = () => {
     <main className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <SanityPageSections routePath="/admin/users/:userId" placement="top" />
       <div className="container mx-auto max-w-5xl px-4 py-6">
-        <Button variant="ghost" className="mb-4" onClick={() => navigate("/admin")}>
+        <Button variant="ghost" className="-ml-2 mb-4 px-2.5" onClick={() => navigate("/admin")}>
           <ArrowLeft className="h-4 w-4" />
           {t("common.back")}
         </Button>

@@ -113,7 +113,7 @@ const AdminCompanyReview: React.FC = () => {
         <div className="container mx-auto px-4">
           <Button
             variant="ghost"
-            className="mb-6 text-white hover:bg-white/10 hover:text-white/80"
+            className="-ml-2 mb-6 px-2.5 text-white hover:bg-white/10 hover:text-white/80"
             onClick={() => {
               if (isModeratorRole(user?.role)) {
                 navigate("/moderator");

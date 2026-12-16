@@ -1,20 +1,28 @@
 import React from "react";
-import { Crown } from "lucide-react";
+import { BadgeCheck, Crown } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/context/AuthContext";
+import { isRecruiterRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 interface MemberBadgeProps {
   className?: string;
   size?: "sm" | "md" | "lg";
   showText?: boolean;
+  role?: string | null;
 }
 
 export const MemberBadge: React.FC<MemberBadgeProps> = ({
   className,
   size = "md",
   showText = true,
+  role,
 }) => {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const effectiveRole = role !== undefined ? role : user?.role;
+  const isPartner = isRecruiterRole(effectiveRole);
+
   const sizeClasses = {
     sm: "h-5 gap-1 px-1.5 text-[10px]",
     md: "h-6 gap-1.5 px-2 text-[11px]",
@@ -27,6 +35,10 @@ export const MemberBadge: React.FC<MemberBadgeProps> = ({
     lg: "h-4 w-4",
   };
 
+  const badgeTitle = isPartner ? t("nav.partnerBadgeLabel") : t("nav.memberBadgeLabel");
+  const badgeText = isPartner ? t("nav.partnerBadgeShort") : t("nav.memberBadgeShort");
+  const Icon = isPartner ? BadgeCheck : Crown;
+
   return (
     <span
       className={cn(
@@ -35,11 +47,11 @@ export const MemberBadge: React.FC<MemberBadgeProps> = ({
         sizeClasses[size],
         className,
       )}
-      title={t("nav.memberBadgeLabel")}
+      title={badgeTitle}
       role={showText ? undefined : "img"}
-      aria-label={showText ? undefined : t("nav.memberBadgeLabel")}
+      aria-label={showText ? undefined : badgeTitle}
     >
-      <Crown
+      <Icon
         className={cn(
           "shrink-0 text-amber-700 dark:text-amber-300",
           iconSizes[size],
@@ -47,7 +59,7 @@ export const MemberBadge: React.FC<MemberBadgeProps> = ({
         strokeWidth={1.8}
         aria-hidden="true"
       />
-      {showText && <span>Member</span>}
+      {showText && <span>{badgeText}</span>}
     </span>
   );
 };

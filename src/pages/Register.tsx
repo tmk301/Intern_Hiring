@@ -7,6 +7,7 @@ import * as z from "zod";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { authApi } from "@/api/auth";
 import { USER_ROLES } from "@/lib/roles";
 import {
   defaultManagedSiteConfig,
@@ -72,6 +73,7 @@ const Register = () => {
   const [isResending, setIsResending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
+  const [verificationType, setVerificationType] = useState<"signup" | "magiclink">("signup");
   const [registerHero, setRegisterHero] = useState<RegisterHeroConfig>(
     defaultManagedSiteConfig.registerHero,
   );
@@ -155,21 +157,16 @@ const Register = () => {
   const onSubmit = async (values: RegisterFormValues) => {
     setIsLoading(true);
     try {
-      const { error } = await supabase.auth.signUp({
+      const response = await authApi.registerWithOtpEmail({
         email: values.email,
         password: values.password,
-        options: {
-          data: {
-            first_name: values.firstName,
-            last_name: values.lastName,
-            phone_number: values.phoneNumber,
-            role: USER_ROLES.CANDIDATE,
-          },
-        },
+        firstName: values.firstName,
+        lastName: values.lastName,
+        phoneNumber: values.phoneNumber,
+        language: i18n.resolvedLanguage || i18n.language,
       });
 
-      if (error) throw error;
-
+      setVerificationType(response.verificationType === "magiclink" ? "magiclink" : "signup");
       setPendingEmail(values.email);
       tokenForm.reset();
       toast.success(t("register.tokenSent"));
@@ -186,7 +183,7 @@ const Register = () => {
       const { data, error } = await supabase.auth.verifyOtp({
         email: pendingEmail,
         token,
-        type: "signup",
+        type: verificationType,
       });
 
       if (error) throw error;
@@ -204,12 +201,12 @@ const Register = () => {
   const onResendToken = async () => {
     setIsResending(true);
     try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
+      const response = await authApi.resendSignupOtp({
         email: pendingEmail,
+        language: i18n.resolvedLanguage || i18n.language,
       });
 
-      if (error) throw error;
+      setVerificationType(response.verificationType === "magiclink" ? "magiclink" : "signup");
       toast.success(t("register.tokenResent"));
     } catch (error: unknown) {
       toast.error(error instanceof Error ? error.message : t("auth.systemConnectionError"));
@@ -411,7 +408,12 @@ const Register = () => {
                             <div className="relative">
                               <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                               <Input
-                                placeholder={registerHero.emailPlaceholder || t("login.emailPlaceholder")}
+                                placeholder={
+                                  registerHero.emailPlaceholder &&
+                                  registerHero.emailPlaceholder.trim().toLowerCase() !== "ten@example.com"
+                                    ? registerHero.emailPlaceholder
+                                    : t("login.emailPlaceholder")
+                                }
                                 className="h-9 pl-10"
                                 {...field}
                               />

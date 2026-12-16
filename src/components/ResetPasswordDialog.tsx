@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
+import { authApi } from "@/api/auth";
 import { toast } from "sonner";
 import { KeyRound, Loader2, RotateCcw } from "lucide-react";
 
@@ -25,7 +26,7 @@ const RECOVERY_TOKEN_LENGTH = 8;
 const OTP_TIMEOUT_SECONDS = 60; // Thiết lập giới hạn 60 giây ở đây
 
 export default function ResetPasswordDialog({ open, onOpenChange }: Props) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const [step, setStep] = useState<ResetStep>("email");
     const [email, setEmail] = useState("");
@@ -94,8 +95,11 @@ export default function ResetPasswordDialog({ open, onOpenChange }: Props) {
 
         try {
             const redirectTo = `${window.location.origin}/reset-password`;
-            const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-            if (error) throw error;
+            await authApi.requestPasswordRecovery({
+                email,
+                redirectTo,
+                language: i18n.resolvedLanguage || i18n.language,
+            });
 
             // LƯU THỜI ĐIỂM GỬI MÃ VÀO LOCALSTORAGE
             localStorage.setItem("otp_sent_timestamp", Date.now().toString());

@@ -20,6 +20,7 @@ import { globalLoadingEvents } from "./lib/globalLoading";
 const Home = lazy(() => import("./pages/Home"));
 const Jobs = lazy(() => import("./pages/Jobs"));
 const JobDetail = lazy(() => import("./pages/JobDetail"));
+const MicroTaskWorkspacePage = lazy(() => import("./features/microtask/MicroTaskWorkspacePage"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
@@ -31,6 +32,8 @@ const AdminCompanyReview = lazy(() => import("./pages/AdminCompanyReview"));
 const AdminUserProfile = lazy(() => import("./pages/AdminUserProfile"));
 const CompanyProfile = lazy(() => import("./pages/CompanyProfile"));
 const RecruiterDashboard = lazy(() => import("./pages/RecruiterDashboard"));
+const HiringStudioPage = lazy(() => import("./features/studio/HiringStudioPage"));
+const BlindPassportPage = lazy(() => import("./features/passport/BlindPassportPage"));
 const RecruiterVerification = lazy(() => import("./pages/RecruiterVerification"));
 const ModeratorDashboard = lazy(() => import("./pages/ModeratorDashboard"));
 const Applications = lazy(() => import("./pages/Applications"));
@@ -219,6 +222,7 @@ const App = () => (
                       <Route path="/" element={<Home />} />
                       <Route path="/jobs" element={<Jobs />} />
                       <Route path="/jobs/:jobId" element={<JobDetail />} />
+                      <Route path="/jobs/:jobId/micro-task" element={<MicroTaskWorkspacePage />} />
                       <Route path="/auth" element={<Auth />} />
                       <Route path="/login" element={<Login />} />
                       <Route path="/register" element={<Register />} />
@@ -231,6 +235,9 @@ const App = () => (
                       <Route path="/admin/users/:userId" element={<RoleRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminUserProfile /></RoleRoute>} />
                       <Route path="/admin/company-reviews/:applicationId" element={<RoleRoute allowedRoles={[USER_ROLES.ADMIN, USER_ROLES.MODERATOR]}><AdminCompanyReview /></RoleRoute>} />
                       <Route path="/recruiter" element={<RoleRoute allowedRoles={[USER_ROLES.RECRUITER]}><RecruiterDashboard /></RoleRoute>} />
+                      <Route path="/recruiter/studio" element={<RoleRoute allowedRoles={[USER_ROLES.RECRUITER]}><HiringStudioPage /></RoleRoute>} />
+                      <Route path="/recruiter/studio/:jobId" element={<RoleRoute allowedRoles={[USER_ROLES.RECRUITER]}><HiringStudioPage /></RoleRoute>} />
+                      <Route path="/blind-passport" element={<RoleRoute allowedRoles={[USER_ROLES.CANDIDATE]}><BlindPassportPage /></RoleRoute>} />
                       <Route path="/recruiter-verification" element={<RoleRoute allowedRoles={[USER_ROLES.CANDIDATE, USER_ROLES.RECRUITER]}><RecruiterVerification /></RoleRoute>} />
                       <Route path="/moderator" element={<RoleRoute allowedRoles={[USER_ROLES.MODERATOR]}><ModeratorDashboard /></RoleRoute>} />
                       <Route path="/applications" element={<RoleRoute allowedRoles={[USER_ROLES.CANDIDATE]}><Applications /></RoleRoute>} />

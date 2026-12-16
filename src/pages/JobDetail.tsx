@@ -14,7 +14,14 @@ import {
   Loader2,
   DollarSign,
   ClipboardList,
-  GraduationCap
+  GraduationCap,
+  Clock,
+  ShieldCheck,
+  CheckCircle2,
+  Code2,
+  FileText,
+  MessageSquareQuote,
+  RotateCcw
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,11 +30,13 @@ import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { isSafeGoogleMapsEmbedUrl } from "@/lib/urlSafety";
+import { SafeMarkdownPreview } from "@/features/microtask/MicroTaskEditorPanel";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 import {
   jobApi,
   companyApi,
   candidateApi,
+  type CandidateApplication,
   type PublicJobPost,
   type CompanyProfile
 } from "@/lib/api";
@@ -39,8 +48,15 @@ import {
 } from "@/components/jobs/jobFilterConfig";
 import { FavoriteJobButton } from "@/components/jobs/FavoriteJobButton";
 import { ApplyJobDialog } from "@/components/jobs/ApplyJobDialog";
+import { BlindOneClickApplyDialog } from "@/components/jobs/BlindOneClickApplyDialog";
+import { BlindModeBadge } from "@/components/jobs/BlindModeBadge";
+import { MemberBadge } from "@/components/MemberBadge";
+import { resolveEffectiveScreeningMode } from "@/api/blindPassport";
+import { SlaReputationBadge } from "@/components/jobs/SlaReputationBadge";
+import { formatFocusTagLabel } from "@/features/studio/studioTemplates";
 import { formatCompanySize, formatDateOnly, getErrorMessage } from "@/lib/formatters";
 import { useFavoriteJobs } from "@/hooks/useFavoriteJobs";
+import { useTestMode } from "@/hooks/useTestMode";
 
 const JobDetail: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -51,8 +67,11 @@ const JobDetail: React.FC = () => {
   const { isJobFavorited, syncFavoriteInCache } = useFavoriteJobs();
 
   const [isApplyOpen, setIsApplyOpen] = useState(false);
+  const [isBlindApplyOpen, setIsBlindApplyOpen] = useState(false);
   const [selectedCvId, setSelectedCvId] = useState<string>("");
   const [isApplying, setIsApplying] = useState(false);
+  const [isResettingApp, setIsResettingApp] = useState(false);
+  const testMode = useTestMode();
 
   const normalizedRole = user?.role?.toUpperCase();
   const canViewManagedJob = Boolean(token && (normalizedRole === "ADMIN" || normalizedRole === "MODERATOR"));
@@ -84,8 +103,22 @@ const JobDetail: React.FC = () => {
     enabled: Boolean(job?.recruiterId),
   });
 
+  const { data: candidateApplications = [] } = useQuery<CandidateApplication[]>({
+    queryKey: ["candidate-applications", token],
+    queryFn: () => candidateApi.listApplications(token!),
+    enabled: Boolean(token && normalizedRole === "CANDIDATE"),
+  });
+
+  const existingApplication = job
+    ? candidateApplications.find((item) => String(item.jobId) === String(job.id)) ?? null
+    : null;
+
   const errorMsg = jobError ? getErrorMessage(jobError, t("jobs.page.loadError")) : null;
   const isFavorited = job ? isJobFavorited(job.id) : false;
+  const screeningMode = job
+    ? resolveEffectiveScreeningMode(job.blindScreeningMode, job.blindModeEnabled)
+    : "STANDARD_CV";
+  const isBlindJob = screeningMode !== "STANDARD_CV";
 
   const handleFavoriteChange = (updatedJob: PublicJobPost, nextIsFavorited: boolean) => {
     syncFavoriteInCache(updatedJob, nextIsFavorited);
@@ -102,6 +135,22 @@ const JobDetail: React.FC = () => {
       toast.error(t("jobs.apply.candidateOnly"));
       return;
     }
+    if (existingApplication) {
+      if (existingApplication.status === "IN_PROGRESS" || existingApplication.status === "AWAITING_DEFENSE") {
+        navigate(`/jobs/${job!.id}/micro-task`);
+      } else {
+        navigate("/applications");
+      }
+      return;
+    }
+    if (screeningMode === "MICRO_TASK") {
+      navigate(`/jobs/${job!.id}/micro-task`);
+      return;
+    }
+    if (screeningMode === "BLIND_CV_WITH_VIVA" || screeningMode === "BLIND_CV_ONLY") {
+      setIsBlindApplyOpen(true);
+      return;
+    }
     const defaultCv = user.cvList?.find((cv) => cv.isDefault) ?? user.cvList?.[0];
     setSelectedCvId(defaultCv?.id ?? "");
     setIsApplyOpen(true);
@@ -114,12 +163,27 @@ const JobDetail: React.FC = () => {
     try {
       await candidateApi.applyJob(token, job.id, selectedCvId);
       toast.success(t("jobs.apply.success"));
+      void queryClient.invalidateQueries({ queryKey: ["candidate-applications", token] });
       setIsApplyOpen(false);
       setSelectedCvId("");
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, t("jobs.apply.error")));
     } finally {
       setIsApplying(false);
+    }
+  };
+
+  const handleResetApplicationForTest = async () => {
+    if (!job || !token || isResettingApp) return;
+    setIsResettingApp(true);
+    try {
+      await candidateApi.resetJobApplicationForTest(token, job.id);
+      await queryClient.invalidateQueries({ queryKey: ["candidate-applications", token] });
+      toast.success(t("testMode.resetApplicationSuccess"));
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, t("testMode.resetApplicationError")));
+    } finally {
+      setIsResettingApp(false);
     }
   };
 
@@ -176,7 +240,7 @@ const JobDetail: React.FC = () => {
         <div className="container mx-auto px-4">
           <Button
             variant="ghost"
-            className="text-white hover:text-white/80 hover:bg-white/10 mb-6"
+            className="-ml-2 mb-6 px-2.5 text-white hover:bg-white/10 hover:text-white/80"
             onClick={() => navigate(-1)}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -191,7 +255,19 @@ const JobDetail: React.FC = () => {
               <p className="text-lg font-medium text-blue-100/90">
                 {company?.companyDisplayName || job.company || job.employerName || "-"}
               </p>
-              <div className="flex flex-wrap gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {isBlindJob && (
+                  <BlindModeBadge
+                    screeningMode={screeningMode}
+                    durationMinutes={job.microTask?.durationMinutes}
+                    variant="onDark"
+                  />
+                )}
+                <SlaReputationBadge
+                  slaDays={job.slaDays}
+                  slaMetrics={company?.slaMetrics ?? job.slaMetrics}
+                  variant="onDark"
+                />
                 {job.type && <Badge className="bg-white/20 text-white hover:bg-white/35 border-none shadow-sm">{jobTypeLabel}</Badge>}
                 {job.mode && <Badge className="bg-white/20 text-white hover:bg-white/35 border-none shadow-sm">{workModeLabel}</Badge>}
                 {job.experience && (
@@ -216,11 +292,39 @@ const JobDetail: React.FC = () => {
                 )}
                 <Button
                   size="lg"
-                  className="w-full md:w-auto bg-white hover:bg-white/95 text-primary font-bold px-8 shadow-md hover:shadow-lg transition-all"
+                  className="w-full md:w-auto gap-2 bg-white hover:bg-white/95 text-primary font-bold px-8 shadow-md hover:shadow-lg transition-all"
                   onClick={handleOpenApplyModal}
                 >
-                  {t("jobs.apply.button")}
+                  {isBlindJob && <ShieldCheck className="h-4 w-4 shrink-0" />}
+                  {existingApplication?.status === "IN_PROGRESS"
+                    ? t("microTask.cta.resumeTask")
+                    : existingApplication?.status === "AWAITING_DEFENSE"
+                      ? t("microTask.cta.answerDefense")
+                      : existingApplication
+                        ? t("microTask.cta.viewApplication")
+                        : screeningMode === "MICRO_TASK"
+                          ? t("microTask.cta.startTask")
+                          : isBlindJob
+                            ? t("blindPassport.oneClick.submitButton")
+                            : t("jobs.apply.button")}
                 </Button>
+                {testMode && existingApplication && (
+                  <Button
+                    type="button"
+                    size="lg"
+                    variant="outline"
+                    disabled={isResettingApp}
+                    onClick={() => void handleResetApplicationForTest()}
+                    className="w-full gap-2 border-amber-300 bg-[#E7B008] px-4 font-semibold text-[#252D37] hover:bg-[#F8CB44] md:w-auto"
+                  >
+                    {isResettingApp ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {t("testMode.resetApplicationCta")}
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -233,6 +337,112 @@ const JobDetail: React.FC = () => {
         <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
           {/* Left Side: Job Detail Content */}
           <div className="space-y-6">
+            {(screeningMode === "BLIND_CV_WITH_VIVA" || screeningMode === "BLIND_CV_ONLY") && (
+              <Card className="border-[#2463EB]/25 bg-white shadow-sm">
+                <CardHeader className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle className="flex items-center gap-2 text-lg font-bold text-slate-950">
+                      <ShieldCheck className="h-5 w-5 text-primary" />
+                      {t(`hiringStudio.modes.${screeningMode}.title`)}
+                    </CardTitle>
+                    <BlindModeBadge screeningMode={screeningMode} variant="compact" />
+                  </div>
+                  <p className="text-sm text-slate-600">
+                    {t(`hiringStudio.modes.${screeningMode}.desc`)}
+                  </p>
+                </CardHeader>
+                <Separator />
+                <CardContent className="space-y-4 pt-5 text-sm">
+                  <ul className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700">
+                    <li className="flex items-start gap-2">
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span>{t("blindPassport.oneClick.zeroLeakFooter")}</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span>{t("blindMode.jobDetail.slaPromise", { days: job.slaDays ?? 7 })}</span>
+                    </li>
+                  </ul>
+                  {job.evaluationFocusTags && job.evaluationFocusTags.length > 0 && (
+                    <div className="space-y-1.5">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        {t("cockpit.moderatorFocusTags")}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {job.evaluationFocusTags.map((tag) => (
+                          <Badge
+                            key={tag}
+                            variant="outline"
+                            className="border-blue-200 bg-blue-50 text-[#0F3EA3]"
+                          >
+                            {formatFocusTagLabel(tag, t)}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {screeningMode === "MICRO_TASK" && job.microTask && (
+              <Card className="border-[#2463EB]/25 bg-white shadow-sm">
+                <CardHeader className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle className="flex items-center gap-2 text-lg font-bold text-slate-950">
+                      <ShieldCheck className="h-5 w-5 text-primary" />
+                      {t("blindMode.jobDetail.overviewTitle")}
+                    </CardTitle>
+                    <Badge variant="outline" className="border-primary/30 bg-primary/10 text-[#0F3EA3]">
+                      <Clock className="mr-1.5 h-3.5 w-3.5" />
+                      {t("blindMode.jobDetail.durationLabel", { minutes: job.microTask.durationMinutes })}
+                    </Badge>
+                  </div>
+                  <p className="text-sm text-slate-600">{t("blindMode.jobDetail.overviewSubtitle")}</p>
+                </CardHeader>
+                <Separator />
+                <CardContent className="space-y-4 pt-5 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-slate-900">{job.microTask.title}</span>
+                    <Badge variant="secondary" className="inline-flex items-center gap-1">
+                      {job.microTask.taskFormat === "CODE_EDITOR" ? (
+                        <Code2 className="h-3.5 w-3.5" />
+                      ) : (
+                        <FileText className="h-3.5 w-3.5" />
+                      )}
+                      {job.microTask.taskFormat === "CODE_EDITOR"
+                        ? t("blindMode.jobDetail.formatCodeEditor")
+                        : t("blindMode.jobDetail.formatTextMarkdown")}
+                    </Badge>
+                    {job.microTask.codeLanguage && (
+                      <Badge variant="outline" className="font-mono text-xs">
+                        {job.microTask.codeLanguage}
+                      </Badge>
+                    )}
+                  </div>
+
+                  <ul className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>{t("blindMode.jobDetail.noCvNeeded")}</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span>{t("blindMode.jobDetail.zeroLeakPromise")}</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <MessageSquareQuote className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span>{t("blindMode.jobDetail.defenseNotice")}</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span>{t("blindMode.jobDetail.slaPromise", { days: job.slaDays ?? 7 })}</span>
+                    </li>
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
             <Card className="border-slate-100 shadow-sm">
               <CardHeader>
                 <CardTitle className="text-xl font-bold flex items-center gap-2">
@@ -242,9 +452,10 @@ const JobDetail: React.FC = () => {
               </CardHeader>
               <Separator />
               <CardContent className="pt-6">
-                <div className="prose max-w-none text-slate-700 leading-relaxed whitespace-pre-wrap">
-                  {job.description || t("jobs.page.emptyDescription")}
-                </div>
+                <SafeMarkdownPreview
+                  content={job.description || ""}
+                  emptyMessage={t("jobs.page.emptyDescription")}
+                />
               </CardContent>
             </Card>
           </div>
@@ -282,6 +493,16 @@ const JobDetail: React.FC = () => {
                   <div>
                     <span className="font-semibold text-slate-700 block">{t("jobs.page.applicationDeadline")}</span>
                     <span className="text-slate-600">{formatDateOnly(job.applicationDeadline, i18n.resolvedLanguage)}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Clock className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                  <div>
+                    <span className="font-semibold text-slate-700 block">{t("sla.companyCard.title")}</span>
+                    <span className="text-slate-600">
+                      {t("sla.companyCard.commitmentLabel", { days: job.slaDays ?? 7 })}
+                    </span>
                   </div>
                 </div>
 
@@ -333,14 +554,19 @@ const JobDetail: React.FC = () => {
                       </div>
                     )}
                     <div className="pt-1">
-                      <span className="font-bold text-slate-800 block text-base leading-tight">
-                        {company.companyDisplayName || company.companyFullName}
+                      <span className="flex flex-wrap items-center gap-1.5 font-bold text-slate-800 text-base leading-tight">
+                        <span>{company.companyDisplayName || company.companyFullName}</span>
+                        {company.partnerActive && <MemberBadge role="RECRUITER" size="sm" />}
                       </span>
                       <span className="text-slate-500 text-xs">{company.companyFullName}</span>
                     </div>
                   </div>
 
                   <div className="space-y-3 pt-2">
+                    <SlaReputationBadge
+                      slaMetrics={company.slaMetrics ?? job.slaMetrics}
+                      variant="detailed"
+                    />
                     <div className="flex items-center gap-2">
                       <Building2 className="h-4 w-4 text-slate-400 shrink-0" />
                       <span className="text-slate-600">
@@ -426,6 +652,15 @@ const JobDetail: React.FC = () => {
         onSelectCv={setSelectedCvId}
         onSubmit={submitApplication}
         isSubmitting={isApplying}
+        slaDays={job?.slaDays}
+      />
+      <BlindOneClickApplyDialog
+        open={isBlindApplyOpen}
+        onOpenChange={setIsBlindApplyOpen}
+        job={job}
+        onApplied={() => {
+          void queryClient.invalidateQueries({ queryKey: ["candidate-applications", token] });
+        }}
       />
       <SanityPageSections routePath="/jobs/:jobId" placement="bottom" />
     </main>
