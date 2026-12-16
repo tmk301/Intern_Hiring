@@ -31,8 +31,13 @@ export function FloatingChatDock() {
     [inbox, activeConversationId],
   );
 
-  // Hide floating dock for guests, when social is disabled, or when already on the full /messages page.
-  if (!isAuthenticated || !enabled || location.pathname.startsWith("/messages")) {
+  // Hide floating dock for guests, when social is disabled, on /messages, or during timed blind micro-task sessions.
+  if (
+    !isAuthenticated ||
+    !enabled ||
+    location.pathname.startsWith("/messages") ||
+    location.pathname.endsWith("/micro-task")
+  ) {
     return null;
   }
 

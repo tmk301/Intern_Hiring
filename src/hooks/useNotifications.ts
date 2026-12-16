@@ -43,7 +43,21 @@ const getNotificationPath = (notification: ApiNotification, user?: ApiUser | nul
     case "SOCIAL_SHARE":
       return "/feed?post=" + Number(notification.message);
     case "NEW_APPLICATION":
-      return isRecruiterRole(user?.role) ? "/recruiter" : "/admin?section=employer-requests";
+      return isRecruiterRole(user?.role)
+        ? notification.jobId
+          ? `/recruiter?focus=applications&jobId=${notification.jobId}`
+          : "/recruiter?focus=applications"
+        : "/admin?section=employer-requests";
+    case "NEW_BLIND_APPLICATION":
+    case "SLA_REMINDER_24H":
+      return notification.jobId
+        ? `/recruiter?focus=applications&jobId=${notification.jobId}`
+        : "/recruiter?focus=applications";
+    case "SLA_OVERDUE":
+    case "SLA_POSTING_BLOCKED":
+      return notification.jobId
+        ? `/recruiter?focus=overdue&jobId=${notification.jobId}`
+        : "/recruiter?focus=overdue";
     case "JOB_PENDING_REVIEW":
     case "JOB_APPROVED":
     case "JOB_REJECTED":
@@ -52,9 +66,12 @@ const getNotificationPath = (notification: ApiNotification, user?: ApiUser | nul
       if (isAdminRole(user?.role)) return "/admin?section=jobs";
       if (isModeratorRole(user?.role)) return "/moderator";
       return "/admin?section=jobs";
+    case "APPLICATION_SHORTLISTED":
     case "APPLICATION_ACCEPTED":
     case "APPLICATION_REJECTED":
-      return "/jobs";
+    case "APPLICATION_EXPIRED_NO_RESPONSE":
+    case "MICRO_TASK_AUTO_SUBMITTED":
+      return "/applications";
     default:
       return notification.jobId ? "/jobs" : "/profile";
   }
