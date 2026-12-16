@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { networkApi, type Conversation, type Person } from "@/api/network";
+import { networkApi, type Conversation } from "@/api/network";
 import { isApiError } from "@/api/client";
 
 export interface NetworkState {
@@ -11,7 +11,6 @@ export interface NetworkState {
   enabled: boolean;
   loading: boolean;
   failed: boolean;
-  me?: Person;
   inbox: Conversation[];
   online: boolean;
 }

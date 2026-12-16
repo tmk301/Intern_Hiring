@@ -1348,7 +1348,7 @@ const AdminDashboard: React.FC = () => {
               {t("common.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-dark"
               disabled={actionId === jobPendingDelete?.job.id}
               onClick={confirmJobDelete}
             >

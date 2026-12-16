@@ -1186,7 +1186,7 @@ const ModeratorDashboard: React.FC = () => {
               {t("common.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-dark"
               disabled={actionId === jobPendingTrash?.id}
               onClick={confirmTrashJob}
             >
@@ -1221,7 +1221,7 @@ const ModeratorDashboard: React.FC = () => {
               {t("common.cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-dark"
               disabled={actionId === jobPendingPermanentDelete?.id}
               onClick={confirmDeleteJobPermanently}
             >

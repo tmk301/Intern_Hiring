@@ -1598,7 +1598,7 @@ const RecruiterDashboard: React.FC = () => {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={actionId === jobPendingDelete?.id}>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive-dark"
               disabled={actionId === jobPendingDelete?.id}
               onClick={handleDeleteJob}
             >

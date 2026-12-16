@@ -174,7 +174,13 @@ const JobDetail: React.FC = () => {
   const todayIso = new Date().toISOString().slice(0, 10);
   const isJobExpired = Boolean(job.applicationDeadline && job.applicationDeadline.slice(0, 10) < todayIso);
   const canShareToNetwork =
-    network.enabled && job.status === "APPROVED" && !job.hidden && !job.deletedAt && !isJobExpired;
+    network.enabled &&
+    normalizedRole === "RECRUITER" &&
+    String(job.recruiterId ?? "") === String(user?.id ?? "") &&
+    job.status === "APPROVED" &&
+    !job.hidden &&
+    !job.deletedAt &&
+    !isJobExpired;
 
   return (
     <main className="min-h-screen bg-slate-50 pb-12">

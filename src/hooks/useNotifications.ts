@@ -38,6 +38,9 @@ const getNotificationPath = (notification: ApiNotification, user?: ApiUser | nul
     case "SOCIAL_ACCEPT":
       return "/network?filter=connected";
     case "SOCIAL_COMMENT":
+    case "SOCIAL_COMMENT_REPLY":
+    case "SOCIAL_MENTION":
+    case "SOCIAL_SHARE":
       return "/feed?post=" + Number(notification.message);
     case "NEW_APPLICATION":
       return isRecruiterRole(user?.role) ? "/recruiter" : "/admin?section=employer-requests";
@@ -101,9 +104,14 @@ export function useNotifications(user: ApiUser | null, token: string | null) {
   const apiNotifications = useMemo<NotificationItem[]>(() => {
     return normalizeNotificationResponse(query.data).map((notification) => {
       const read = Boolean(notification.read || notification.isRead || notification.readAt);
-      const isSocialNotice = ["SOCIAL_INVITE", "SOCIAL_ACCEPT", "SOCIAL_COMMENT"].includes(
-        notification.type || "",
-      );
+      const isSocialNotice = [
+        "SOCIAL_INVITE",
+        "SOCIAL_ACCEPT",
+        "SOCIAL_COMMENT",
+        "SOCIAL_COMMENT_REPLY",
+        "SOCIAL_MENTION",
+        "SOCIAL_SHARE",
+      ].includes(notification.type || "");
 
       return {
         id: String(notification.id),

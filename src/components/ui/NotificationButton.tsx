@@ -52,6 +52,9 @@ const getNotificationPath = (notification: ApiNotification, user?: ApiUser | nul
     case "SOCIAL_ACCEPT":
       return "/network?filter=connected";
     case "SOCIAL_COMMENT":
+    case "SOCIAL_COMMENT_REPLY":
+    case "SOCIAL_MENTION":
+    case "SOCIAL_SHARE":
       return "/feed?post=" + Number(notification.message);
     case "NEW_APPLICATION":
       return isRecruiterRole(user?.role) ? "/recruiter" : "/admin?section=employer-requests";

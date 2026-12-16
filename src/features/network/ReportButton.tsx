@@ -12,10 +12,19 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipPortal, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ReportKind } from "@/api/network";
 import { useNetwork, useNetworkAction } from "./hooks";
 
-export function ReportButton({ kind, targetId }: { kind: ReportKind; targetId: number }) {
+export function ReportButton({
+  kind,
+  targetId,
+  iconOnly = false,
+}: {
+  kind: ReportKind;
+  targetId: number;
+  iconOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const { api, enabled } = useNetwork();
   const [open, setOpen] = useState(false);
@@ -24,14 +33,42 @@ export function ReportButton({ kind, targetId }: { kind: ReportKind; targetId: n
 
   if (!enabled) return null;
 
+  const triggerButton = iconOnly ? (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={t("network.report")}
+      className="h-9 w-9 shrink-0 rounded-full text-muted-foreground transition-colors hover:bg-amber-400 hover:text-black"
+    >
+      <Flag className="h-4 w-4" aria-hidden="true" />
+    </Button>
+  ) : (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="gap-1.5 text-muted-foreground transition-colors hover:bg-amber-400 hover:text-black"
+    >
+      <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+      <span>{t("network.report")}</span>
+    </Button>
+  );
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground hover:text-foreground">
-          <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{t("network.report")}</span>
-        </Button>
-      </DialogTrigger>
+      {iconOnly ? (
+        <Tooltip delayDuration={150}>
+          <TooltipTrigger asChild>
+            <DialogTrigger asChild>{triggerButton}</DialogTrigger>
+          </TooltipTrigger>
+          <TooltipPortal>
+            <TooltipContent side="top" className="px-2.5 py-1 text-xs font-medium">
+              {t("network.report")}
+            </TooltipContent>
+          </TooltipPortal>
+        </Tooltip>
+      ) : (
+        <DialogTrigger asChild>{triggerButton}</DialogTrigger>
+      )}
       <DialogContent className="rounded-xl">
         <DialogHeader>
           <DialogTitle>{t("network.report")}</DialogTitle>

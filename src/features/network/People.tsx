@@ -175,7 +175,7 @@ export function PersonActions({
               <Button
                 variant="outline"
                 disabled={action.isPending}
-                className={`gap-1.5 ${widthClass}`.trim()}
+                className={`gap-1.5 hover:border-amber-400 hover:bg-amber-400 hover:text-black ${widthClass}`.trim()}
               >
                 <UserMinus size={15} aria-hidden="true" />
                 <span>{t("network.disconnect")}</span>
@@ -211,7 +211,7 @@ export function PersonActions({
   );
 }
 
-export function ProfileCard({ person, actions = true }: { person: Person; actions?: boolean }) {
+export function ProfileCard({ person }: { person: Person }) {
   const { t } = useTranslation();
   return (
     <article className="space-y-4 rounded-xl border border-border bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
@@ -230,17 +230,9 @@ export function ProfileCard({ person, actions = true }: { person: Person; action
               </span>
             )}
           </div>
-          {person.headline && (
-            <p className="mt-2 text-sm font-medium text-foreground">{person.headline}</p>
-          )}
         </div>
       </div>
-      {person.bio && (
-        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
-          {person.bio}
-        </p>
-      )}
-      {actions && <PersonActions person={person} />}
+      <PersonActions person={person} />
     </article>
   );
 }

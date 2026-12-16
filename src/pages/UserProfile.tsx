@@ -144,18 +144,6 @@ export default function UserProfile() {
                       </p>
                     ))}
 
-                  {person.headline && (
-                    <p className="mt-3 text-center text-sm font-medium text-foreground">
-                      {person.headline}
-                    </p>
-                  )}
-
-                  {person.bio && (
-                    <p className="mt-2 whitespace-pre-wrap break-words text-center text-sm leading-relaxed text-muted-foreground">
-                      {person.bio}
-                    </p>
-                  )}
-
                   <div className="mt-5 w-full border-t border-border pt-4">
                     <PersonActions
                       person={person}

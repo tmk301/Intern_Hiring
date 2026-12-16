@@ -1,23 +1,22 @@
 import { MemberBadge } from "@/components/MemberBadge";
 import { isUserMember } from "@/lib/api";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Bell,
-  Briefcase,
   BriefcaseBusiness,
+  ChevronRight,
   Crown,
-  Flag,
   Home,
   LayoutGrid,
   LogOut,
+  type LucideIcon,
   Menu,
   MessageSquare,
   Search,
-  Sparkles,
   User as UserIcon,
   UsersRound,
 } from "lucide-react";
@@ -35,7 +34,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -48,6 +46,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { isAdminRole, isCandidateRole, isModeratorRole, isRecruiterRole } from "@/lib/roles";
+import { getRoleBadgeClassName, normalizeRoleName } from "@/lib/dashboardStyles";
 import { normalizeLanguage } from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -60,18 +59,10 @@ type NavCenterItem = {
   key: string;
   to: string;
   label: string;
-  Icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  Icon: LucideIcon;
+  visible: boolean;
   active: boolean;
   badge?: number;
-  visible: boolean;
-};
-
-type MoreMenuItem = {
-  key: string;
-  to: string;
-  label: string;
-  Icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
-  visible: boolean;
 };
 
 const formatBadgeCount = (count: number) => (count > 99 ? "99+" : String(count));
@@ -84,8 +75,11 @@ const Navbar = () => {
   const hasMember = isUserMember(user);
   const membershipLabel = t(hasMember ? "nav.membership" : "nav.upgradeMembership");
   const { navbar } = useSanityManagedInterface("/");
-  const showProfileLink = location.pathname !== "/profile";
   const isEnglish = normalizeLanguage(i18n.resolvedLanguage || i18n.language) === "en";
+  const accountFullName =
+    [user?.lastName, user?.firstName].filter(Boolean).join(" ").trim() ||
+    user?.email ||
+    t("nav.profile");
 
   const network = useNetwork();
   const unreadMessages = network.inbox.reduce((total, item) => total + item.unread, 0);
@@ -93,6 +87,8 @@ const Navbar = () => {
   useNotificationDocumentBadge(isAuthenticated ? unreadNotifications : 0);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -105,6 +101,7 @@ const Navbar = () => {
   const handleSearchSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = searchQuery.trim();
+    setIsMobileMenuOpen(false);
     navigate(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/search");
   };
 
@@ -177,37 +174,11 @@ const Navbar = () => {
     },
   ].filter((item) => item.visible);
 
-  // Extensible list for the "More" dropdown so future pages can be appended cleanly.
-  const moreMenuItems: MoreMenuItem[] = [
-    {
-      key: "community-reports",
-      to: "/network/reports",
-      label: t("network.reports"),
-      Icon: Flag,
-      visible: network.enabled && (isAdminRole(user?.role) || isModeratorRole(user?.role)),
-    },
-    {
-      key: "applications",
-      to: "/applications",
-      label: t("nav.candidate"),
-      Icon: Briefcase,
-      visible: isCandidateRole(user?.role),
-    },
-    {
-      key: "membership",
-      to: "/purchase",
-      label: membershipLabel,
-      Icon: Crown,
-      visible: true,
-    },
-  ].filter((item) => item.visible);
-
-  const isMoreActive = moreMenuItems.some((item) => location.pathname === item.to);
-
   const roleNavLinks = [
-    { visible: isAdminRole(user?.role) && location.pathname !== "/admin", to: "/admin", label: t("nav.admin") },
-    { visible: isRecruiterRole(user?.role) && location.pathname !== "/recruiter", to: "/recruiter", label: t("nav.recruiter") },
-    { visible: isModeratorRole(user?.role) && location.pathname !== "/moderator", to: "/moderator", label: t("nav.moderator") },
+    { visible: isCandidateRole(user?.role), to: "/applications", label: t("nav.candidate") },
+    { visible: isAdminRole(user?.role), to: "/admin", label: t("nav.admin") },
+    { visible: isRecruiterRole(user?.role), to: "/recruiter", label: t("nav.recruiter") },
+    { visible: isModeratorRole(user?.role), to: "/moderator", label: t("nav.moderator") },
   ].filter((item) => item.visible);
 
   return (
@@ -227,21 +198,36 @@ const Navbar = () => {
 
           <form
             onSubmit={handleSearchSubmit}
-            className="relative hidden w-full max-w-[260px] md:block lg:max-w-[280px] xl:max-w-[240px] 2xl:max-w-[300px]"
+            className={cn(
+              "group relative hidden h-9 items-center overflow-hidden rounded-full border border-border bg-secondary/70 transition-[width,background-color,border-color,box-shadow] duration-300 ease-out md:flex",
+              searchQuery.trim()
+                ? "w-[250px] border-primary/40 bg-white shadow-sm xl:w-[240px] 2xl:w-[290px]"
+                : "w-9 hover:w-[250px] hover:border-primary/40 hover:bg-white hover:shadow-sm focus-within:w-[250px] focus-within:border-primary focus-within:bg-white focus-within:ring-2 focus-within:ring-primary/20 xl:hover:w-[240px] xl:focus-within:w-[240px] 2xl:hover:w-[290px] 2xl:focus-within:w-[290px]",
+            )}
             role="search"
           >
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
+            <button
+              type="button"
+              aria-label={t("nav.search")}
+              onClick={() => searchInputRef.current?.focus()}
+              className="flex h-9 w-9 shrink-0 items-center justify-center text-slate-600 transition-colors group-hover:text-primary group-focus-within:text-primary"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </button>
             <Input
+              ref={searchInputRef}
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
               maxLength={120}
-              className="h-9 rounded-full border-border bg-secondary/70 pl-9 pr-3 text-sm transition-colors focus-visible:bg-white"
+              className={cn(
+                "h-9 min-w-0 flex-1 border-0 bg-transparent pl-0 pr-3 text-sm shadow-none transition-opacity duration-200 focus-visible:ring-0",
+                searchQuery.trim()
+                  ? "opacity-100"
+                  : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+              )}
             />
           </form>
         </div>
@@ -272,93 +258,119 @@ const Navbar = () => {
               </Link>
             ))}
 
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className={cn(
-                    "flex h-16 min-w-[76px] flex-col items-center justify-center gap-1 border-b-2 px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset",
-                    isMoreActive
-                      ? "border-primary text-primary"
-                      : "border-transparent text-slate-600 hover:text-primary",
-                  )}
+                  className="flex h-16 min-w-[76px] flex-col items-center justify-center gap-1 border-b-2 border-transparent px-2.5 text-[11px] font-medium text-slate-600 transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary data-[state=open]:text-primary"
                 >
                   <LayoutGrid className="h-5 w-5" aria-hidden="true" />
                   <span>{t("nav.more")}</span>
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-60 rounded-xl p-1.5">
-                <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {t("nav.moreSection")}
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {moreMenuItems.map(({ key, to, label, Icon }) => (
-                  <DropdownMenuItem key={key} asChild className="cursor-pointer gap-2 py-2">
-                    <Link to={to}>
-                      <Icon className="h-4 w-4 text-primary" aria-hidden={true} />
-                      <span>{label}</span>
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem disabled className="gap-2 py-2 text-xs text-muted-foreground">
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  <span>{t("nav.moreComingSoon")}</span>
-                </DropdownMenuItem>
+              <DropdownMenuContent align="center" sideOffset={6} className="w-60 rounded-xl p-3 text-center">
+                <p className="text-sm text-muted-foreground">{t("nav.moreComingSoon")}</p>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         )}
 
-        {/* Right: Guest actions or Avatar + LanguageSwitcher + Mobile Sheet */}
+        {/* Right: Account/Guest actions + LanguageSwitcher + Mobile Sheet */}
         <div className="flex flex-1 items-center justify-end gap-2 sm:gap-3">
-          <div className="hidden items-center gap-3 xl:flex">
+          <div className={cn("order-last xl:order-none", !isAuthenticated && "hidden xl:block")}>
             {isAuthenticated ? (
-              <DropdownMenu>
+              <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="flex cursor-pointer items-center gap-2 rounded-full transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    aria-label={t("nav.accountMenu")}
+                    className={cn(
+                      "group flex h-16 min-w-[56px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 border-b-2 px-2 text-[11px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary data-[state=open]:text-primary xl:min-w-[64px]",
+                      location.pathname === "/profile"
+                        ? "border-primary text-primary"
+                        : "border-transparent text-slate-600 hover:text-primary",
+                    )}
                   >
-                    <Avatar className="h-8 w-8">
-                      <AvatarImage src={user?.avatarUrl} />
-                      <AvatarFallback>
-                        {user?.firstName?.charAt(0) || <UserIcon className="h-4 w-4" />}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="flex items-center gap-1.5 text-sm font-medium">
-                      {user?.firstName}
-                      {hasMember && <MemberBadge size="sm" />}
+                    <span className="flex h-5 items-center justify-center">
+                      <Avatar className="h-6 w-6 border border-border transition-colors group-hover:border-primary/50 group-data-[state=open]:border-primary">
+                        <AvatarImage src={user?.avatarUrl} alt={accountFullName} />
+                        <AvatarFallback className="bg-primary/10 text-[11px] font-semibold text-primary">
+                          {user?.firstName?.charAt(0) || <UserIcon className="h-3.5 w-3.5" />}
+                        </AvatarFallback>
+                      </Avatar>
                     </span>
+                    <span>{t("nav.me")}</span>
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56 rounded-xl">
+                <DropdownMenuContent
+                  side="bottom"
+                  align="center"
+                  sideOffset={6}
+                  collisionPadding={12}
+                  className="w-64 rounded-xl p-1.5 shadow-lg"
+                >
+                  <DropdownMenuItem asChild className="mb-1 p-0 focus:bg-transparent">
+                    <Link
+                      to="/profile"
+                      className="group flex w-full items-center gap-2.5 rounded-lg border border-border bg-white p-2 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <Avatar className="h-10 w-10 shrink-0 border border-border">
+                        <AvatarImage src={user?.avatarUrl} alt={accountFullName} />
+                        <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
+                          {user?.firstName?.charAt(0) || <UserIcon className="h-4 w-4" />}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1">
+                          <p className="truncate text-sm font-bold leading-tight text-foreground">{accountFullName}</p>
+                          {hasMember && <MemberBadge size="sm" />}
+                        </div>
+                        {user?.email && (
+                          <p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">{user.email}</p>
+                        )}
+                        {user?.role && (
+                          <span
+                            className={cn(
+                              "mt-1 inline-flex items-center rounded-full border px-2 py-0 text-[10px] font-semibold leading-4",
+                              getRoleBadgeClassName(user.role),
+                            )}
+                          >
+                            {t(`role.${normalizeRoleName(user.role)}`, { defaultValue: user.role })}
+                          </span>
+                        )}
+                      </div>
+                      <ChevronRight
+                        className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </DropdownMenuItem>
+
                   {roleNavLinks.map((link) => (
-                    <DropdownMenuItem key={link.to} asChild>
-                      <Link to={link.to}>{link.label}</Link>
+                    <DropdownMenuItem key={link.to} asChild className="cursor-pointer rounded-md px-2.5 py-1.5">
+                      <Link
+                        to={link.to}
+                        aria-current={location.pathname === link.to ? "page" : undefined}
+                        className="flex w-full items-center justify-between"
+                      >
+                        <span>{link.label}</span>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                      </Link>
                     </DropdownMenuItem>
                   ))}
-                  {showProfileLink && (
-                    <DropdownMenuItem asChild>
-                      <Link to="/profile">{t("nav.profile")}</Link>
-                    </DropdownMenuItem>
-                  )}
                   <DropdownMenuItem
                     asChild
-                    className="cursor-pointer gap-2 font-medium text-primary hover:bg-primary/5 hover:text-primary-dark focus:bg-primary/5 focus:text-primary-dark"
+                    className="cursor-pointer gap-2 rounded-md px-2.5 py-1.5 font-medium text-primary hover:bg-blue-600 hover:text-white focus:bg-blue-600 focus:text-white"
                   >
                     <Link to="/purchase">
-                      <Crown className="h-4 w-4 text-amber-700" aria-hidden="true" />
+                      <Crown className="h-4 w-4" aria-hidden="true" />
                       <span>{membershipLabel}</span>
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
+                  <DropdownMenuSeparator className="my-1" />
                   <DropdownMenuItem
-                    className="cursor-pointer text-slate-700 hover:bg-red-600 hover:text-white focus:bg-red-600 focus:text-white"
-                    onSelect={(e) => {
-                      e.preventDefault();
-                      handleLogoutClick();
-                    }}
+                    className="cursor-pointer rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-red-600 hover:text-white focus:bg-red-600 focus:text-white"
+                    onSelect={handleLogoutClick}
                   >
                     <LogOut className="mr-2 h-4 w-4" />
                     {t("nav.logout")}
@@ -366,7 +378,7 @@ const Navbar = () => {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <>
+              <div className="hidden items-center gap-3 xl:flex">
                 <Link
                   to="/jobs"
                   className={cn(
@@ -395,9 +407,11 @@ const Navbar = () => {
                 >
                   {t("nav.register")}
                 </Button>
-              </>
+              </div>
             )}
-            <LanguageSwitcher />
+          </div>
+          <div className="hidden xl:block">
+            <LanguageSwitcher variant="navbar" />
           </div>
 
           {/* Mobile quick search icon + Sheet menu (< xl) */}
@@ -431,7 +445,7 @@ const Navbar = () => {
               </Button>
             )}
 
-            <Sheet>
+            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label={t("nav.menu")}>
                   <Menu className="h-5 w-5" aria-hidden="true" />
@@ -464,90 +478,29 @@ const Navbar = () => {
                   </form>
 
                   {isAuthenticated ? (
-                    <>
-                      <div className="space-y-1">
-                        {centerNavItems.map(({ key, to, label, Icon, active, badge }) => (
-                          <SheetClose asChild key={key}>
-                            <Link
-                              to={to}
-                              className={cn(
-                                "flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition",
-                                active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted",
-                              )}
-                            >
-                              <span className="flex items-center gap-2.5">
-                                <Icon className="h-4 w-4" aria-hidden={true} />
-                                <span>{label}</span>
+                    <div className="space-y-1">
+                      {centerNavItems.map(({ key, to, label, Icon, active, badge }) => (
+                        <SheetClose asChild key={key}>
+                          <Link
+                            to={to}
+                            className={cn(
+                              "flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition",
+                              active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted",
+                            )}
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <Icon className="h-4 w-4" aria-hidden={true} />
+                              <span>{label}</span>
+                            </span>
+                            {typeof badge === "number" && badge > 0 && (
+                              <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
+                                {formatBadgeCount(badge)}
                               </span>
-                              {typeof badge === "number" && badge > 0 && (
-                                <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
-                                  {formatBadgeCount(badge)}
-                                </span>
-                              )}
-                            </Link>
-                          </SheetClose>
-                        ))}
-                      </div>
-
-                      <div className="border-t border-border pt-3">
-                        <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                          {t("nav.moreSection")}
-                        </p>
-                        <div className="space-y-1">
-                          {moreMenuItems.map(({ key, to, label, Icon }) => (
-                            <SheetClose asChild key={key}>
-                              <Link
-                                to={to}
-                                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-foreground transition hover:bg-muted"
-                              >
-                                <Icon className="h-4 w-4 text-primary" aria-hidden={true} />
-                                <span>{label}</span>
-                              </Link>
-                            </SheetClose>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="space-y-1 border-t border-border pt-3">
-                        {roleNavLinks.map((link) => (
-                          <SheetClose asChild key={link.to}>
-                            <Link
-                              to={link.to}
-                              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition hover:bg-muted"
-                            >
-                              <UserIcon className="h-4 w-4" aria-hidden="true" />
-                              <span>{link.label}</span>
-                            </Link>
-                          </SheetClose>
-                        ))}
-
-                        {showProfileLink && (
-                          <SheetClose asChild>
-                            <Link
-                              to="/profile"
-                              className="flex items-center gap-2.5 rounded-lg px-3 py-2 transition hover:bg-muted"
-                            >
-                              <Avatar className="h-7 w-7">
-                                <AvatarImage src={user?.avatarUrl} />
-                                <AvatarFallback>
-                                  {user?.firstName?.charAt(0) || <UserIcon className="h-4 w-4" />}
-                                </AvatarFallback>
-                              </Avatar>
-                              <span className="flex items-center gap-1.5 text-sm font-medium">
-                                {user?.firstName}
-                                {hasMember && <MemberBadge size="sm" />}
-                              </span>
-                            </Link>
-                          </SheetClose>
-                        )}
-
-                        <SheetClose asChild>
-                          <Button onClick={handleLogoutClick} className="mt-2 w-full">
-                            {t("nav.logout")}
-                          </Button>
+                            )}
+                          </Link>
                         </SheetClose>
-                      </div>
-                    </>
+                      ))}
+                    </div>
                   ) : (
                     <div className="space-y-2 border-t border-border pt-4">
                       <SheetClose asChild>

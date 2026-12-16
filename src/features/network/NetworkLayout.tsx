@@ -13,18 +13,17 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Tooltip, TooltipContent, TooltipPortal, TooltipTrigger } from "@/components/ui/tooltip";
 import { useNetwork } from "./hooks";
 
 export function NetworkLayout({
   children,
   title,
   subtitle,
-  actions,
 }: {
   children: ReactNode;
   title?: string;
   subtitle?: string;
-  actions?: ReactNode;
 }) {
   const { t } = useTranslation();
   const { id, loading, enabled, failed } = useNetwork();
@@ -33,18 +32,13 @@ export function NetworkLayout({
   return (
     <main className="min-h-screen bg-slate-50 text-foreground">
       <header className="hero-gradient py-8 text-white shadow-sm">
-        <div className="container mx-auto flex flex-wrap items-center justify-between gap-4 px-4">
-          <div className="min-w-0">
-            <h1 className="text-3xl font-extrabold tracking-tight text-white md:text-4xl">
-              {title || t("network.title")}
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm text-blue-100/90">
-              {subtitle || t("network.subtitle")}
-            </p>
-          </div>
-          {!loading && !failed && enabled && actions && (
-            <div className="flex shrink-0 items-center gap-2">{actions}</div>
-          )}
+        <div className="container mx-auto px-4">
+          <h1 className="text-3xl font-extrabold tracking-tight text-white md:text-4xl">
+            {title || t("network.title")}
+          </h1>
+          <p className="mt-2 max-w-3xl text-sm text-blue-100/90">
+            {subtitle || t("network.subtitle")}
+          </p>
         </div>
       </header>
 
@@ -92,6 +86,7 @@ export function More({ show, busy, onClick }: { show: boolean; busy: boolean; on
 
 export function ConfirmActionDialog({
   trigger,
+  triggerTooltip,
   title,
   description,
   confirmLabel,
@@ -100,6 +95,7 @@ export function ConfirmActionDialog({
   onConfirm,
 }: {
   trigger: ReactNode;
+  triggerTooltip?: string;
   title: string;
   description: string;
   confirmLabel: string;
@@ -110,7 +106,20 @@ export function ConfirmActionDialog({
   const { t } = useTranslation();
   return (
     <AlertDialog>
-      <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+      {triggerTooltip ? (
+        <Tooltip delayDuration={150}>
+          <TooltipTrigger asChild>
+            <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+          </TooltipTrigger>
+          <TooltipPortal>
+            <TooltipContent side="top" className="px-2.5 py-1 text-xs font-medium">
+              {triggerTooltip}
+            </TooltipContent>
+          </TooltipPortal>
+        </Tooltip>
+      ) : (
+        <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+      )}
       <AlertDialogContent className="rounded-xl">
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -122,7 +131,7 @@ export function ConfirmActionDialog({
             disabled={busy}
             className={
               destructive
-                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                ? "bg-destructive text-destructive-foreground hover:bg-destructive-dark"
                 : undefined
             }
             onClick={onConfirm}

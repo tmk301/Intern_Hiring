@@ -14,7 +14,6 @@ export function NetworkProvider({children}: {children: ReactNode}) {
   const [online, setOnline] = useState(false);
   const access = useQuery({queryKey:["network",id,"access"], queryFn:api.access, enabled:!!id && !!token, staleTime:60000});
   const enabled = !!id && !!token && access.data?.enabled === true;
-  const profile = useQuery({queryKey:["network",id,"me"], queryFn:api.me, enabled});
   const inbox = useQuery({
     queryKey:["network",id,"inbox"], queryFn:api.inbox, enabled,
     refetchOnWindowFocus:true, refetchInterval:enabled && !online ? 30000 : false,
@@ -69,8 +68,8 @@ export function NetworkProvider({children}: {children: ReactNode}) {
       void client.deactivate({force:true});
     };
   },[id,token,enabled,cache]);
-  return <NetworkContext.Provider value={{id,api,enabled,loading:access.isLoading || profile.isLoading,
-      failed:access.isError || profile.isError,me:profile.data,inbox:inbox.data || [],online}}>
+  return <NetworkContext.Provider value={{id,api,enabled,loading:access.isLoading,
+      failed:access.isError,inbox:inbox.data || [],online}}>
     {children}
   </NetworkContext.Provider>;
 }
