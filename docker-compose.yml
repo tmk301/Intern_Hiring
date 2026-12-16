@@ -1,0 +1,25 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+        VITE_TEST_MODE: ${VITE_TEST_MODE:-false}
+        VITE_SANITY_PROJECT_ID: ${VITE_SANITY_PROJECT_ID:-}
+        VITE_SANITY_DATASET: ${VITE_SANITY_DATASET:-production}
+        VITE_SANITY_API_VERSION: ${VITE_SANITY_API_VERSION:-2025-01-01}
+        VITE_SANITY_STUDIO_URL: ${VITE_SANITY_STUDIO_URL:-}
+    image: intern-hiring-frontend:latest
+    container_name: intern-hiring-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-5173}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
