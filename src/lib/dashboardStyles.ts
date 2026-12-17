@@ -10,7 +10,7 @@ export const getRoleBadgeClassName = (role?: string | null) => {
     case USER_ROLES.ADMIN:
       return "border-red-200 bg-red-50 text-red-700";
     case USER_ROLES.MODERATOR:
-      return "border-teal-200 bg-teal-50 text-teal-800";
+      return "border-purple-200 bg-purple-50 text-purple-700";
     case USER_ROLES.RECRUITER:
       return "border-blue-200 bg-blue-50 text-blue-700";
     case USER_ROLES.CANDIDATE:
@@ -25,7 +25,7 @@ export const getRoleBadgeDarkClassName = (role?: string | null) => {
     case USER_ROLES.ADMIN:
       return "border-red-200 bg-white text-red-700 shadow-sm";
     case USER_ROLES.MODERATOR:
-      return "border-teal-200 bg-white text-teal-800 shadow-sm";
+      return "border-purple-200 bg-white text-purple-700 shadow-sm";
     case USER_ROLES.RECRUITER:
       return "border-blue-200 bg-white text-blue-700 shadow-sm";
     case USER_ROLES.CANDIDATE:

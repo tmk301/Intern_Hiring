@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/ui/back-button";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Loader2 } from "lucide-react";
@@ -154,9 +155,7 @@ const ResetPasswordPage: React.FC = () => {
                             <div className="space-y-4">
                                 <p className="text-sm text-destructive font-medium">{errorMsg}</p>
                                 <div className="flex gap-2">
-                                    <Button variant="outline" onClick={() => navigate("/login")}>
-                                        {t("resetPasswordPage.backToLogin")}
-                                    </Button>
+                                    <BackButton onClick={() => navigate("/login")} label={t("resetPasswordPage.backToLogin")} />
                                     <Button onClick={() => navigate("/login")}>{t("resetPasswordPage.resendRequest")}</Button>
                                 </div>
                             </div>

@@ -16,7 +16,6 @@ import {
 import { useTranslation } from "react-i18next";
 import type { PlanTargetRole, SubscriptionPlan, UserSubscriptionResponse } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { MemberBadge } from "@/components/MemberBadge";
 import { cn } from "@/lib/utils";
 import {
   CANDIDATE_BENEFIT_KEYS,
@@ -215,14 +214,17 @@ export const PlanCardsSection = ({
                         <CalendarDays className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
                       )}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground [&>svg]:size-[13px] group-data-[featured=true]/plan:rounded-[5px] group-data-[featured=true]/plan:bg-accent-light group-data-[featured=true]/plan:px-[9px] group-data-[featured=true]/plan:py-[5px] group-data-[featured=true]/plan:text-foreground">
+                    <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-primary px-[9px] py-[5px] text-[11px] font-semibold text-white [&>svg]:size-[13px] group-data-[featured=true]/plan:bg-accent-light group-data-[featured=true]/plan:text-foreground">
                       {featured ? (
                         <>
                           <Sparkles className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
                           {plan.code === "CANDIDATE_6M" ? t("buy5Get1") : t("recommended")}
                         </>
                       ) : (
-                        t("flexibleChoice")
+                        <>
+                          <Sparkles className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
+                          {t("flexibleChoice")}
+                        </>
                       )}
                     </span>
                   </div>
@@ -269,14 +271,7 @@ export const PlanCardsSection = ({
                   <ul className="mb-7 grid list-none gap-[13px] p-0 text-sm [&>li]:flex [&>li]:items-start [&>li]:gap-2.5 [&>li>svg]:mt-0.5 [&>li>svg]:size-[17px] [&>li>svg]:text-primary group-data-[featured=true]/plan:[&>li>svg]:text-accent-light">
                     <li>
                       <CheckCircle2 className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
-                      <span>
-                        {t(isPartnerAudience ? "partnerBadgeBenefit" : "badgeBenefit")}{" "}
-                        <MemberBadge
-                          size="sm"
-                          role={audience}
-                          className="group-data-[featured=true]/plan:border-white/25 group-data-[featured=true]/plan:bg-white/10 group-data-[featured=true]/plan:text-white group-data-[featured=true]/plan:[&_svg]:text-accent-light"
-                        />
-                      </span>
+                      <span>{t(isPartnerAudience ? "partnerBadgeBenefit" : "badgeBenefit")}</span>
                     </li>
                     {benefitKeys.map((key) => (
                       <li key={key}>

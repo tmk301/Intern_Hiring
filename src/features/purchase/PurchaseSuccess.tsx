@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { OrderResponse } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { MemberBadge } from "@/components/MemberBadge";
 import { cn } from "@/lib/utils";
 import {
   purchaseButtonClassName,
@@ -36,7 +35,6 @@ export const PurchaseSuccess = ({
       <span className="mx-auto mb-[18px] flex size-[72px] items-center justify-center rounded-full bg-emerald-50 text-emerald-700 [&>svg]:size-9">
         <CheckCircle2 className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
       </span>
-      <MemberBadge size="sm" role={isPartner ? "RECRUITER" : "CANDIDATE"} />
       <h2
         className="text-balance text-[clamp(24px,2.5vw,30px)] font-bold leading-tight tracking-[-0.035em]"
         id="success-receipt-title"

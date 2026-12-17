@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   ArrowRight,
   Ban,
   Clock3,
@@ -13,6 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { OrderResponse, SubscriptionPlan } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/ui/back-button";
 import { cn } from "@/lib/utils";
 import { PaymentCardBrands } from "./PaymentCardBrands";
 import {
@@ -58,15 +58,7 @@ export const PurchaseCheckout = ({
   return (
     <section className="mb-16" aria-labelledby="payment-title">
       <div className="mb-[22px] flex flex-col items-start justify-between gap-3 md:flex-row md:items-center md:gap-4">
-        <button
-          type="button"
-          className="inline-flex min-h-11 items-center gap-2 text-[13px] font-semibold text-primary [&>svg]:size-4"
-          onClick={onBackToPlans}
-          disabled={busy}
-        >
-          <ArrowLeft className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
-          {t("backToPlans")}
-        </button>
+        <BackButton onClick={onBackToPlans} disabled={busy} label={t("backToPlans")} />
         <div
           role="timer"
           aria-label={t("orderHoldRemaining")}
@@ -98,15 +90,7 @@ export const PurchaseCheckout = ({
               {t("orderExpiredDescription")}
             </p>
           </div>
-          <Button
-            variant="outline"
-            className="h-11 w-auto border-orange-200 text-orange-800 hover:bg-orange-100"
-            onClick={onBackToPlans}
-            disabled={busy}
-          >
-            {t("backToPlans")}
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Button>
+          <BackButton onClick={onBackToPlans} disabled={busy} label={t("backToPlans")} />
         </div>
       )}
 

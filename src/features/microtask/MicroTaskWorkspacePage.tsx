@@ -1,10 +1,10 @@
+import { BackButton } from "@/components/ui/back-button";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   AlertTriangle,
-  ArrowLeft,
   CheckCircle2,
   Clock,
   CloudOff,
@@ -352,10 +352,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
           <Card className="border-slate-200 p-6 text-center">
             <AlertTriangle className="mx-auto mb-3 h-10 w-10 text-destructive" />
             <h1 className="text-xl font-bold text-slate-950">{t("microTask.intro.loadError")}</h1>
-            <Button className="mt-5" variant="outline" onClick={() => navigate("/jobs")}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              {t("microTask.completed.browseJobs")}
-            </Button>
+            <BackButton onClick={() => navigate("/jobs")} label={t("microTask.completed.browseJobs")} className="mt-5" />
           </Card>
         </div>
       </main>
@@ -370,10 +367,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
             <FileCode2 className="mx-auto mb-3 h-10 w-10 text-primary" />
             <h1 className="text-xl font-bold text-slate-950">{t("microTask.intro.notBlindTitle")}</h1>
             <p className="mt-2 text-sm text-slate-600">{t("microTask.intro.notBlindDesc")}</p>
-            <Button className="mt-5" onClick={() => navigate(`/jobs/${job.id}`)}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              {t("microTask.intro.backToJob")}
-            </Button>
+            <BackButton onClick={() => navigate(`/jobs/${job.id}`)} label={t("microTask.intro.backToJob")} className="mt-5" />
           </Card>
         </div>
       </main>
@@ -403,16 +397,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="-ml-2 h-8 text-white hover:bg-white/10 hover:text-white"
-                  onClick={() => navigate(`/jobs/${job.id}`)}
-                >
-                  <ArrowLeft className="mr-1.5 h-4 w-4" />
-                  {t("microTask.intro.backToJob")}
-                </Button>
+                <BackButton onClick={() => navigate(`/jobs/${job.id}`)} label={t("microTask.intro.backToJob")} onDark className="-ml-2" />
                 <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3]">
                   <ShieldCheck className="mr-1 h-3.5 w-3.5" />
                   {session?.anonymousCode
@@ -572,10 +557,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <Button variant="outline" onClick={() => navigate(`/jobs/${job.id}`)}>
-                  <ArrowLeft className="mr-2 h-4 w-4" />
-                  {t("microTask.intro.backToJob")}
-                </Button>
+                <BackButton onClick={() => navigate(`/jobs/${job.id}`)} label={t("microTask.intro.backToJob")} />
                 <Button
                   size="lg"
                   disabled={isStarting}

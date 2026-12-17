@@ -28,6 +28,7 @@ import { useAuth } from "@/context/AuthContext";
 import { isUserMember } from "@/lib/api";
 import { useTestMode } from "@/hooks/useTestMode";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/ui/back-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -704,9 +705,7 @@ export function VivaArenaPanel({
                 </Button>
               )}
               {returnJobId && onReturnToJob && (
-                <Button onClick={onReturnToJob} className="w-auto bg-[#2463EB] px-5 text-white hover:bg-[#0F3EA3]">
-                  {t("blindPassport.returnJobButton")}
-                </Button>
+                <BackButton onClick={onReturnToJob} label={t("blindPassport.returnJobButton")} />
               )}
             </div>
           </CardContent>

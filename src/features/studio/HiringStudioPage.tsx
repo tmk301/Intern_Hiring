@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowLeft,
   BookmarkPlus,
   Building2,
   CheckCircle2,
@@ -58,6 +57,7 @@ import {
 } from "@/features/studio/studioTemplates";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { BackButton } from "@/components/ui/back-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -985,16 +985,7 @@ const HiringStudioPage: React.FC = () => {
       {/* Studio Top Bar */}
       <header className="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[#E1E7EF] bg-white px-4 py-3 shadow-sm sm:px-6">
         <div className="flex items-center gap-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate("/recruiter")}
-            className="w-auto gap-1.5 px-3 text-[#252D37]"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            {t("hiringStudio.backToDashboard")}
-          </Button>
+          <BackButton onClick={() => navigate("/recruiter")} label={t("hiringStudio.backToDashboard")} />
           <div className="hidden h-5 w-px bg-slate-200 sm:block" />
           <h1 className="text-base font-bold text-[#0F3EA3] sm:text-lg">
             {isEditMode ? t("hiringStudio.editPageTitle") : t("hiringStudio.pageTitle")}
@@ -1044,14 +1035,7 @@ const HiringStudioPage: React.FC = () => {
               >
                 {t("recruiter.setupCompanyCta")}
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-auto px-4"
-                onClick={() => navigate("/recruiter")}
-              >
-                {t("hiringStudio.backToDashboard")}
-              </Button>
+              <BackButton onClick={() => navigate("/recruiter")} label={t("hiringStudio.backToDashboard")} />
             </div>
           </div>
         </div>

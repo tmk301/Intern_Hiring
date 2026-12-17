@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/ui/back-button";
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -19,9 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipPortal, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AvatarCropDialog } from "@/components/AvatarCropDialog";
-import { MemberBadge } from "@/components/MemberBadge";
 import {
-  ArrowLeft,
   ArrowRight,
   Camera,
   Save,
@@ -667,15 +666,7 @@ const Profile = () => {
             <div className="grid md:grid-cols-[48px_320px_1fr] gap-6 items-stretch">
               {/* LEFT - small column for back button */}
               <div className="flex items-start">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => navigate(-1)}
-                  className="text-muted-foreground"
-                  aria-label={t("profile.back")}
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </Button>
+                <BackButton onClick={() => navigate(-1)} label={t("profile.back")} />
               </div>
 
               {/* MIDDLE - avatar card */}
@@ -713,12 +704,17 @@ const Profile = () => {
                   </div>
                   <div className="relative flex flex-1 flex-col items-center px-4 pb-4">
                     <div className="relative -mt-12 mb-3">
-                      <Avatar className="h-24 w-24 border-4 border-white shadow bg-white">
-                        <AvatarImage src={user.avatarUrl} alt={user.firstName} />
-                        <AvatarFallback className="text-primary text-3xl">
-                          {user.firstName?.charAt(0) || <UserIcon className="h-8 w-8" />}
-                        </AvatarFallback>
-                      </Avatar>
+                      <div className={cn(
+                        "rounded-full p-1 shadow-sm",
+                        isMember ? "bg-gradient-to-br from-amber-200 via-yellow-500 to-amber-700 ring-2 ring-white" : "bg-white",
+                      )}>
+                        <Avatar className="h-[88px] w-[88px] bg-white">
+                          <AvatarImage src={user.avatarUrl} alt={user.firstName} />
+                          <AvatarFallback className="text-primary text-3xl">
+                            {user.firstName?.charAt(0) || <UserIcon className="h-8 w-8" />}
+                          </AvatarFallback>
+                        </Avatar>
+                      </div>
                       <button
                         onClick={handleAvatarClick}
                         disabled={isUploading}
@@ -738,7 +734,6 @@ const Profile = () => {
 
                     <h3 className="text-lg font-bold text-center flex items-center justify-center gap-2 flex-wrap">
                       <span>{user.lastName} {user.firstName}</span>
-                      {(isCandidateRole(user.role) || isRecruiterRole(user.role)) && isUserMember(user) && <MemberBadge size="sm" />}
                     </h3>
                     <p className="text-sm text-muted-foreground text-center">{user.email}</p>
                     <div

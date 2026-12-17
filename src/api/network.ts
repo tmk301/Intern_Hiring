@@ -36,6 +36,20 @@ export interface Person {
   relation: Relation;
 }
 
+export interface ProfileCounts {
+  all: number;
+  incoming: number;
+  outgoing: number;
+  connected: number;
+  blocked: number;
+}
+export interface ProfilePage {
+  items: Person[];
+  totalElements: number;
+  page: number;
+  totalPages: number;
+}
+
 export interface SharedPost {
   id: number;
   authorId: number;
@@ -220,6 +234,9 @@ export function networkApi(token: string) {
     profile: (id: number) => get<Person>(`social/profiles/${id}`),
     people: (filter: string, search: string, before?: number) =>
       get<Person[]>("social/profiles", { filter, search, before }),
+    profileCounts: () => get<ProfileCounts>("social/profiles/counts"),
+    peoplePage: (filter: string, search: string, page: number, size: number) =>
+      get<ProfilePage>("social/profiles/page", { filter, search, page, size }),
     blocks: () => get<Pick<Person, "id" | "name">[]>("social/blocks"),
     block: (id: number, on: boolean) => write(on ? "PUT" : "DELETE", `social/blocks/${id}`),
     connect: (id: number, action: "invite" | "accept" | "remove") =>

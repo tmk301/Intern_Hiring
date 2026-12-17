@@ -161,17 +161,17 @@ export default function NotificationsPage() {
                   }
                 }}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "group inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   selectMode
                     ? "bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current sm:rounded-r-none"
                     : "text-foreground hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current",
                 )}
               >
-                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <SlidersHorizontal className="h-4 w-4 shrink-0 text-primary group-hover:!text-white" aria-hidden="true" />
                 <span>{t("notifications.manage")}</span>
                 <ChevronRight
                   className={cn(
-                    "h-4 w-4 shrink-0 transition-transform duration-200",
+                    "h-4 w-4 shrink-0 text-primary transition-transform duration-200 group-hover:!text-white",
                     selectMode && "rotate-180",
                   )}
                   aria-hidden="true"
@@ -193,9 +193,9 @@ export default function NotificationsPage() {
                       type="button"
                       tabIndex={selectMode ? 0 : -1}
                       onClick={toggleSelectAll}
-                      className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="group inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <CheckSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <CheckSquare className="h-3.5 w-3.5 shrink-0 text-primary group-hover:!text-white" aria-hidden="true" />
                       <span>
                         {allSelected ? t("notifications.clearSelection") : t("notifications.selectAll")}
                       </span>
@@ -221,9 +221,9 @@ export default function NotificationsPage() {
                       tabIndex={selectMode ? 0 : -1}
                       disabled={selectedIds.size === 0}
                       onClick={() => void handleMarkSelectedRead()}
-                      className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45"
+                      className="group inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-45"
                     >
-                      <CheckCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <CheckCheck className="h-3.5 w-3.5 shrink-0 text-primary group-hover:!text-white" aria-hidden="true" />
                       <span>{t("notifications.markReadWithCount", { count: selectedIds.size })}</span>
                     </button>
                   </div>

@@ -216,26 +216,26 @@ export function SharePostDialog({ open, onOpenChange, post }: SharePostDialogPro
             type="button"
             onClick={() => setMode("feed")}
             className={cn(
-              "flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors",
+              "group flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors",
               mode === "feed"
                 ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary-dark"
                 : "bg-white text-slate-600 hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current",
             )}
           >
-            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <Share2 className={cn("h-3.5 w-3.5", mode === "feed" ? "text-white" : "text-primary group-hover:text-white")} aria-hidden="true" />
             <span>{t("network.shareModeFeed")}</span>
           </button>
           <button
             type="button"
             onClick={() => setMode("message")}
             className={cn(
-              "flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors",
+              "group flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors",
               mode === "message"
                 ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary-dark"
                 : "bg-white text-slate-600 hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current",
             )}
           >
-            <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+            <MessageSquare className={cn("h-3.5 w-3.5", mode === "message" ? "text-white" : "text-primary group-hover:text-white")} aria-hidden="true" />
             <span>{t("network.shareModeMessage")}</span>
           </button>
         </div>
@@ -522,15 +522,15 @@ export function SharePostDialog({ open, onOpenChange, post }: SharePostDialogPro
             variant="outline"
             disabled={action.isPending}
             className={cn(
-              "h-9 w-auto gap-1.5 whitespace-nowrap px-3.5",
-              copied && "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-700",
+              "group h-9 w-auto gap-1.5 whitespace-nowrap px-3.5",
+              copied && "border-emerald-300 bg-emerald-50 text-emerald-700",
             )}
             onClick={() => void handleCopyLink()}
           >
             {copied ? (
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              <Check className="h-3.5 w-3.5 text-emerald-700 group-hover:text-white" aria-hidden="true" />
             ) : (
-              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <Link2 className="h-3.5 w-3.5 text-primary group-hover:text-white" aria-hidden="true" />
             )}
             <span>{t(copied ? "network.postLinkCopiedShort" : "network.copyPostLink")}</span>
           </Button>

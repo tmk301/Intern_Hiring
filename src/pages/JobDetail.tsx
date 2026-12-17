@@ -1,10 +1,10 @@
+import { BackButton } from "@/components/ui/back-button";
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNetwork } from "@/features/network/hooks";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowLeft,
   Briefcase,
   CalendarDays,
   MapPin,
@@ -52,7 +52,7 @@ import { FavoriteJobButton } from "@/components/jobs/FavoriteJobButton";
 import { ApplyJobDialog } from "@/components/jobs/ApplyJobDialog";
 import { BlindOneClickApplyDialog } from "@/components/jobs/BlindOneClickApplyDialog";
 import { BlindModeBadge } from "@/components/jobs/BlindModeBadge";
-import { MemberBadge } from "@/components/MemberBadge";
+import { CompanyLogo } from "@/components/CompanyLogo";
 import { resolveEffectiveScreeningMode } from "@/api/blindPassport";
 import { SlaReputationBadge } from "@/components/jobs/SlaReputationBadge";
 import { formatFocusTagLabel } from "@/features/studio/studioTemplates";
@@ -206,10 +206,7 @@ const JobDetail: React.FC = () => {
           <p className="text-slate-600 mb-6">
             {errorMsg === "jobs.page.loadError" ? t("jobs.page.loadError") : (errorMsg || t("jobs.page.emptyTitle"))}
           </p>
-          <Button onClick={() => navigate(-1)}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            {t("common.back")}
-          </Button>
+          <BackButton onClick={() => navigate(-1)} label={t("common.back")} />
         </Card>
       </div>
     );
@@ -252,14 +249,7 @@ const JobDetail: React.FC = () => {
       {/* Top Banner and Header */}
       <section className="hero-gradient text-white py-8 shadow-sm">
         <div className="container mx-auto px-4">
-          <Button
-            variant="ghost"
-            className="-ml-2 mb-6 px-2.5 text-white hover:bg-white/10 hover:text-white/80"
-            onClick={() => navigate(-1)}
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            {t("common.back")}
-          </Button>
+          <BackButton onClick={() => navigate(-1)} label={t("common.back")} onDark className="-ml-2 mb-6" />
 
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div className="space-y-3">
@@ -575,15 +565,14 @@ const JobDetail: React.FC = () => {
                 )}
                 <CardContent className="p-5 space-y-4 text-sm relative">
                   <div className="flex gap-4 items-start">
-                    {company.logoUrl && (
-                      <div className="h-16 w-16 -mt-10 bg-white border border-slate-100 rounded-lg overflow-hidden flex items-center justify-center p-1 shadow-sm shrink-0">
-                        <img src={company.logoUrl} alt="" className="h-full w-full object-contain" />
+                    {(company.logoUrl || company.partnerActive) && (
+                      <div className="-mt-10 shrink-0">
+                        <CompanyLogo url={company.logoUrl} isPartner={company.partnerActive} />
                       </div>
                     )}
                     <div className="pt-1">
                       <span className="flex flex-wrap items-center gap-1.5 font-bold text-slate-800 text-base leading-tight">
                         <span>{company.companyDisplayName || company.companyFullName}</span>
-                        {company.partnerActive && <MemberBadge role="RECRUITER" size="sm" />}
                       </span>
                       <span className="text-slate-500 text-xs">{company.companyFullName}</span>
                     </div>

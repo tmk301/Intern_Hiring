@@ -1,29 +1,20 @@
+import { BackButton } from "@/components/ui/back-button";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Building2, FileText, Shield, UserRound } from "lucide-react";
+import { Building2, FileText, Shield } from "lucide-react";
 import { companyApi, type CompanyProfile } from "@/api/company";
-import { MemberBadge } from "@/components/MemberBadge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
 import { FeedCard } from "@/features/network/Feed";
 import { useNetwork, useNetworkPages } from "@/features/network/hooks";
 import { More, Notice } from "@/features/network/NetworkLayout";
-import { CompanyNetworkCard, PersonActions } from "@/features/network/People";
+import { CompanyNetworkCard, PersonActions, ProfileAvatar } from "@/features/network/People";
 import { getRoleBadgeClassName, normalizeRoleName } from "@/lib/dashboardStyles";
-import { isSafeImageUrl } from "@/lib/urlSafety";
 import { cn } from "@/lib/utils";
 
 const SAFE_HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-
-function getInitials(name?: string) {
-  if (!name?.trim()) return "";
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() || "";
-  return `${parts[0][0] || ""}${parts[parts.length - 1][0] || ""}`.toUpperCase();
-}
 
 export default function UserProfile() {
   const { t } = useTranslation();
@@ -65,22 +56,12 @@ export default function UserProfile() {
   const safeThemeColor =
     person?.themeColor && SAFE_HEX_COLOR.test(person.themeColor) ? person.themeColor : "#2563eb";
   const displayName = person?.name || (validId ? t("network.member", { id: memberId }) : "");
-  const initials = getInitials(person?.name);
   const companyLinkId = companyQuery.data?.id ?? person?.companyId;
 
   return (
     <main className="min-h-[calc(100dvh-4rem)] bg-secondary/70 text-foreground">
       <div className="container mx-auto max-w-5xl space-y-5 px-4 py-6">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="w-auto gap-1.5 px-3 text-muted-foreground hover:text-foreground"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/network"))}
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>{t("common.back")}</span>
-        </Button>
+        <BackButton onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/network"))} label={t("common.back")} />
 
         {!validId || profileQuery.isError ? (
           <Notice />
@@ -102,18 +83,12 @@ export default function UserProfile() {
                   }}
                 />
                 <CardContent className="relative flex flex-col items-center px-5 pb-6">
-                  <Avatar className="-mt-12 mb-3 h-24 w-24 border-4 border-white bg-white shadow">
-                    {isSafeImageUrl(person.avatarUrl) ? (
-                      <AvatarImage src={person.avatarUrl} alt={displayName} />
-                    ) : null}
-                    <AvatarFallback className="bg-primary/10 text-2xl font-semibold text-primary">
-                      {initials || <UserRound className="h-9 w-9" aria-hidden="true" />}
-                    </AvatarFallback>
-                  </Avatar>
+                  <div className="-mt-16 mb-3">
+                    <ProfileAvatar person={person} large />
+                  </div>
 
                   <h1 className="flex flex-wrap items-center justify-center gap-1.5 text-center text-xl font-bold text-foreground">
                     <span>{displayName}</span>
-                    {person.isMember && <MemberBadge size="sm" />}
                   </h1>
 
                   <div
@@ -147,7 +122,7 @@ export default function UserProfile() {
                   <div className="mt-5 w-full border-t border-border pt-4">
                     <PersonActions
                       person={person}
-                      fullWidth
+                      iconOnly
                       onBlocked={() => navigate("/network", { replace: true })}
                     />
                   </div>

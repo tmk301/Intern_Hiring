@@ -1,7 +1,8 @@
+import { BackButton } from "@/components/ui/back-button";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router-dom";
-import { ArrowLeft, Building2, Check, ChevronsUpDown, ImageIcon, Loader2, MapPin, Plus, Trash2, UploadCloud, X } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, ImageIcon, Loader2, MapPin, Plus, Trash2, UploadCloud, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { configApi, isApiError, recruiterApi, type RecruiterFormField } from "@/lib/api";
@@ -334,10 +335,7 @@ const RecruiterVerification: React.FC = () => {
     return (
       <main className="min-h-screen bg-slate-50 py-12">
         <div className="container mx-auto max-w-2xl px-4">
-          <Button variant="ghost" className="mb-4 w-auto" onClick={() => navigate("/")}>
-            <ArrowLeft className="h-4 w-4" />
-            {t("common.back")}
-          </Button>
+          <BackButton onClick={() => navigate("/")} label={t("common.back")} className="mb-4" />
           <Card className="border-primary/20 shadow-sm">
             <CardHeader className="space-y-2 pb-4">
               <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -373,9 +371,7 @@ const RecruiterVerification: React.FC = () => {
                 >
                   {t("recruiterVerification.partnerGate.cta")}
                 </Button>
-                <Button type="button" variant="outline" className="w-auto px-4" onClick={() => navigate("/")}>
-                  {t("common.back")}
-                </Button>
+                <BackButton onClick={() => navigate("/")} label={t("common.back")} />
               </div>
             </CardContent>
           </Card>
@@ -731,10 +727,7 @@ const RecruiterVerification: React.FC = () => {
       <SanityPageSections routePath="/recruiter-verification" placement="top" />
       <section className="border-b bg-white">
         <div className="container mx-auto px-4 py-8">
-          <Button variant="ghost" className="mb-4 w-auto" onClick={() => navigate(isRecruiter ? "/profile" : "/")}>
-            <ArrowLeft className="h-4 w-4" />
-            {t("common.back")}
-          </Button>
+          <BackButton onClick={() => navigate(isRecruiter ? "/profile" : "/")} label={t("common.back")} className="mb-4" />
           <div className="max-w-3xl">
             <h1 className="text-3xl font-bold text-slate-950">
               {uiText(isRecruiter ? "recruiterVerification.updateTitle" : "recruiterVerification.title", t(isRecruiter ? "recruiterVerification.updateTitle" : "recruiterVerification.title"))}

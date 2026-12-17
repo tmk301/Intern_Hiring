@@ -1,7 +1,8 @@
+import { BackButton } from "@/components/ui/back-button";
 import React, { useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Building2, CalendarDays, FileText, Loader2, Mail, Phone, Shield, User as UserIcon } from "lucide-react";
+import { Building2, CalendarDays, FileText, Loader2, Mail, Phone, Shield, User as UserIcon } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
 import { adminApi, AdminUser, CompanyProfile, isApiError } from "@/lib/api";
@@ -149,10 +150,7 @@ const AdminUserProfile: React.FC = () => {
     <main className="min-h-screen bg-gradient-to-b from-slate-50 to-white">
       <SanityPageSections routePath="/admin/users/:userId" placement="top" />
       <div className="container mx-auto max-w-5xl px-4 py-6">
-        <Button variant="ghost" className="-ml-2 mb-4 px-2.5" onClick={() => navigate("/admin")}>
-          <ArrowLeft className="h-4 w-4" />
-          {t("common.back")}
-        </Button>
+        <BackButton onClick={() => navigate("/admin")} label={t("common.back")} className="-ml-2 mb-4" />
         <SanityPageSections routePath="/admin/users/:userId" placement="afterHero" />
 
         <div className="grid gap-6 md:grid-cols-[320px_1fr]">

@@ -1,9 +1,9 @@
+import { BackButton } from "@/components/ui/back-button";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowLeft,
   Bookmark,
   BriefcaseBusiness,
   CalendarClock,
@@ -219,7 +219,7 @@ function QuickComposer({ initialJobId, onConsumedJob }: { initialJobId?: number;
             className="h-9 w-full gap-1.5 text-slate-700 hover:bg-primary/10 hover:text-primary"
             onClick={() => void openComposerFlow({ pickKind: "VIDEO" })}
           >
-            <Video size={17} className="text-primary" aria-hidden="true" />
+            <Video size={17} className="text-red-600" aria-hidden="true" />
             <span>{t("network.video")}</span>
           </Button>
           <Button
@@ -848,10 +848,7 @@ export function Feed() {
       <QuickComposer initialJobId={initialJobId} onConsumedJob={() => setParams({})} />
 
       {postId ? (
-        <Button variant="outline" className="w-auto gap-2 px-4" onClick={() => setParams({})}>
-          <ArrowLeft size={16} aria-hidden="true" />
-          <span>{t("network.allPosts")}</span>
-        </Button>
+        <BackButton onClick={() => setParams({})} label={t("network.allPosts")} />
       ) : (
         <div className="flex flex-wrap gap-2">
           {(
@@ -874,11 +871,11 @@ export function Feed() {
               key={key}
               variant={key === scope ? "default" : "outline"}
               size="sm"
-              className="w-auto flex-auto justify-center gap-1.5 whitespace-nowrap px-3.5"
+              className="group w-auto flex-auto justify-center gap-1.5 whitespace-nowrap px-3.5"
               aria-pressed={key === scope}
               onClick={() => setScope(key)}
             >
-              <Icon size={15} aria-hidden="true" />
+              <Icon size={15} className={key === scope ? "text-white" : "text-primary group-hover:text-white"} aria-hidden="true" />
               <span>{label}</span>
             </Button>
           ))}

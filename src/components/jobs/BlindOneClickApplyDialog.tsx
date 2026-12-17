@@ -290,10 +290,6 @@ export function BlindOneClickApplyDialog({
                     )}
                     <span>{t("memberPerks.fitCheckTitle")}</span>
                   </div>
-                  <Badge className="border border-blue-200 bg-white text-[11px] text-[#0F3EA3] hover:bg-white">
-                    <Crown className="mr-1 h-3 w-3 text-amber-700" aria-hidden="true" />
-                    {t("nav.memberBadgeShort")}
-                  </Badge>
                 </div>
 
                 {isMember ? (

@@ -42,7 +42,7 @@ export function NetworkLayout({
         </div>
       </header>
 
-      <div className="container mx-auto max-w-5xl px-4 py-8">
+      <div className="container mx-auto max-w-6xl px-4 py-8">
         {loading ? (
           <p role="status" className="rounded-xl border border-border bg-white p-6 text-sm text-muted-foreground">
             {t("network.loading")}

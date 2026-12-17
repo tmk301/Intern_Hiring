@@ -1,7 +1,8 @@
+import { BackButton } from "@/components/ui/back-button";
 import React, { useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Building2, CheckCircle2, ImageIcon, Loader2, MapPin, XCircle } from "lucide-react";
+import { Building2, CheckCircle2, ImageIcon, Loader2, MapPin, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/context/AuthContext";
@@ -111,20 +112,13 @@ const AdminCompanyReview: React.FC = () => {
       <SanityPageSections routePath="/admin/company-reviews/:applicationId" placement="top" />
       <section className="hero-gradient text-white py-8 shadow-sm">
         <div className="container mx-auto px-4">
-          <Button
-            variant="ghost"
-            className="-ml-2 mb-6 px-2.5 text-white hover:bg-white/10 hover:text-white/80"
-            onClick={() => {
+          <BackButton onClick={() => {
               if (isModeratorRole(user?.role)) {
                 navigate("/moderator");
               } else {
                 navigate("/admin");
               }
-            }}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {t("common.back")}
-          </Button>
+            }} label={t("common.back")} onDark className="-ml-2 mb-6" />
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
               <h1 className="text-3xl font-extrabold tracking-tight text-white md:text-4xl">

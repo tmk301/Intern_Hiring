@@ -1,8 +1,9 @@
+import { BackButton } from "@/components/ui/back-button";
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, ArrowLeft, Building2, CheckCircle2, Clock, Globe, ImageIcon, Loader2, Mail, MapPin, Phone, Pencil } from "lucide-react";
+import { AlertTriangle, Building2, CheckCircle2, Clock, Globe, ImageIcon, Loader2, Mail, MapPin, Phone, Pencil } from "lucide-react";
 
 import { companyApi, CompanyProfile as CompanyProfileData } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +15,7 @@ import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 import { isSafeGoogleMapsEmbedUrl } from "@/lib/urlSafety";
 import { formatCompanySize, formatResponseHours, parseJsonArray } from "@/lib/formatters";
 import { SlaReputationBadge } from "@/components/jobs/SlaReputationBadge";
-import { MemberBadge } from "@/components/MemberBadge";
+import { CompanyLogo } from "@/components/CompanyLogo";
 
 type CompanyAddress = {
   headOffice?: string;
@@ -62,10 +63,7 @@ const CompanyProfile: React.FC = () => {
       <SanityPageSections routePath="/companies/:companyId" placement="top" />
       <section className="border-b bg-white">
         <div className="container mx-auto px-4 py-6">
-          <Button variant="ghost" className="-ml-2 mb-4 px-2.5" onClick={() => navigate(-1)}>
-            <ArrowLeft className="h-4 w-4" />
-            {t("common.back")}
-          </Button>
+          <BackButton onClick={() => navigate(-1)} label={t("common.back")} className="-ml-2 mb-4" />
 
           <div className="overflow-hidden rounded-lg border bg-white">
             {company.coverUrl ? (
@@ -79,17 +77,12 @@ const CompanyProfile: React.FC = () => {
             )}
             <div className="flex flex-col gap-4 p-5 md:flex-row md:items-end justify-between">
               <div className="flex flex-col gap-4 md:flex-row md:items-end min-w-0 flex-1">
-                <div className="-mt-10 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-white shadow-sm sm:-mt-16 sm:h-24 sm:w-24">
-                  {company.logoUrl ? (
-                    <img src={company.logoUrl} alt="" className="h-full w-full object-contain" />
-                  ) : (
-                    <Building2 className="h-10 w-10 text-muted-foreground" />
-                  )}
+                <div className="-mt-10 sm:-mt-16">
+                  <CompanyLogo url={company.logoUrl} isPartner={company.partnerActive} size="lg" />
                 </div>
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="truncate text-3xl font-bold text-slate-950">{displayName}</h1>
-                    {company.partnerActive && <MemberBadge role="RECRUITER" size="md" />}
                     <SlaReputationBadge slaMetrics={company.slaMetrics} variant="compact" />
                   </div>
                   <p className="text-sm text-muted-foreground">{company.companyFullName}</p>

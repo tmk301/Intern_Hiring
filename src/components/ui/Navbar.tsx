@@ -1,4 +1,3 @@
-import { MemberBadge } from "@/components/MemberBadge";
 import { isUserMember } from "@/lib/api";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -18,6 +17,8 @@ import {
   Menu,
   MessageSquare,
   Search,
+  Shield,
+  ShieldCheck,
   User as UserIcon,
   UsersRound,
 } from "lucide-react";
@@ -184,11 +185,11 @@ const Navbar = () => {
   ].filter((item) => item.visible);
 
   const roleNavLinks = [
-    { visible: isCandidateRole(user?.role), to: "/applications", label: t("nav.candidate") },
-    { visible: isCandidateRole(user?.role), to: "/blind-passport", label: t("blindPassport.navLabel") },
-    { visible: isAdminRole(user?.role), to: "/admin", label: t("nav.admin") },
-    { visible: isRecruiterRole(user?.role), to: "/recruiter", label: t("nav.recruiter") },
-    { visible: isModeratorRole(user?.role), to: "/moderator", label: t("nav.moderator") },
+    { visible: isCandidateRole(user?.role), to: "/applications", label: t("nav.candidate"), Icon: UserIcon, iconColor: "text-emerald-600" },
+    { visible: isCandidateRole(user?.role), to: "/blind-passport", label: t("blindPassport.navLabel"), Icon: ShieldCheck, iconColor: "text-primary" },
+    { visible: isAdminRole(user?.role), to: "/admin", label: t("nav.admin"), Icon: Shield, iconColor: "text-red-600" },
+    { visible: isRecruiterRole(user?.role), to: "/recruiter", label: t("nav.recruiter"), Icon: BriefcaseBusiness, iconColor: "text-blue-600" },
+    { visible: isModeratorRole(user?.role), to: "/moderator", label: t("nav.moderator"), Icon: ShieldCheck, iconColor: "text-purple-600" },
   ].filter((item) => item.visible);
 
   return (
@@ -336,30 +337,29 @@ const Navbar = () => {
                 >
                   <DropdownMenuItem
                     asChild
-                    className="mb-1 p-0 hover:bg-transparent focus:bg-transparent data-[highlighted]:bg-transparent"
+                    className="mb-1 cursor-pointer p-2 hover:border-primary hover:bg-white hover:text-foreground focus:border-primary focus:bg-white focus:text-foreground data-[highlighted]:border-primary data-[highlighted]:bg-white data-[highlighted]:text-foreground"
                   >
                     <Link
                       to="/profile"
-                      className="group flex w-full items-center gap-2.5 rounded-lg border border-border bg-white p-2 text-left transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="group flex w-full items-center gap-2.5 rounded-lg border border-border bg-white p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       <Avatar className="h-10 w-10 shrink-0 border border-border">
                         <AvatarImage src={user?.avatarUrl} alt={accountFullName} />
-                        <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary group-hover:bg-white/20 group-hover:text-white">
+                        <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
                           {user?.firstName?.charAt(0) || <UserIcon className="h-4 w-4" />}
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1">
-                          <p className="truncate text-sm font-bold leading-tight text-foreground group-hover:text-primary-foreground">{accountFullName}</p>
-                          {canPurchaseMembership && hasMember && <MemberBadge size="sm" />}
+                          <p className="truncate text-sm font-bold leading-tight text-foreground">{accountFullName}</p>
                         </div>
                         {user?.email && (
-                          <p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground group-hover:text-blue-100">{user.email}</p>
+                          <p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">{user.email}</p>
                         )}
                         {user?.role && (
                           <span
                             className={cn(
-                              "mt-1 inline-flex items-center rounded-full border px-2 py-0 text-[10px] font-semibold leading-4 transition-colors group-hover:border-white/40 group-hover:bg-white/20 group-hover:text-white",
+                              "mt-1 inline-flex items-center rounded-full border px-2 py-0 text-[10px] font-semibold leading-4",
                               getRoleBadgeClassName(user.role),
                             )}
                           >
@@ -368,32 +368,38 @@ const Navbar = () => {
                         )}
                       </div>
                       <ChevronRight
-                        className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-foreground"
+                        className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
                         aria-hidden="true"
                       />
                     </Link>
                   </DropdownMenuItem>
 
                   {roleNavLinks.map((link) => (
-                    <DropdownMenuItem key={link.to} asChild className="cursor-pointer rounded-md px-2.5 py-1.5">
+                    <DropdownMenuItem key={link.to} asChild className="cursor-pointer rounded-md px-2.5 py-1.5 hover:[&_svg]:text-white focus:[&_svg]:text-white data-[highlighted]:[&_svg]:text-white">
                       <Link
                         to={link.to}
                         aria-current={location.pathname === link.to ? "page" : undefined}
-                        className="flex w-full items-center justify-between"
+                        className="group flex w-full items-center justify-between"
                       >
-                        <span>{link.label}</span>
-                        <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        <span className="flex min-w-0 items-center gap-2">
+                          <link.Icon className={cn("h-4 w-4 shrink-0 group-hover:!text-white group-focus:!text-white group-data-[highlighted]:!text-white", link.iconColor)} aria-hidden="true" />
+                          <span>{link.label}</span>
+                        </span>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:!text-white group-focus:!text-white group-data-[highlighted]:!text-white" aria-hidden="true" />
                       </Link>
                     </DropdownMenuItem>
                   ))}
                   {canPurchaseMembership && (
                     <DropdownMenuItem
                       asChild
-                      className="cursor-pointer gap-2 rounded-md px-2.5 py-1.5 font-medium text-primary hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground data-[highlighted]:bg-primary data-[highlighted]:text-primary-foreground"
+                      className="cursor-pointer gap-2 rounded-md px-2.5 py-1.5 font-medium text-primary hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-white focus:bg-primary focus:text-primary-foreground focus:[&_svg]:text-white data-[highlighted]:bg-primary data-[highlighted]:text-primary-foreground data-[highlighted]:[&_svg]:text-white"
                     >
-                      <Link to="/purchase">
-                        <Crown className="h-4 w-4" aria-hidden="true" />
-                        <span>{membershipLabel}</span>
+                      <Link to="/purchase" className="group flex w-full items-center justify-between">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <Crown className="h-4 w-4 shrink-0 text-amber-600 group-hover:!text-white group-focus:!text-white group-data-[highlighted]:!text-white" aria-hidden="true" />
+                          <span>{membershipLabel}</span>
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:!text-white group-focus:!text-white group-data-[highlighted]:!text-white" aria-hidden="true" />
                       </Link>
                     </DropdownMenuItem>
                   )}

@@ -1,7 +1,8 @@
+import { BackButton } from "@/components/ui/back-button";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { Loader2, ShieldCheck, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { isUserMember } from "@/lib/api";
@@ -54,16 +55,7 @@ export default function BlindPassportPage() {
     <div className="min-h-screen bg-[#F5F7FA] py-8">
       <div className="container mx-auto max-w-6xl space-y-6 px-4">
         <div className="space-y-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="w-auto px-2.5 text-slate-600 hover:text-[#252D37]"
-            onClick={() => navigate(returnJobId ? `/jobs/${encodeURIComponent(returnJobId)}` : "/profile")}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {t("common.back")}
-          </Button>
+          <BackButton onClick={() => navigate(returnJobId ? `/jobs/${encodeURIComponent(returnJobId)}` : "/profile")} label={t("common.back")} />
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
               <h1 className="flex items-center gap-2.5 text-2xl font-bold text-[#252D37] sm:text-3xl">
@@ -80,14 +72,7 @@ export default function BlindPassportPage() {
         {returnJobId && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-[#0F3EA3]">
             <span>{t("blindPassport.returnJobBanner")}</span>
-            <Button
-              size="sm"
-              onClick={() => navigate(`/jobs/${encodeURIComponent(returnJobId)}`)}
-              className="w-auto bg-[#2463EB] px-4 text-white hover:bg-[#0F3EA3]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              {t("blindPassport.returnJobButton")}
-            </Button>
+            <BackButton onClick={() => navigate(`/jobs/${encodeURIComponent(returnJobId)}`)} label={t("blindPassport.returnJobButton")} />
           </div>
         )}
 
