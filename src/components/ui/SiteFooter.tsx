@@ -1,21 +1,18 @@
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
-const ROUTES_WITH_CUSTOM_FOOTER = new Set(["/", "/purchase", "/membership"]);
-
 export const SiteFooter = () => {
   const { pathname } = useLocation();
   const { t } = useTranslation();
 
-  if (ROUTES_WITH_CUSTOM_FOOTER.has(pathname)) {
-    return null;
-  }
-
-  return (
-    <footer className="border-t bg-white py-6">
-      <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-        {t("home.footer")}
-      </div>
-    </footer>
-  );
+  // Home controls footer visibility and copy through Sanity.
+  return pathname === "/" ? null : <CopyrightFooter text={t("home.footer")} />;
 };
+
+export const CopyrightFooter = ({ text }: { text: string }) => (
+  <footer className="border-t bg-white py-6">
+    <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
+      {text}
+    </div>
+  </footer>
+);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
@@ -646,19 +646,6 @@ export const Purchase = () => {
           />
         )}
 
-        <footer className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border py-6 text-xs text-muted-foreground md:gap-5 md:pb-[30px] md:pt-[25px]">
-          <Link
-            to="/"
-            className="text-[21px] font-extrabold leading-none tracking-[-0.05em] text-primary"
-          >
-            InternHiring
-          </Link>
-          <span>{t("brandTagline")}</span>
-          <span className="flex w-full items-center gap-1.5 md:ml-auto md:w-auto [&>svg]:size-3.5 [&>svg]:text-yellow-700">
-            <Crown className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
-            {t("footerNote")}
-          </span>
-        </footer>
       </div>
     </main>
   );

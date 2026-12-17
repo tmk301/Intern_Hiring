@@ -5,10 +5,12 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { CopyrightFooter } from "@/components/ui/SiteFooter";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { motion } from "framer-motion";
 import { ArrowRight, Briefcase, Users, Award, Eye, MapPin, Heart } from "lucide-react";
 import { BusinessHeroBackground } from "@/components/home/BusinessHeroBackground";
+import { ProjectTeam } from "@/components/home/ProjectTeam";
 import { useAuth } from "@/context/AuthContext";
 import { isCandidateRole, isRecruiterRole } from "@/lib/roles";
 import { toast } from "sonner";
@@ -139,7 +141,6 @@ const Home: React.FC = () => {
 
             <SanityPageSections routePath="/" placement="afterHero" />
 
-            {/* Featured Jobs */}
             {/* About / Introduction */}
             {homeContent.aboutVisible !== false && <section
                 id="gioi-thieu"
@@ -159,9 +160,9 @@ const Home: React.FC = () => {
                     >
                         <div className="p-6 text-center md:p-8">
                             <h2 className="text-3xl font-bold md:text-4xl" style={{color: homeColor("aboutTitleTextColor")}}>{uiText("home.aboutTitle", t("home.aboutTitle"))}</h2>
-                            <p className="mt-3 text-sm font-semibold uppercase" style={{color: homeColor("aboutLeadTextColor")}}>{uiText("home.aboutLead", t("home.aboutLead"))}</p>
+                            <p className="mt-3 text-balance text-base font-semibold text-primary" style={{color: homeColor("aboutLeadTextColor")}}>{uiText("home.aboutLead", t("home.aboutLead"))}</p>
                             <p className="mx-auto mt-5 max-w-4xl text-base leading-7 text-muted-foreground" style={{color: homeColor("aboutBodyTextColor")}}>{uiText("home.aboutIntro", t("home.aboutIntro"))}</p>
-                            <p className="mx-auto mt-4 max-w-4xl text-sm leading-7 text-muted-foreground" style={{color: homeColor("aboutBodyTextColor")}}>{uiText("home.aboutIntroLong", t("home.aboutIntroLong"))}</p>
+                            <p className="mx-auto mt-3 max-w-4xl text-base leading-7 text-muted-foreground" style={{color: homeColor("aboutBodyTextColor")}}>{uiText("home.aboutIntroLong", t("home.aboutIntroLong"))}</p>
                         </div>
 
                         {hasVisibleAboutCard && <div className="grid grid-cols-1 border-t border-primary/10 md:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
@@ -195,6 +196,7 @@ const Home: React.FC = () => {
                                 </div>
                         </div>}
                         </div>}
+                        <ProjectTeam />
                     </div>
                 </div>
             </section>}
@@ -382,11 +384,9 @@ const Home: React.FC = () => {
                 </section>
             )}
 
-            {homeContent.footerVisible !== false && <footer className="border-t bg-white py-6">
-                <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-                    {uiText("home.footer", t("home.footer"))}
-                </div>
-            </footer>}
+            {homeContent.footerVisible !== false && (
+                <CopyrightFooter text={uiText("home.footer", t("home.footer"))} />
+            )}
 
             <SanityPageSections routePath="/" placement="bottom" />
 
