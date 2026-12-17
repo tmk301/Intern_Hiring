@@ -86,7 +86,7 @@ const ScrollToTop = () => {
   return null;
 };
 
-export const getNormalizedRoutePath = (pathname: string): string => {
+const getNormalizedRoutePath = (pathname: string): string => {
   if (pathname === "/" || pathname === "") return "/";
   if (pathname.startsWith("/jobs/")) return "/jobs/:jobId";
   if (pathname.startsWith("/companies/")) return "/companies/:companyId";

@@ -1,11 +1,11 @@
 import type { LoginHeroConfig, RegisterHeroConfig } from "@/lib/siteConfig";
 
 type SanityLoginHeroResponse = {
-  result?: Record<string, any> | null;
+  result?: Record<string, unknown> | null;
 };
 
 type SanityRegisterHeroResponse = {
-  result?: Record<string, any> | null;
+  result?: Record<string, unknown> | null;
 };
 
 const SANITY_PROJECT_ID = import.meta.env.VITE_SANITY_PROJECT_ID;
@@ -103,7 +103,7 @@ const registerHeroQuery = `*[_type == "registerHero"][0]{
 const hasSanityConfig = () => Boolean(SANITY_PROJECT_ID && SANITY_DATASET);
 
 const selectLocalizedField = (
-  source: Record<string, any>,
+  source: Record<string, unknown>,
   field: string,
   language?: string,
 ) => {
@@ -151,7 +151,7 @@ export const loadSanityLoginHero = async (
       securityText: select("securityText") ?? fallback.securityText,
       formTitle: select("formTitle") ?? fallback.formTitle,
       formDescription: select("formDescription") ?? fallback.formDescription,
-      imageUrl: result.imageUrl || "",
+      imageUrl: typeof result.imageUrl === "string" ? result.imageUrl : "",
     } as LoginHeroConfig;
   } catch {
     return null;
@@ -199,7 +199,7 @@ export const loadSanityRegisterHero = async (
       phonePlaceholder: select("phonePlaceholder") ?? fallback.phonePlaceholder,
       passwordLabel: select("passwordLabel") ?? fallback.passwordLabel,
       passwordPlaceholder: select("passwordPlaceholder") ?? fallback.passwordPlaceholder,
-      imageUrl: result.imageUrl || "",
+      imageUrl: typeof result.imageUrl === "string" ? result.imageUrl : "",
     } as RegisterHeroConfig;
   } catch {
     return null;

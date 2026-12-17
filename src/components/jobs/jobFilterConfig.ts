@@ -164,7 +164,7 @@ export const convertVndToCurrency = (amount: number, currency: CurrencyCode) =>
 export const formatSalaryRangeLabel = (
   salary: string | null | undefined,
   currencyValue: string | null | undefined,
-  t: (key: string, options?: any) => string,
+  t: (key: string, options?: Record<string, string | number>) => string,
 ) => {
   if (!salary) return "-";
   const option = getSalaryRangeOption(salary);

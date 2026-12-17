@@ -298,7 +298,7 @@ const Profile = () => {
     return () => {
       mounted = false;
     };
-  }, [shouldShowCompanyProfile, token]);
+  }, [shouldShowCompanyProfile, t, token]);
 
   useEffect(() => {
     setEmailNotificationsEnabled(user?.emailNotificationsEnabled ?? false);

@@ -456,9 +456,12 @@ export const managedPage = defineType({
                 }),
               ],
               validation: (rule) =>
-                rule.custom((value: any) =>
-                  value?.targetId || value?.path ? true : 'Please configure either a Page Anchor Target Section ID or a Destination Page Route Path.',
-                ),
+                rule.custom((value) => {
+                  const link = value as { targetId?: string; path?: string } | undefined;
+                  return link?.targetId || link?.path
+                    ? true
+                    : 'Please configure either a Page Anchor Target Section ID or a Destination Page Route Path.';
+                }),
               preview: {
                 select: {
                   title: 'label',

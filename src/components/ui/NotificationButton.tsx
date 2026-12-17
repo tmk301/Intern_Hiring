@@ -118,10 +118,12 @@ export function NotificationButton({ user, token, mobile = false }: Notification
   const [selectMode, setSelectMode] = useState(false);
   const [selectedNotificationIds, setSelectedNotificationIds] = useState<Set<string>>(new Set());
 
+  const userId = user?.id;
+
   useEffect(() => {
-    if (user) {
+    if (userId) {
       try {
-        const readStored = localStorage.getItem(`notifications_read_profile_${user.id}`);
+        const readStored = localStorage.getItem(`notifications_read_profile_${userId}`);
         if (readStored) {
           setReadProfileNotificationIds(new Set(JSON.parse(readStored)));
         } else {
@@ -133,7 +135,7 @@ export function NotificationButton({ user, token, mobile = false }: Notification
       }
 
       try {
-        const deletedStored = localStorage.getItem(`notifications_deleted_profile_${user.id}`);
+        const deletedStored = localStorage.getItem(`notifications_deleted_profile_${userId}`);
         if (deletedStored) {
           setDeletedProfileNotificationIds(new Set(JSON.parse(deletedStored)));
         } else {
@@ -147,7 +149,7 @@ export function NotificationButton({ user, token, mobile = false }: Notification
       setReadProfileNotificationIds(new Set());
       setDeletedProfileNotificationIds(new Set());
     }
-  }, [user?.id]);
+  }, [userId]);
 
   const loadNotifications = useCallback(() => {
     if (!token) {
