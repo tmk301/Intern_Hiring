@@ -9,7 +9,7 @@ import { Inbox } from "./Inbox";
 
 function LegacyReportsRedirect() {
   const { user } = useAuth();
-  return <Navigate to={user?.role?.toUpperCase() === "ADMIN" ? "/admin#community-reports" : "/moderator#community-reports"} replace />;
+  return <Navigate to={user?.role?.toUpperCase() === "ADMIN" ? "/admin?section=community-reports#community-reports" : "/moderator#community-reports"} replace />;
 }
 
 function LegacyMessageThreadRedirect() {

@@ -14,6 +14,7 @@ import {
 import type { Conversation, Person } from "@/api/network";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EmptyStateIcon, EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import { cn } from "@/lib/utils";
 import { ConversationMenu } from "./ConversationMenu";
 import { useNetwork, useNetworkAction } from "./hooks";
@@ -291,9 +292,9 @@ export function ConversationListPanel({
                 )}
 
                 {visibleChats.length === 0 && newConnectionMatches.length === 0 && (
-                  <p className="px-2 py-4 text-center text-xs text-muted-foreground">
+                  <EmptyStateMessage className="px-2 py-4 text-xs">
                     {t("network.chat.noSearchResults")}
-                  </p>
+                  </EmptyStateMessage>
                 )}
               </>
             )}
@@ -303,6 +304,7 @@ export function ConversationListPanel({
         {/* Empty states when not searching */}
         {!trimmedSearch && visibleChats.length === 0 && (
           <div className="space-y-3 p-3 text-center">
+            <EmptyStateIcon />
             <p className="text-xs text-muted-foreground">
               {tab === "archived" ? t("network.chat.emptyArchived") : t("network.emptyInbox")}
             </p>

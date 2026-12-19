@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import {
   AlertTriangle,
   Award,
@@ -909,7 +910,7 @@ export function VivaArenaPanel({
         </CardHeader>
         <CardContent>
           {completedProofs.length === 0 ? (
-            <p className="text-sm text-slate-500">{t("viva.emptyProofs")}</p>
+            <EmptyStateMessage>{t("viva.emptyProofs")}</EmptyStateMessage>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {completedProofs.map((proof) => (

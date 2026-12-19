@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Moderation } from "@/features/network/Moderation";
+import { EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -826,9 +827,9 @@ const ModeratorDashboard: React.FC = () => {
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
               ) : currentFilteredJobCount === 0 ? (
-                <div className="rounded-xl border border-dashed py-16 text-center text-sm text-slate-500 bg-slate-50/50">
+                <EmptyStateMessage className="rounded-xl border border-dashed py-16 bg-slate-50/50">
                   {t("moderator.jobs.empty")}
-                </div>
+                </EmptyStateMessage>
               ) : (
                 <div className="space-y-4">
                   {showingTrashJobs ? (
@@ -1116,9 +1117,9 @@ const ModeratorDashboard: React.FC = () => {
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
               ) : filteredApplications.length === 0 ? (
-                <div className="rounded-xl border border-dashed py-16 text-center text-sm text-slate-500 bg-slate-50/50">
+                <EmptyStateMessage className="rounded-xl border border-dashed py-16 bg-slate-50/50">
                   {t("moderator.companies.empty")}
-                </div>
+                </EmptyStateMessage>
               ) : (
                 <div className="space-y-4">
                   <div className="rounded-xl border border-slate-100 overflow-hidden bg-white">

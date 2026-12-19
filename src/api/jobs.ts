@@ -58,6 +58,7 @@ export type CandidateApplication = {
   appliedAt: string;
   anonymousCode?: string | null;
   isBlind?: boolean;
+  blindReviewViewedAt?: string | null;
   slaDeadlineAt?: string | null;
   slaOverdueAt?: string | null;
   firstRespondedAt?: string | null;

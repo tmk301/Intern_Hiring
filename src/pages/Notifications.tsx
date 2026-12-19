@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import { EmptyStateIcon } from "@/components/ui/empty-state-icon";
 
 const PAGE_SIZE = 10;
 
@@ -243,7 +244,7 @@ export default function NotificationsPage() {
           </p>
         ) : filtered.length === 0 ? (
           <div role="status" className="rounded-xl border border-border bg-white p-10 text-center shadow-sm">
-            <Bell className="mx-auto mb-3 h-10 w-10 text-muted-foreground/50" aria-hidden="true" />
+            <EmptyStateIcon />
             <p className="text-sm text-muted-foreground">
               {t(filter === "unread" ? "notifications.emptyUnread" : "notifications.empty")}
             </p>

@@ -1,13 +1,17 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   CheckCircle2,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Loader2,
   Pencil,
   PlusCircle,
+  RotateCcw,
   Save,
+  Search,
   ShieldCheck,
-  SlidersHorizontal,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -25,9 +29,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
+import { CollapsibleCardHeader } from "@/components/ui/collapsible-card-header";
 import { Input } from "@/components/ui/input";
+import { EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import { Label } from "@/components/ui/label";
+import { PaginationControls } from "@/components/ui/pagination-controls";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
   Table,
@@ -39,6 +47,7 @@ import {
 } from "@/components/ui/table";
 import { configApi, type CategoryOption } from "@/lib/api";
 import { getErrorMessage } from "@/lib/formatters";
+import { paginateItems } from "@/lib/pagination";
 import {
   DEFAULT_SLA_BLOCK_THRESHOLD,
   loadSlaBlockThreshold,
@@ -64,7 +73,7 @@ const emptyReasonForm: ReasonFormState = {
 };
 
 export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   // SLA block threshold state
   const [thresholdInput, setThresholdInput] = useState<string>(String(DEFAULT_SLA_BLOCK_THRESHOLD));
@@ -79,6 +88,35 @@ export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token 
   const [submittingReason, setSubmittingReason] = useState(false);
   const [deletingReason, setDeletingReason] = useState<CategoryOption | null>(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [thresholdOpen, setThresholdOpen] = useState(true);
+  const [reasonsOpen, setReasonsOpen] = useState(true);
+  const reasonLabelRef = useRef<HTMLInputElement>(null);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("ALL");
+  const [sort, setSort] = useState<{ key: "value" | "label" | "sortOrder" | "active"; direction: "asc" | "desc" }>({ key: "sortOrder", direction: "asc" });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const filteredReasons = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase(i18n.resolvedLanguage);
+    return reasons.filter((reason) => {
+      const active = reason.active !== false;
+      return (status === "ALL" || (status === "ACTIVE") === active)
+        && (!term || `${reason.value} ${reason.label}`.toLocaleLowerCase(i18n.resolvedLanguage).includes(term));
+    }).sort((a, b) => {
+      const comparison = sort.key === "sortOrder" ? (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+        : sort.key === "active" ? Number(a.active !== false) - Number(b.active !== false)
+          : a[sort.key].localeCompare(b[sort.key], i18n.resolvedLanguage, { sensitivity: "base" });
+      return comparison * (sort.direction === "asc" ? 1 : -1);
+    });
+  }, [reasons, search, status, sort, i18n.resolvedLanguage]);
+  const paginatedReasons = useMemo(() => paginateItems(filteredReasons, page, pageSize), [filteredReasons, page, pageSize]);
+  const sortHeading = (key: typeof sort.key, label: string) => {
+    const Icon = sort.key !== key ? ArrowUpDown : sort.direction === "asc" ? ArrowUp : ArrowDown;
+    return <button type="button" className="inline-flex items-center gap-1.5 whitespace-nowrap hover:text-primary" onClick={() => { setSort((current) => ({ key, direction: current.key === key && current.direction === "asc" ? "desc" : "asc" })); setPage(1); }}>{label}<Icon className={`h-4 w-4 ${sort.key === key ? "text-primary" : ""}`} aria-hidden="true" /></button>;
+  };
+  const sortAria = (key: typeof sort.key) => sort.key === key ? (sort.direction === "asc" ? "ascending" as const : "descending" as const) : "none" as const;
 
   const loadThreshold = useCallback(async () => {
     setLoadingThreshold(true);
@@ -145,6 +183,8 @@ export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token 
       sortOrder: item.sortOrder ?? 0,
       active: item.active !== false,
     });
+    reasonLabelRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    reasonLabelRef.current?.focus({ preventScroll: true });
   };
 
   const handleSubmitReason = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -205,25 +245,25 @@ export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token 
   };
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
-          <SlidersHorizontal className="h-5 w-5 text-[#2463EB]" aria-hidden="true" />
-          {t("sla.admin.sectionTitle")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("sla.admin.sectionDesc")}</p>
-      </div>
+    <>
+      <Card>
+        <CollapsibleCardHeader open={panelOpen} onToggle={() => setPanelOpen((current) => !current)}>
+          <CardTitle>{t("sla.admin.sectionTitle")}</CardTitle>
+        </CollapsibleCardHeader>
+        <div hidden={!panelOpen}><CardContent className="space-y-5">
 
       {/* Card 1: SLA Block Threshold */}
-      <Card>
-        <CardHeader>
+      <Card className="border-slate-200 shadow-none">
+        <CollapsibleCardHeader open={thresholdOpen} onToggle={() => setThresholdOpen((current) => !current)}>
+          <div className="space-y-2">
           <CardTitle className="flex items-center gap-2 text-lg">
             <ShieldCheck className="h-5 w-5 text-[#2463EB]" aria-hidden="true" />
             {t("sla.admin.thresholdCardTitle")}
           </CardTitle>
           <CardDescription>{t("sla.admin.thresholdCardDesc")}</CardDescription>
-        </CardHeader>
-        <CardContent>
+          </div>
+        </CollapsibleCardHeader>
+        <div hidden={!thresholdOpen}><CardContent>
           {loadingThreshold ? (
             <div className="flex items-center justify-center py-6">
               <Loader2 className="h-6 w-6 animate-spin text-[#2463EB]" />
@@ -247,7 +287,7 @@ export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token 
                 />
                 <p className="text-xs text-muted-foreground">{t("sla.admin.thresholdHelper")}</p>
               </div>
-              <Button type="submit" variant="cta" disabled={savingThreshold} className="h-11">
+              <Button type="submit" variant="cta" disabled={savingThreshold} className="h-11 self-end sm:ml-auto sm:mt-7 sm:self-start">
                 {savingThreshold ? (
                   <>
                     <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
@@ -262,16 +302,18 @@ export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token 
               </Button>
             </form>
           )}
-        </CardContent>
+        </CardContent></div>
       </Card>
 
       {/* Card 2: REJECTION_REASONS CRUD */}
-      <Card>
-        <CardHeader>
+      <Card className="border-slate-200 shadow-none">
+        <CollapsibleCardHeader open={reasonsOpen} onToggle={() => setReasonsOpen((current) => !current)}>
+          <div className="space-y-2">
           <CardTitle className="text-lg">{t("sla.admin.reasonsCardTitle")}</CardTitle>
           <CardDescription>{t("sla.admin.reasonsCardDesc")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
+          </div>
+        </CollapsibleCardHeader>
+        <div hidden={!reasonsOpen}><CardContent className="space-y-6">
           <form
             onSubmit={handleSubmitReason}
             className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 md:grid-cols-2 xl:grid-cols-12"
@@ -294,6 +336,7 @@ export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token 
               <Label htmlFor="rejection-reason-label">{t("sla.admin.labelLabel")} *</Label>
               <Input
                 id="rejection-reason-label"
+                ref={reasonLabelRef}
                 value={reasonForm.label}
                 disabled={submittingReason}
                 onChange={(event) =>
@@ -359,28 +402,45 @@ export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token 
             </div>
           </form>
 
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={t("sla.admin.reasonSearch")} aria-label={t("sla.admin.reasonSearch")} className="h-10 bg-white pl-9" />
+            </div>
+            <Select value={status} onValueChange={(value) => { setStatus(value); setPage(1); }}>
+              <SelectTrigger className="h-10 w-full sm:w-48" aria-label={t("common.status")}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">{t("sla.admin.allStatuses")}</SelectItem>
+                <SelectItem value="ACTIVE">{t("sla.admin.activeStatus")}</SelectItem>
+                <SelectItem value="INACTIVE">{t("sla.admin.inactiveStatus")}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button type="button" variant="cta" className="self-end sm:ml-auto" disabled={!search && status === "ALL"} onClick={() => { setSearch(""); setStatus("ALL"); setPage(1); }}><RotateCcw className="h-4 w-4" />{t("sla.admin.resetFilters")}</Button>
+          </div>
+
           {loadingReasons ? (
             <div className="flex items-center justify-center py-10">
               <Loader2 className="h-7 w-7 animate-spin text-[#2463EB]" />
             </div>
-          ) : reasons.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm text-muted-foreground">
-              {t("sla.admin.emptyReasons")}
-            </p>
+          ) : filteredReasons.length === 0 ? (
+            <EmptyStateMessage className="rounded-xl border border-dashed border-slate-200 py-10">
+              {t(reasons.length === 0 ? "sla.admin.emptyReasons" : "sla.admin.noMatchingReasons")}
+            </EmptyStateMessage>
           ) : (
+            <>
             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t("sla.admin.valueLabel")}</TableHead>
-                    <TableHead>{t("sla.admin.labelLabel")}</TableHead>
-                    <TableHead className="text-center">{t("sla.admin.sortOrderLabel")}</TableHead>
-                    <TableHead>{t("common.status")}</TableHead>
+                    <TableHead aria-sort={sortAria("value")}>{sortHeading("value", t("sla.admin.valueLabel"))}</TableHead>
+                    <TableHead aria-sort={sortAria("label")}>{sortHeading("label", t("sla.admin.labelLabel"))}</TableHead>
+                    <TableHead className="text-center" aria-sort={sortAria("sortOrder")}>{sortHeading("sortOrder", t("sla.admin.sortOrderLabel"))}</TableHead>
+                    <TableHead aria-sort={sortAria("active")}>{sortHeading("active", t("common.status"))}</TableHead>
                     <TableHead className="text-center">{t("common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {reasons.map((item) => (
+                  {paginatedReasons.items.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell className="font-mono text-xs font-semibold text-slate-900">
                         {item.value}
@@ -429,8 +489,12 @@ export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token 
                 </TableBody>
               </Table>
             </div>
+            </>
           )}
-        </CardContent>
+          {!loadingReasons && <PaginationControls page={paginatedReasons.page} totalPages={paginatedReasons.totalPages} onPageChange={setPage} pageSize={pageSize} onPageSizeChange={setPageSize} />}
+        </CardContent></div>
+      </Card>
+        </CardContent></div>
       </Card>
 
       <AlertDialog
@@ -461,6 +525,6 @@ export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token 
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 };

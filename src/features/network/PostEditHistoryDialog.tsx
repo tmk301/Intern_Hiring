@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import {
   BriefcaseBusiness,
   FileText,
@@ -120,9 +121,9 @@ export function PostEditHistoryDialog({
               {t("network.error")}
             </p>
           ) : revisions.length === 0 ? (
-            <p role="status" className="py-10 text-center text-sm text-muted-foreground">
+            <EmptyStateMessage className="py-10">
               {t("network.editHistory.empty")}
-            </p>
+            </EmptyStateMessage>
           ) : (
             <ol className="relative space-y-5 before:absolute before:bottom-3 before:left-[9px] before:top-3 before:w-px before:bg-border">
               {revisions.map((rev, index) => {

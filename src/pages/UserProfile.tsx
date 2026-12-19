@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Building2, FileText, Shield } from "lucide-react";
 import { companyApi, type CompanyProfile } from "@/api/company";
 import { Button } from "@/components/ui/button";
+import { EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/context/AuthContext";
 import { FeedCard } from "@/features/network/Feed";
@@ -157,12 +158,9 @@ export default function UserProfile() {
                 ) : postsQuery.isError ? (
                   <Notice />
                 ) : posts.length === 0 ? (
-                  <p
-                    role="status"
-                    className="rounded-xl border border-border bg-white p-8 text-center text-sm text-muted-foreground shadow-sm"
-                  >
+                  <EmptyStateMessage className="rounded-xl border border-border bg-white p-8 shadow-sm">
                     {t("network.memberPostsEmpty")}
-                  </p>
+                  </EmptyStateMessage>
                 ) : (
                   <div className="space-y-4">
                     {posts.map((post) => (

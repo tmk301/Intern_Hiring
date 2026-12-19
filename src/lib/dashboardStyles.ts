@@ -46,7 +46,7 @@ export const getReviewStatusBadgeClassName = (status?: string | null) => {
       return "whitespace-nowrap border-[#2463EB]/30 bg-[#2463EB]/10 text-[#0F3EA3]";
     case "IN_PROGRESS":
     case "AWAITING_DEFENSE":
-      return "whitespace-nowrap border-[#E7B008] bg-[#E7B008]/20 text-[#252D37]";
+      return "whitespace-nowrap border-amber-200 bg-amber-50 text-amber-800";
     case "OVERDUE":
       return "whitespace-nowrap border-red-300 bg-red-50 text-red-700";
     case "EXPIRED_NO_RESPONSE":
@@ -54,11 +54,11 @@ export const getReviewStatusBadgeClassName = (status?: string | null) => {
     case "REJECTED":
       return "whitespace-nowrap border-red-200 bg-red-50 text-red-700";
     case "REVOKED":
-      return "whitespace-nowrap border-[#E7B008] bg-[#E7B008]/20 text-[#252D37]";
+      return "whitespace-nowrap border-amber-200 bg-amber-50 text-amber-800";
     case "REVIEWED":
-      return "whitespace-nowrap border-[#E7B008] bg-[#E7B008]/20 text-[#252D37]";
+      return "whitespace-nowrap border-amber-200 bg-amber-50 text-amber-800";
     case "PENDING":
-      return "whitespace-nowrap border-[#E7B008] bg-[#E7B008]/20 text-amber-700";
+      return "whitespace-nowrap border-amber-200 bg-amber-50 text-amber-800";
     default:
       return "whitespace-nowrap border-slate-200 bg-slate-50 text-slate-700";
   }
@@ -97,7 +97,7 @@ export const getAuthenticityBadgeClassName = (level?: AuthenticityLevel | null) 
     case "HIGH":
       return "whitespace-nowrap border-emerald-200 bg-emerald-50 text-emerald-700";
     case "MEDIUM":
-      return "whitespace-nowrap border-[#E7B008] bg-[#E7B008]/20 text-[#252D37]";
+      return "whitespace-nowrap border-amber-200 bg-amber-50 text-amber-800";
     case "LOW":
       return "whitespace-nowrap border-red-300 bg-red-50 text-red-700";
     default:
@@ -116,7 +116,7 @@ export const getSlaRateBadgeClassName = (onTimeRatePercent: number | null, posti
     return "whitespace-nowrap border-emerald-200 bg-emerald-50 text-emerald-700";
   }
   if (onTimeRatePercent >= 70) {
-    return "whitespace-nowrap border-[#E7B008] bg-[#E7B008]/20 text-[#252D37]";
+    return "whitespace-nowrap border-amber-200 bg-amber-50 text-amber-800";
   }
   return "whitespace-nowrap border-red-200 bg-red-50 text-red-700";
 };

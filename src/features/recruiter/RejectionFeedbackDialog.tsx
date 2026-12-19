@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Loader2, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -44,19 +44,22 @@ export const RejectionFeedbackDialog: React.FC<RejectionFeedbackDialogProps> = (
   onConfirm,
 }) => {
   const { t } = useTranslation();
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [options, setOptions] = useState<ReasonItem[]>([]);
   const [loadingOptions, setLoadingOptions] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [rejectionNote, setRejectionNote] = useState("");
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<"required" | "max" | null>(null);
 
   useEffect(() => {
     if (!open) return;
-
     setSelectedTags([]);
     setRejectionNote("");
     setValidationError(null);
+  }, [open, application?.id]);
 
+  useEffect(() => {
+    if (!open) return;
     let active = true;
     setLoadingOptions(true);
 
@@ -109,7 +112,7 @@ export const RejectionFeedbackDialog: React.FC<RejectionFeedbackDialogProps> = (
         return prev.filter((item) => item !== code);
       }
       if (prev.length >= MAX_REJECTION_TAGS) {
-        setValidationError(t("sla.rejectionDialog.tagsMaxError", { max: MAX_REJECTION_TAGS }));
+        setValidationError("max");
         return prev;
       }
       return [...prev, code];
@@ -118,11 +121,11 @@ export const RejectionFeedbackDialog: React.FC<RejectionFeedbackDialogProps> = (
 
   const handleSubmit = async () => {
     if (selectedTags.length === 0) {
-      setValidationError(t("sla.rejectionDialog.tagsRequiredError"));
+      setValidationError("required");
       return;
     }
     if (selectedTags.length > MAX_REJECTION_TAGS) {
-      setValidationError(t("sla.rejectionDialog.tagsMaxError", { max: MAX_REJECTION_TAGS }));
+      setValidationError("max");
       return;
     }
 
@@ -142,9 +145,9 @@ export const RejectionFeedbackDialog: React.FC<RejectionFeedbackDialogProps> = (
         if (!submitting) onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="max-h-[88vh] max-w-xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-slate-900">
+      <DialogContent className="max-h-[88dvh] max-w-xl overflow-y-auto" onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }}>
+        <DialogHeader className="pr-8">
+          <DialogTitle ref={titleRef} tabIndex={-1} className="flex items-center gap-2 text-slate-900 outline-none">
             <XCircle className="h-5 w-5 text-red-600" aria-hidden="true" />
             {t("sla.rejectionDialog.title")}
           </DialogTitle>
@@ -197,7 +200,7 @@ export const RejectionFeedbackDialog: React.FC<RejectionFeedbackDialogProps> = (
                       className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2463EB] focus-visible:ring-offset-2 ${
                         selected
                           ? "border-[#2463EB] bg-[#2463EB] text-white"
-                          : "border-slate-200 bg-white text-slate-700 hover:border-[#2463EB]/50 hover:bg-blue-50/50"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-primary hover:bg-primary hover:text-white"
                       }`}
                     >
                       {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
@@ -210,7 +213,7 @@ export const RejectionFeedbackDialog: React.FC<RejectionFeedbackDialogProps> = (
 
             {validationError && (
               <p className="text-xs font-medium text-red-600" role="alert">
-                {validationError}
+                {t(validationError === "max" ? "sla.rejectionDialog.tagsMaxError" : "sla.rejectionDialog.tagsRequiredError", { max: MAX_REJECTION_TAGS })}
               </p>
             )}
           </div>
@@ -243,6 +246,7 @@ export const RejectionFeedbackDialog: React.FC<RejectionFeedbackDialogProps> = (
           <Button
             type="button"
             variant="outline"
+            className="hover:border-red-600 hover:bg-red-600 hover:text-white"
             disabled={submitting}
             onClick={() => onOpenChange(false)}
           >

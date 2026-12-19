@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import {
   BriefcaseBusiness,
   CalendarClock,
@@ -681,9 +682,9 @@ export function PostComposerDialog({
               {recruiterJobsQuery.isLoading ? (
                 <p className="py-4 text-center text-xs text-muted-foreground">{t("network.loading")}</p>
               ) : filteredJobs.length === 0 ? (
-                <p className="py-4 text-center text-xs text-muted-foreground">
+                <EmptyStateMessage className="py-4 text-xs">
                   {t("network.jobPickerEmpty")}
-                </p>
+                </EmptyStateMessage>
               ) : (
                 <div className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
                   {filteredJobs.map((job) => {

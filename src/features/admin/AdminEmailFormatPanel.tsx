@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Loader2, RotateCcw, Save, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { CollapsibleCardHeader } from "@/components/ui/collapsible-card-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -66,6 +67,7 @@ export const AdminEmailFormatPanel: React.FC<AdminEmailFormatPanelProps> = ({
   onConfigSaved,
 }) => {
   const { t } = useTranslation();
+  const [panelOpen, setPanelOpen] = React.useState(true);
   const emailImageInputRef = useRef<HTMLInputElement | null>(null);
   const [emailTemplate, setEmailTemplate] = useState<EmailTemplateConfig>(
     managedConfig.emailTemplate,
@@ -160,10 +162,8 @@ export const AdminEmailFormatPanel: React.FC<AdminEmailFormatPanelProps> = ({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
+      <CollapsibleCardHeader open={panelOpen} onToggle={() => setPanelOpen((current) => !current)}><CardTitle>{title}</CardTitle></CollapsibleCardHeader>
+      <div hidden={!panelOpen}><CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="email-brand">{t("admin.emailFormat.brandName")}</Label>
@@ -334,8 +334,17 @@ export const AdminEmailFormatPanel: React.FC<AdminEmailFormatPanelProps> = ({
           </div>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <Button
+              type="button"
+              variant="outline"
+              className="w-auto border-slate-200 text-slate-900 gap-2"
+              onClick={() => setEmailTemplate(defaultEmailTemplateConfig)}
+            >
+              <RotateCcw className="h-4 w-4" />
+              {t("admin.emailFormat.reset")}
+            </Button>
+            <Button
               variant="cta"
-              className="w-auto"
+              className="ml-auto w-auto"
               onClick={handleSave}
               disabled={savingEmailTemplate}
             >
@@ -345,15 +354,6 @@ export const AdminEmailFormatPanel: React.FC<AdminEmailFormatPanelProps> = ({
                 <Save className="h-4 w-4" />
               )}
               {t("common.save")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-auto border-slate-200 text-slate-900 gap-2"
-              onClick={() => setEmailTemplate(defaultEmailTemplateConfig)}
-            >
-              <RotateCcw className="h-4 w-4" />
-              {t("admin.emailFormat.reset")}
             </Button>
           </div>
         </div>
@@ -395,7 +395,7 @@ export const AdminEmailFormatPanel: React.FC<AdminEmailFormatPanelProps> = ({
             </p>
           </div>
         </div>
-      </CardContent>
+      </CardContent></div>
     </Card>
   );
 };

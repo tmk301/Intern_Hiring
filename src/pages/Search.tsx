@@ -13,6 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { EmptyStateIcon, EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import { companyApi, type CompanyProfile } from "@/api/company";
 import { jobApi, type PublicJobPost } from "@/api/jobs";
 import { useAuth } from "@/context/AuthContext";
@@ -223,6 +224,7 @@ export default function SearchPage() {
           <>
             {tab === "all" && !anyLoading && !hasAnyResults && (
               <div role="status" className="rounded-xl border border-border bg-white p-10 text-center shadow-sm">
+                <EmptyStateIcon />
                 <p className="text-sm text-muted-foreground">{t("search.empty", { query })}</p>
               </div>
             )}
@@ -253,9 +255,9 @@ export default function SearchPage() {
                   <p role="status" className="text-sm text-muted-foreground">{t("network.loading")}</p>
                 ) : matchedJobs.length === 0 ? (
                   tab === "jobs" && (
-                    <p role="status" className="rounded-xl border border-border bg-white p-6 text-sm text-muted-foreground">
+                    <EmptyStateMessage className="rounded-xl border border-border bg-white p-6">
                       {t("search.empty", { query })}
-                    </p>
+                    </EmptyStateMessage>
                   )
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2">
@@ -284,9 +286,9 @@ export default function SearchPage() {
                   <p role="status" className="text-sm text-muted-foreground">{t("network.loading")}</p>
                 ) : matchedCompanies.length === 0 ? (
                   tab === "companies" && (
-                    <p role="status" className="rounded-xl border border-border bg-white p-6 text-sm text-muted-foreground">
+                    <EmptyStateMessage className="rounded-xl border border-border bg-white p-6">
                       {t("search.empty", { query })}
-                    </p>
+                    </EmptyStateMessage>
                   )
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2">
@@ -320,9 +322,9 @@ export default function SearchPage() {
                   <p role="status" className="text-sm text-muted-foreground">{t("network.loading")}</p>
                 ) : people.length === 0 ? (
                   tab === "people" && (
-                    <p role="status" className="rounded-xl border border-border bg-white p-6 text-sm text-muted-foreground">
+                    <EmptyStateMessage className="rounded-xl border border-border bg-white p-6">
                       {t("search.empty", { query })}
-                    </p>
+                    </EmptyStateMessage>
                   )
                 ) : (
                   <>
@@ -362,9 +364,9 @@ export default function SearchPage() {
                   <p role="status" className="text-sm text-muted-foreground">{t("network.loading")}</p>
                 ) : posts.length === 0 ? (
                   tab === "posts" && (
-                    <p role="status" className="rounded-xl border border-border bg-white p-6 text-sm text-muted-foreground">
+                    <EmptyStateMessage className="rounded-xl border border-border bg-white p-6">
                       {t("search.empty", { query })}
-                    </p>
+                    </EmptyStateMessage>
                   )
                 ) : (
                   <div className="space-y-4">

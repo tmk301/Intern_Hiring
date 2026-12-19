@@ -1,4 +1,5 @@
 import { BackButton } from "@/components/ui/back-button";
+import { EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -1406,9 +1407,9 @@ const Profile = () => {
 
           <div className="space-y-3">
             {cvList.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+              <EmptyStateMessage className="rounded-lg border border-dashed p-6">
                 {t("profile.noCv")}
-              </div>
+              </EmptyStateMessage>
             ) : (
               cvList.map((cv: CvItem) => (
                 <div

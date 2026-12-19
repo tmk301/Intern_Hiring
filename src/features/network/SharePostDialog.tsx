@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { EmptyStateIcon } from "@/components/ui/empty-state-icon";
 import {
   BriefcaseBusiness,
   Check,
@@ -363,6 +364,7 @@ export function SharePostDialog({ open, onOpenChange, post }: SharePostDialogPro
                   </div>
                 ) : connections.length === 0 ? (
                   <div className="space-y-2 py-5 text-center text-xs text-muted-foreground">
+                    <EmptyStateIcon />
                     <p>{t("network.shareMessageEmptyConnections")}</p>
                     <Link
                       to="/network"

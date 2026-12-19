@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   Award,
   CheckCircle2,
+  ClipboardCheck,
   Download,
   ExternalLink,
   FileText,
   Loader2,
   Lock,
   Mail,
+  MessageSquare,
   Phone,
   Save,
   ShieldAlert,
@@ -54,6 +56,7 @@ import {
   localizeProofBlindTitle,
 } from "@/features/passport/blindDisplayFormatters";
 import { useAuth } from "@/context/AuthContext";
+import { getReviewStatusTranslationKey } from "@/lib/dashboardStyles";
 import { isUserMember } from "@/lib/api";
 import { recruiterApi } from "@/api/recruiter";
 import type {
@@ -76,6 +79,7 @@ type BlindAssessmentCockpitDialogProps = {
   applicationId: number | null;
   onStatusUpdated: () => void;
   onRequestReject: (applicationId: number) => void;
+  onBlindReviewViewed: (jobId: string | number, applicationId: string | number) => void;
 };
 
 const verdictBadgeClasses = (verdict: AuthenticationVerdict | null) => {
@@ -85,7 +89,7 @@ const verdictBadgeClasses = (verdict: AuthenticationVerdict | null) => {
     case "LIKELY_AUTHENTIC":
       return "border-blue-200 bg-blue-50 text-[#0F3EA3]";
     case "NEEDS_LIVE_CHECK":
-      return "border-amber-300 bg-[#E7B008]/20 text-[#252D37]";
+      return "border-amber-200 bg-amber-50 text-amber-800";
     case "SUSPICIOUS_ASSISTANCE":
       return "border-red-200 bg-red-50 text-red-700";
     default:
@@ -101,8 +105,13 @@ export function BlindAssessmentCockpitDialog({
   applicationId,
   onStatusUpdated,
   onRequestReject,
+  onBlindReviewViewed,
 }: BlindAssessmentCockpitDialogProps) {
   const { t, i18n } = useTranslation();
+  const translateRef = useRef(t);
+  translateRef.current = t;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const dossierRequestRef = useRef(0);
   const navigate = useNavigate();
   const { user } = useAuth();
   const isPartner = isUserMember(user);
@@ -115,9 +124,17 @@ export function BlindAssessmentCockpitDialog({
 
   const loadDossier = useCallback(async () => {
     if (!token || !jobId || !applicationId) return;
+    const requestId = ++dossierRequestRef.current;
     setLoading(true);
+    setDossier(null);
     try {
       const data = await recruiterApi.getApplicationDossier(token, jobId, applicationId);
+      if (requestId !== dossierRequestRef.current) return;
+      if (data.isBlind && !data.unmasked) {
+        await recruiterApi.markBlindReviewViewed(token, jobId, applicationId);
+        if (requestId !== dossierRequestRef.current) return;
+        onBlindReviewViewed(jobId, applicationId);
+      }
       setDossier(data);
       const tags =
         data.evaluationFocusTags && data.evaluationFocusTags.length > 0
@@ -131,16 +148,17 @@ export function BlindAssessmentCockpitDialog({
       setRubricScores(initialScores);
       setRubricNote(data.rubricNote || "");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("cockpit.loadError"));
+      if (requestId === dossierRequestRef.current) toast.error(error instanceof Error ? error.message : translateRef.current("cockpit.loadError"));
     } finally {
-      setLoading(false);
+      if (requestId === dossierRequestRef.current) setLoading(false);
     }
-  }, [token, jobId, applicationId, t]);
+  }, [token, jobId, applicationId, onBlindReviewViewed]);
 
   useEffect(() => {
     if (open && jobId && applicationId) {
       void loadDossier();
     }
+    return () => { dossierRequestRef.current += 1; };
   }, [open, jobId, applicationId, loadDossier]);
 
   const rubricTags = useMemo(() => {
@@ -231,7 +249,7 @@ export function BlindAssessmentCockpitDialog({
     const label = dossier.unmasked && dossier.applicantName
       ? `${dossier.applicantName} (${dossier.anonymousCode || `#${dossier.applicationId}`})`
       : dossier.anonymousCode || `#${dossier.applicationId}`;
-    const statusLabel = t(`recruiter.applications.statuses.${dossier.applicationStatus}`, {
+    const statusLabel = t(`recruiter.applications.statuses.${getReviewStatusTranslationKey(dossier.applicationStatus)}`, {
       defaultValue: dossier.applicationStatus,
     });
     const notAvailable = t("cockpit.exportMd.notAvailable");
@@ -266,9 +284,9 @@ export function BlindAssessmentCockpitDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[92vh] max-w-5xl flex-col overflow-hidden p-0">
-        <DialogHeader className="border-b border-slate-200 px-6 py-4">
-          <DialogTitle className="flex flex-wrap items-center gap-2 text-lg text-[#252D37]">
+      <DialogContent className="flex max-h-[92dvh] max-w-5xl flex-col gap-0 overflow-hidden p-0" onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }}>
+        <DialogHeader className="shrink-0 border-b border-slate-200 px-4 py-4 pr-12 sm:px-6 sm:pr-12">
+          <DialogTitle ref={titleRef} tabIndex={-1} className="flex flex-wrap items-center gap-2 text-lg text-[#252D37] outline-none">
             <ShieldCheck className="h-5 w-5 text-[#2463EB]" />
             <span>{t("cockpit.dialogTitle")}</span>
             {dossier?.anonymousCode && (
@@ -279,12 +297,12 @@ export function BlindAssessmentCockpitDialog({
           </DialogTitle>
           <DialogDescription>
             {dossier
-              ? `${dossier.jobTitle} • ${t(`recruiter.applications.statuses.${dossier.applicationStatus}`, { defaultValue: dossier.applicationStatus })}`
+              ? `${dossier.jobTitle} • ${t(`recruiter.applications.statuses.${getReviewStatusTranslationKey(dossier.applicationStatus)}`, { defaultValue: dossier.applicationStatus })}`
               : ""}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
           {loading ? (
             <div className="flex items-center justify-center py-16 text-slate-500">
               <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#2463EB]" />
@@ -359,10 +377,10 @@ export function BlindAssessmentCockpitDialog({
               )}
 
               <Tabs defaultValue="blind-cv" className="space-y-4">
-                <TabsList className="grid w-full grid-cols-3 bg-slate-100">
-                  <TabsTrigger value="blind-cv">{t("cockpit.tabBlindCv")}</TabsTrigger>
-                  <TabsTrigger value="viva">{t("cockpit.tabVivaReport")}</TabsTrigger>
-                  <TabsTrigger value="rubric">{t("cockpit.tabRubric")}</TabsTrigger>
+                <TabsList className="grid h-auto w-full grid-cols-1 gap-1 bg-slate-100 p-1 sm:grid-cols-3">
+                  <TabsTrigger value="blind-cv" className="group gap-1.5 whitespace-normal hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:text-white"><FileText className="h-4 w-4 shrink-0 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />{t("cockpit.tabBlindCv")}</TabsTrigger>
+                  <TabsTrigger value="viva" className="group gap-1.5 whitespace-normal hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:text-white"><MessageSquare className="h-4 w-4 shrink-0 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />{t("cockpit.tabVivaReport")}</TabsTrigger>
+                  <TabsTrigger value="rubric" className="group gap-1.5 whitespace-normal hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:text-white"><ClipboardCheck className="h-4 w-4 shrink-0 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />{t("cockpit.tabRubric")}</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="blind-cv" className="space-y-4">
@@ -502,12 +520,12 @@ export function BlindAssessmentCockpitDialog({
                       </div>
 
                       {dossier.authenticityProof.authenticityFlags.length > 0 && (
-                        <div className="rounded-lg border border-amber-300 bg-[#E7B008]/15 p-3.5">
-                          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#252D37]">
+                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 text-amber-800">
+                          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide">
                             <AlertTriangle className="h-4 w-4" />
                             {t("microTask.review.flagsTitle")}
                           </div>
-                          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[#252D37]">
+                          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
                             {dossier.authenticityProof.authenticityFlags.map((flag) => {
                               const key = `viva.flags.${flag}`;
                               const label = t(key);
@@ -725,7 +743,7 @@ export function BlindAssessmentCockpitDialog({
           )}
         </div>
 
-        <DialogFooter className="border-t border-slate-200 bg-slate-50 px-6 py-3 sm:justify-between">
+        <DialogFooter className="shrink-0 gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:justify-between sm:px-6">
           <div className="flex flex-wrap gap-2">
             {dossier && dossier.applicationStatus !== "REJECTED" && (
               <Button
@@ -735,7 +753,7 @@ export function BlindAssessmentCockpitDialog({
                   onRequestReject(dossier.applicationId);
                 }}
                 disabled={acting}
-                className="w-auto border-red-200 px-4 text-red-700 hover:bg-red-50"
+                className="w-auto border-red-200 px-4 text-red-700 hover:border-red-600 hover:bg-red-600 hover:text-white"
               >
                 <XCircle className="h-4 w-4" />
                 {t("microTask.cta.rejectCandidate")}
@@ -745,12 +763,12 @@ export function BlindAssessmentCockpitDialog({
               <Button
                 variant="outline"
                 onClick={handleExportDossier}
-                className="w-auto border-slate-300 px-4 text-slate-700 hover:bg-slate-100"
+                className="w-auto border-slate-300 px-4 text-slate-700 hover:border-primary hover:bg-primary hover:text-white"
               >
                 {isPartner ? (
-                  <Download className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+                  <Download className="h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <Lock className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                  <Lock className="h-4 w-4" aria-hidden="true" />
                 )}
                 {t("partnerPerks.exportReportCta")}
               </Button>

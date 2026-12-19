@@ -10,6 +10,7 @@ import {
   Award,
   Briefcase,
   Building2,
+  CalendarDays,
   ChevronDown,
   Clock,
   Columns2,
@@ -31,6 +32,7 @@ import {
   XCircle,
   FileText,
   History,
+  Hourglass,
   Pencil,
   RotateCcw,
 } from "lucide-react";
@@ -68,8 +70,10 @@ import { BlindSubmissionReviewDialog } from "@/features/recruiter/BlindSubmissio
 import { BlindAssessmentCockpitDialog } from "@/features/recruiter/BlindAssessmentCockpitDialog";
 import { BlindCandidateCompareDialog } from "@/features/recruiter/BlindCandidateCompareDialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import { EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import { paginateItems } from "@/lib/pagination";
 import { ActionIconButton } from "@/components/ui/action-icon-button";
 import { Button } from "@/components/ui/button";
@@ -77,11 +81,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   compareNullable,
   formatDateOnly,
   formatDateTime,
   getSlaRemainingInfo,
+  getAppLocale,
   getTimeValue,
 } from "@/lib/formatters";
 import { useSanityInterfaceText } from "@/lib/sanityInterfaceText";
@@ -227,6 +233,13 @@ const RecruiterDashboard: React.FC = () => {
 
   // State quản lý ứng viên
   const [applications, setApplications] = useState<CandidateApplication[]>([]);
+  const markApplicationViewed = useCallback((jobId: string | number, applicationId: string | number) => {
+    setApplications((current) => current.map((application) =>
+      String(application.jobId) === String(jobId) && String(application.id) === String(applicationId)
+        ? { ...application, blindReviewViewedAt: application.blindReviewViewedAt || new Date().toISOString() }
+        : application,
+    ));
+  }, []);
   const [loadingApps, setLoadingApps] = useState(false);
 
   const [jobSearch, setJobSearch] = useState("");
@@ -237,6 +250,8 @@ const RecruiterDashboard: React.FC = () => {
   const [jobFilterVisibility, setJobFilterVisibility] = useState<string>("ALL");
   const [jobFilterCreatedAt, setJobFilterCreatedAt] = useState<string>("");
   const [jobFilterDeadline, setJobFilterDeadline] = useState<string>("");
+  const jobCreatedDateRef = useRef<HTMLInputElement>(null);
+  const jobDeadlineDateRef = useRef<HTMLInputElement>(null);
 
   // State bộ lọc hồ sơ ứng tuyển
   const [appFilterStatus, setAppFilterStatus] = useState<string>("ALL");
@@ -244,6 +259,8 @@ const RecruiterDashboard: React.FC = () => {
   const [appFilterJobId, setAppFilterJobId] = useState<string | null>(null);
   const [reviewingApp, setReviewingApp] = useState<CandidateApplication | null>(null);
   const [cockpitApp, setCockpitApp] = useState<CandidateApplication | null>(null);
+  const [standardCvApp, setStandardCvApp] = useState<CandidateApplication | null>(null);
+  const standardCvTitleRef = useRef<HTMLHeadingElement>(null);
   const [compareSelection, setCompareSelection] = useState<{ jobId: number; appIds: number[] } | null>(null);
   const [compareDialogOpen, setCompareDialogOpen] = useState(false);
   const [rejectingApp, setRejectingApp] = useState<CandidateApplication | null>(null);
@@ -718,8 +735,10 @@ const RecruiterDashboard: React.FC = () => {
   const renderApplicationActions = (application: CandidateApplication) => {
     const allowed = getAllowedRecruiterTransitions(application);
     const isMaskedBlind = Boolean(application.isBlind && !application.applicantEmail);
+    const needsBlindReview = isMaskedBlind && !application.blindReviewViewedAt && application.status !== "SHORTLISTED";
 
     return (
+      <div className="flex flex-col items-center gap-1.5">
       <div className="flex flex-wrap justify-center gap-2">
         {allowed.includes("SHORTLISTED") && (
           <ActionIconButton
@@ -728,7 +747,7 @@ const RecruiterDashboard: React.FC = () => {
               isMaskedBlind ? "microTask.cta.shortlistAndUnmask" : "microTask.cta.shortlist",
             )}
             variantStyle="view"
-            disabled={actionId === application.id}
+            disabled={needsBlindReview || actionId === application.id}
             onClick={() =>
               handleUpdateAppStatus(application.jobId, application.id, "SHORTLISTED", {
                 isBlind: application.isBlind,
@@ -741,7 +760,7 @@ const RecruiterDashboard: React.FC = () => {
             icon={CheckCircle2}
             label={t("microTask.cta.acceptCandidate")}
             variantStyle="approve"
-            disabled={actionId === application.id}
+            disabled={needsBlindReview || actionId === application.id}
             onClick={() =>
               handleUpdateAppStatus(application.jobId, application.id, "ACCEPTED", {
                 isBlind: application.isBlind,
@@ -754,10 +773,12 @@ const RecruiterDashboard: React.FC = () => {
             icon={XCircle}
             label={t("microTask.cta.rejectCandidate")}
             variantStyle="reject"
-            disabled={actionId === application.id}
+            disabled={needsBlindReview || actionId === application.id}
             onClick={() => setRejectingApp(application)}
           />
         )}
+      </div>
+      {needsBlindReview && allowed.length > 0 && <span className="max-w-40 text-center text-xs text-muted-foreground">{t("recruiter.applications.viewBlindFirst")}</span>}
       </div>
     );
   };
@@ -1030,22 +1051,40 @@ const RecruiterDashboard: React.FC = () => {
                           <SelectItem value="TRASH">{t("admin.jobs.trashTab")}</SelectItem>
                         </SelectContent>
                       </Select>
-                      <Input
-                        id="job-filter-created-at"
-                        type="date"
-                        value={jobFilterCreatedAt}
-                        onChange={(e) => setJobFilterCreatedAt(e.target.value)}
-                        className="w-full sm:w-40 h-10 bg-white"
-                        aria-label={t("recruiter.jobs.createdAt")}
-                      />
-                      <Input
-                        id="job-filter-deadline"
-                        type="date"
-                        value={jobFilterDeadline}
-                        onChange={(e) => setJobFilterDeadline(e.target.value)}
-                        className="w-full sm:w-40 h-10 bg-white"
-                        aria-label={t("recruiter.jobs.applicationDeadline")}
-                      />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="relative w-full sm:w-36">
+                          <Input
+                            ref={jobCreatedDateRef}
+                            id="job-filter-created-at"
+                            type="date"
+                            value={jobFilterCreatedAt}
+                            onChange={(e) => setJobFilterCreatedAt(e.target.value)}
+                            className="h-10 w-full bg-white pr-9 text-sm [&::-webkit-calendar-picker-indicator]:hidden"
+                            aria-label={t("recruiter.jobs.createdAt")}
+                          />
+                          <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-black" aria-label={t("recruiter.jobs.createdAt")} onClick={() => { const input = jobCreatedDateRef.current; if (input?.showPicker) input.showPicker(); else input?.focus(); }}><CalendarDays className="h-4 w-4" aria-hidden="true" /></button>
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent>{t("recruiter.jobs.createdAt")}</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                      <TooltipTrigger asChild>
+                      <div className="relative w-full sm:w-36">
+                        <Input
+                          ref={jobDeadlineDateRef}
+                          id="job-filter-deadline"
+                          type="date"
+                          value={jobFilterDeadline}
+                          onChange={(e) => setJobFilterDeadline(e.target.value)}
+                          className="h-10 w-full bg-white pr-9 text-sm [&::-webkit-calendar-picker-indicator]:hidden"
+                          aria-label={t("recruiter.jobs.applicationDeadline")}
+                        />
+                        <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-black" aria-label={t("recruiter.jobs.applicationDeadline")} onClick={() => { const input = jobDeadlineDateRef.current; if (input?.showPicker) input.showPicker(); else input?.focus(); }}><Hourglass className="h-4 w-4" aria-hidden="true" /></button>
+                      </div>
+                      </TooltipTrigger>
+                      <TooltipContent>{t("recruiter.jobs.applicationDeadline")}</TooltipContent>
+                      </Tooltip>
                       <Button
                         type="button"
                         variant="cta"
@@ -1073,9 +1112,9 @@ const RecruiterDashboard: React.FC = () => {
                 )}
 
                 {jobs.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-muted-foreground">{t("recruiter.jobs.empty")}</p>
+                  <EmptyStateMessage>{t("recruiter.jobs.empty")}</EmptyStateMessage>
                 ) : filteredJobs.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-muted-foreground">{t("jobs.page.emptyDescription")}</p>
+                  <EmptyStateMessage>{t("jobs.page.emptyDescription")}</EmptyStateMessage>
                 ) : (
                   <>
                   <Table>
@@ -1269,7 +1308,7 @@ const RecruiterDashboard: React.FC = () => {
               <>
                 {applications.length > 0 && (
                   <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-end border-b pb-4">
-                    <div className="flex flex-1 items-center gap-2 max-w-md">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                       <div className="relative w-full">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                         <Input
@@ -1334,7 +1373,7 @@ const RecruiterDashboard: React.FC = () => {
                         className="w-auto"
                         disabled={!appSearch && appFilterStatus === "ALL" && !appFilterAppliedAt && !appFilterJobId}
                       >
-                        <RotateCcw className="h-4 w-4 mr-2" />
+                        <RotateCcw className="h-4 w-4" />
                         {t("jobs.filters.reset")}
                       </Button>
                     </div>
@@ -1342,9 +1381,9 @@ const RecruiterDashboard: React.FC = () => {
                 )}
 
                 {applications.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-muted-foreground">{t("recruiter.applications.empty")}</p>
+                  <EmptyStateMessage>{t("recruiter.applications.empty")}</EmptyStateMessage>
                 ) : filteredApplications.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-muted-foreground">{t("jobs.page.emptyDescription")}</p>
+                  <EmptyStateMessage>{t("jobs.page.emptyDescription")}</EmptyStateMessage>
                 ) : (
                   <>
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
@@ -1359,7 +1398,7 @@ const RecruiterDashboard: React.FC = () => {
                           type="button"
                           size="sm"
                           variant="ghost"
-                          className="h-7 w-auto px-2.5 text-xs"
+                          className="h-8 w-auto px-3 text-xs text-red-700 hover:bg-red-600 hover:text-white"
                           onClick={() => setCompareSelection(null)}
                         >
                           {t("common.cancel")}
@@ -1385,15 +1424,15 @@ const RecruiterDashboard: React.FC = () => {
                         }}
                       >
                         {isPartner ? (
-                          <Columns2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                          <Columns2 className="h-3.5 w-3.5" aria-hidden="true" />
                         ) : (
-                          <Lock className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                         )}
                         {t("partnerPerks.compareButtonCta")}
                       </Button>
                     </div>
                   </div>
-                  <Table>
+                  <Table className="min-w-[900px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10 text-center">#</TableHead>
@@ -1408,6 +1447,7 @@ const RecruiterDashboard: React.FC = () => {
                 <TableBody>
                   {paginatedApplications.items.map((app) => {
                     const isMaskedBlind = Boolean(app.isBlind && !app.applicantEmail);
+                    const needsBlindReview = isMaskedBlind && !app.blindReviewViewedAt && app.status !== "SHORTLISTED";
                     const useCockpit = Boolean(
                       app.hasBlindCv ||
                         app.vivaSummary ||
@@ -1459,9 +1499,10 @@ const RecruiterDashboard: React.FC = () => {
                           <input
                             type="checkbox"
                             checked={isSelectedForCompare}
+                            disabled={needsBlindReview}
                             onChange={toggleCompareSelect}
-                            aria-label={t("partnerPerks.compareSelectRow")}
-                            className="h-4 w-4 cursor-pointer rounded border-slate-300 text-[#2463EB] focus:ring-[#2463EB]"
+                            aria-label={needsBlindReview ? t("recruiter.applications.viewBlindFirst") : t("partnerPerks.compareSelectRow")}
+                            className="h-4 w-4 cursor-pointer rounded border-slate-300 text-[#2463EB] focus:ring-[#2463EB] disabled:cursor-not-allowed disabled:opacity-50"
                           />
                         </TableCell>
                         <TableCell className="max-w-[220px]">
@@ -1505,7 +1546,7 @@ const RecruiterDashboard: React.FC = () => {
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-[#0F3EA3] hover:bg-[#2463EB]/10"
+                                className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white"
                                 onClick={() => setCockpitApp(app)}
                               >
                                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1517,23 +1558,18 @@ const RecruiterDashboard: React.FC = () => {
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-[#0F3EA3] hover:bg-[#2463EB]/10"
+                                className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white"
                                 onClick={() => setReviewingApp(app)}
                               >
                                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                                 {t("microTask.cta.reviewSubmission")}
                               </Button>
                             )}
-                            {!isMaskedBlind && app.appliedCvUrl ? (
-                              <a
-                                href={app.appliedCvUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                              >
+                            {!useCockpit && !hasMicroTaskSubmission && !isMaskedBlind && app.appliedCvUrl ? (
+                              <Button type="button" size="sm" variant="outline" className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white" onClick={() => setStandardCvApp(app)}>
                                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                                {t("recruiter.applications.viewCv")}
-                              </a>
+                                {t("cockpit.openCockpitCta")}
+                              </Button>
                             ) : !useCockpit && !hasMicroTaskSubmission ? (
                               <span className="text-xs text-muted-foreground">{t("common.emptyValue")}</span>
                             ) : null}
@@ -1550,7 +1586,7 @@ const RecruiterDashboard: React.FC = () => {
                                 className="border-emerald-200 bg-emerald-50 text-[11px] font-medium text-emerald-700"
                               >
                                 <Award className="mr-1 h-3 w-3" aria-hidden="true" />
-                                Viva {app.vivaSummary.authenticityScore ?? 0}/100
+                                Viva {app.vivaSummary.authenticityScore != null ? `${app.vivaSummary.authenticityScore}/100` : "—"}
                               </Badge>
                             )}
                             {authLevel && (
@@ -1564,12 +1600,10 @@ const RecruiterDashboard: React.FC = () => {
                             )}
                             {slaInfo && (
                               <span
-                                className={`inline-flex items-center gap-1 text-[11px] font-medium ${
+                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                                   slaInfo.isOverdue
-                                    ? "text-red-700"
-                                    : slaInfo.isDueSoon
-                                      ? "rounded bg-[#E7B008]/20 px-1.5 py-0.5 text-[#252D37]"
-                                      : "text-slate-600"
+                                    ? "border-red-200 bg-red-50 text-red-700"
+                                    : "border-amber-200 bg-amber-50 text-amber-800"
                                 }`}
                               >
                                 <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -1584,7 +1618,14 @@ const RecruiterDashboard: React.FC = () => {
                             )}
                           </div>
                         </TableCell>
-                        <TableCell className="text-slate-500 text-xs">{formatDateTime(app.appliedAt, i18n.resolvedLanguage)}</TableCell>
+                        <TableCell className="text-slate-500 text-xs">
+                          {app.appliedAt && !Number.isNaN(new Date(app.appliedAt).getTime()) ? (
+                            <time dateTime={app.appliedAt} className="flex flex-col whitespace-nowrap leading-5">
+                              <span>{new Date(app.appliedAt).toLocaleDateString(getAppLocale(i18n.resolvedLanguage))}</span>
+                              <span>{new Date(app.appliedAt).toLocaleTimeString(getAppLocale(i18n.resolvedLanguage))}</span>
+                            </time>
+                          ) : formatDateTime(app.appliedAt, i18n.resolvedLanguage)}
+                        </TableCell>
                         <TableCell>{renderApplicationActions(app)}</TableCell>
                       </TableRow>
                     );
@@ -1621,9 +1662,9 @@ const RecruiterDashboard: React.FC = () => {
               <Loader2 className="h-7 w-7 animate-spin text-primary" />
             </div>
           ) : jobHistory.length === 0 ? (
-            <p className="rounded-md border border-dashed py-8 text-center text-sm text-muted-foreground">
+            <EmptyStateMessage className="rounded-md border border-dashed py-8">
               {t("recruiter.history.empty")}
-            </p>
+            </EmptyStateMessage>
           ) : (
             <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-2">
               {getHistoryVersions().map((version) => (
@@ -1703,6 +1744,18 @@ const RecruiterDashboard: React.FC = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <Dialog open={Boolean(standardCvApp)} onOpenChange={(open) => { if (!open) setStandardCvApp(null); }}>
+        <DialogContent className="max-w-lg" onOpenAutoFocus={(event) => { event.preventDefault(); standardCvTitleRef.current?.focus(); }}>
+          <DialogHeader className="pr-8">
+            <DialogTitle ref={standardCvTitleRef} tabIndex={-1} className="outline-none">{t("cockpit.openCockpitCta")}</DialogTitle>
+            <DialogDescription>{standardCvApp?.jobTitle || "—"}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="break-words font-medium">{standardCvApp?.applicantName || standardCvApp?.applicantEmail || t("recruiter.applications.applicant")}</p>
+            {standardCvApp?.appliedCvUrl && <Button asChild variant="outline"><a href={standardCvApp.appliedCvUrl} target="_blank" rel="noopener noreferrer"><FileText className="h-4 w-4" aria-hidden="true" />{t("cockpit.openOriginalCv")}</a></Button>}
+          </div>
+        </DialogContent>
+      </Dialog>
       {token && (
         <BlindSubmissionReviewDialog
           open={Boolean(reviewingApp)}
@@ -1719,6 +1772,7 @@ const RecruiterDashboard: React.FC = () => {
             await handleUpdateAppStatus(app.jobId, app.id, "ACCEPTED", { isBlind: app.isBlind });
           }}
           onRequestReject={(app) => setRejectingApp(app)}
+          onBlindReviewViewed={markApplicationViewed}
         />
       )}
 
@@ -1738,6 +1792,7 @@ const RecruiterDashboard: React.FC = () => {
             const matched = applications.find((item) => Number(item.id) === appId) ?? cockpitApp;
             if (matched) setRejectingApp(matched);
           }}
+          onBlindReviewViewed={markApplicationViewed}
         />
       )}
 

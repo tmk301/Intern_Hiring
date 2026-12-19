@@ -351,6 +351,12 @@ export const recruiterApi = {
       },
     ),
 
+  markBlindReviewViewed: (token: string, jobId: string | number, applicationId: string | number) =>
+    apiRequest<void>(`/api/recruiter/jobs/${encodeURIComponent(String(jobId))}/applications/${encodeURIComponent(String(applicationId))}/blind-review-view`, {
+      method: "POST",
+      headers: authHeaders(token),
+    }),
+
   updateRubricScores: (
     token: string,
     jobId: string | number,

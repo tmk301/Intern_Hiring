@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { EmptyStateIcon } from "@/components/ui/empty-state-icon";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -64,12 +65,13 @@ export function NetworkLayout({
 export function Notice({ empty = false }: { empty?: boolean }) {
   const { t } = useTranslation();
   return (
-    <p
+    <div
       role="status"
-      className="rounded-xl border border-border bg-white p-6 text-sm text-muted-foreground shadow-sm"
+      className={`rounded-xl border border-border bg-white p-6 text-sm text-muted-foreground shadow-sm ${empty ? "text-center" : ""}`}
     >
+      {empty && <EmptyStateIcon />}
       {t(empty ? "network.empty" : "network.error")}
-    </p>
+    </div>
   );
 }
 

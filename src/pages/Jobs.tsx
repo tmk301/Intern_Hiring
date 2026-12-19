@@ -45,6 +45,7 @@ import { resolveEffectiveScreeningMode } from "@/api/blindPassport";
 import { SlaReputationBadge } from "@/components/jobs/SlaReputationBadge";
 import { stripMarkdownToPlainText } from "@/lib/formatters";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import { EmptyStateIcon } from "@/components/ui/empty-state-icon";
 import { formatDateOnly, getErrorMessage } from "@/lib/formatters";
 import { filterJobs, matchesDistrict, matchesWard } from "@/lib/jobFilters";
 import { useFavoriteJobs } from "@/hooks/useFavoriteJobs";
@@ -267,7 +268,7 @@ const Jobs: React.FC = () => {
         ) : filteredJobs.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center">
-              <Briefcase className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
+              <EmptyStateIcon />
               <h3 className="font-semibold text-slate-950">{uiText("jobs.page.emptyTitle", t("jobs.page.emptyTitle"))}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{uiText("jobs.page.emptyDescription", t("jobs.page.emptyDescription"))}</p>
             </CardContent>

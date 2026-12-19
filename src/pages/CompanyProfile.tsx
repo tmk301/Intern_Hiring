@@ -3,6 +3,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import { AlertTriangle, Building2, CheckCircle2, Clock, Globe, ImageIcon, Loader2, Mail, MapPin, Phone, Pencil } from "lucide-react";
 
 import { companyApi, CompanyProfile as CompanyProfileData } from "@/lib/api";
@@ -310,7 +311,7 @@ const CompanyProfile: React.FC = () => {
           </CardHeader>
           <CardContent className="grid gap-3">
             {galleryUrls.length === 0 ? (
-              <span className="text-sm text-muted-foreground">-</span>
+              <EmptyStateMessage>{t("common.emptyValue")}</EmptyStateMessage>
             ) : (
               galleryUrls.map((url) => (
                 <img key={url} src={url} alt="" className="aspect-video w-full rounded-lg border object-cover" />

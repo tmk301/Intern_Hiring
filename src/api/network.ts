@@ -204,6 +204,7 @@ export interface NetworkReport {
   decision?: "HIDDEN" | "DISMISSED";
   reviewedBy?: number;
   reviewedAt?: string;
+  createdAt: string;
 }
 
 export interface NetworkReportStats {
@@ -315,6 +316,8 @@ export function networkApi(token: string) {
       write("POST", "social/reports", { kind, targetId, reason }),
     reports: (reviewed: boolean, before?: number) =>
       get<NetworkReport[]>("social/reports", { reviewed: String(reviewed), before }),
+    searchReports: (params: Record<string, string | number | undefined>) =>
+      get<{ items: NetworkReport[]; total: number }>("social/reports/search", params),
     reportStats: () => get<NetworkReportStats>("social/reports/stats"),
     review: (id: number, hide: boolean) =>
       write("PUT", `social/reports/${id}/${hide ? "hide" : "dismiss"}`),

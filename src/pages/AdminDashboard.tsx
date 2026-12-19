@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Moderation } from "@/features/network/Moderation";
+import { useNetwork } from "@/features/network/hooks";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowDown,
@@ -13,6 +15,7 @@ import {
   Eye,
   EyeOff,
   FileCheck2,
+  Flag,
   Image,
   Loader2,
   Mail,
@@ -36,6 +39,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ActionIconButton } from "@/components/ui/action-icon-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CollapsibleCardHeader } from "@/components/ui/collapsible-card-header";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -87,7 +91,7 @@ import { AdminLoadingScreenPanel } from "@/features/admin/AdminLoadingScreenPane
 import { AdminAuditLogsPanel } from "@/features/admin/AdminAuditLogsPanel";
 import { AdminSlaConfigPanel } from "@/features/admin/AdminSlaConfigPanel";
 
-type AdminSection = "users" | "jobs" | "employer-requests" | "audit-logs" | "email-format" | "loading-screen" | "sla-config";
+type AdminSection = "users" | "jobs" | "community-reports" | "employer-requests" | "audit-logs" | "email-format" | "loading-screen" | "sla-config";
 type JobStatusFilter = "ALL" | "PENDING" | "APPROVED" | "REJECTED";
 type JobHiddenFilter = "ALL" | "HIDDEN" | "VISIBLE" | "TRASH";
 type JobDeleteMode = "trash" | "permanent";
@@ -138,7 +142,7 @@ const getAccountStatusBadgeClassName = (restricted: boolean) =>
     ? "whitespace-nowrap border-red-200 bg-red-50 text-red-700"
     : "whitespace-nowrap border-emerald-200 bg-emerald-50 text-emerald-700";
 
-const adminSections: AdminSection[] = ["users", "jobs", "employer-requests", "audit-logs", "email-format", "loading-screen", "sla-config"];
+const adminSections: AdminSection[] = ["users", "jobs", "community-reports", "employer-requests", "audit-logs", "email-format", "loading-screen", "sla-config"];
 const SANITY_STUDIO_URL = import.meta.env.VITE_SANITY_STUDIO_URL || "http://localhost:3333";
 
 const AdminDashboard: React.FC = () => {
@@ -154,9 +158,19 @@ const AdminDashboard: React.FC = () => {
   });
   const adminCardImage = (name: string) => pageContent[`${name}CardImageUrl`] ? String(pageContent[`${name}CardImageUrl`]) : "";
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, token, isAuthenticated, isLoading } = useAuth();
+  const network = useNetwork();
+  const reportStats = useQuery({
+    queryKey: ["network", network.id, "reportStats"],
+    queryFn: network.api.reportStats,
+    enabled: network.enabled && isAdminRole(user?.role),
+  });
   const [activeSection, setActiveSection] = useState<AdminSection>("users");
+  const [usersPanelOpen, setUsersPanelOpen] = useState(true);
+  const [jobsPanelOpen, setJobsPanelOpen] = useState(true);
+  const [activeSettingsSection, setActiveSettingsSection] = useState<AdminSection | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [jobs, setJobs] = useState<AdminJobPost[]>([]);
   const [requests, setRequests] = useState<RecruiterApplication[]>([]);
@@ -164,6 +178,7 @@ const AdminDashboard: React.FC = () => {
   const [auditTotal, setAuditTotal] = useState(0);
   const [auditPage, setAuditPage] = useState(0);
   const [auditPageSize, setAuditPageSize] = useState(20);
+  const [auditSort, setAuditSort] = useState<{ key: "createdAt" | "actorEmail" | "action" | "targetType" | "description"; direction: "asc" | "desc" }>({ key: "createdAt", direction: "desc" });
   const [auditAction, setAuditAction] = useState<AuditAction | "">("");
   const [auditTargetType, setAuditTargetType] = useState<AuditTargetType | "">("");
   const [auditActorEmail, setAuditActorEmail] = useState("");
@@ -382,17 +397,19 @@ const AdminDashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    const rawSection = searchParams.get("section");
+    const rawSection = searchParams.get("section") ?? (location.hash === "#community-reports" ? "community-reports" : null);
     const requestedSection = (rawSection === "sla" ? "sla-config" : rawSection) as AdminSection | null;
     if (requestedSection && adminSections.includes(requestedSection)) {
-      setActiveSection(requestedSection);
+      if (["email-format", "loading-screen", "sla-config"].includes(requestedSection)) setActiveSettingsSection(requestedSection);
+      else setActiveSection(requestedSection);
     }
 
     setAuditPage(getSafePage(searchParams.get("auditPage")) - 1);
-  }, [searchParams]);
+  }, [searchParams, location.hash]);
 
   const openSection = (section: AdminSection) => {
-    setActiveSection(section);
+    if (["email-format", "loading-screen", "sla-config"].includes(section)) setActiveSettingsSection(section);
+    else setActiveSection(section);
     setSearchParams(section === "users" ? {} : { section });
   };
 
@@ -406,6 +423,8 @@ const AdminDashboard: React.FC = () => {
       const page = await adminApi.listAuditLogs(token, {
         page: auditPage,
         size: auditPageSize,
+        sortBy: auditSort.key,
+        direction: auditSort.direction,
         action: auditAction,
         targetType: auditTargetType,
         actorEmail: auditActorEmail.trim(),
@@ -415,7 +434,7 @@ const AdminDashboard: React.FC = () => {
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, t("admin.auditLogs.loadError")));
     }
-  }, [auditAction, auditActorEmail, auditPage, auditPageSize, auditTargetType, token, t]);
+  }, [auditAction, auditActorEmail, auditPage, auditPageSize, auditSort, auditTargetType, token, t]);
 
   const loadEmailTemplateConfig = useCallback(async () => {
     try {
@@ -427,10 +446,10 @@ const AdminDashboard: React.FC = () => {
   }, [t]);
 
   useEffect(() => {
-    if (activeSection === "email-format" || activeSection === "loading-screen") {
+    if (activeSettingsSection === "email-format" || activeSettingsSection === "loading-screen") {
       loadEmailTemplateConfig();
     }
-  }, [activeSection, loadEmailTemplateConfig]);
+  }, [activeSettingsSection, loadEmailTemplateConfig]);
 
   const loadData = useCallback(async () => {
     if (!token) return;
@@ -804,7 +823,6 @@ const AdminDashboard: React.FC = () => {
       </section>}
 
       <SanityPageSections routePath="/admin" placement="afterHero" />
-      <div className="container mx-auto max-w-6xl px-4 pt-4"><Moderation /></div>
 
       <section className="container mx-auto max-w-6xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-4 sm:py-8">
       <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
@@ -838,6 +856,20 @@ const AdminDashboard: React.FC = () => {
             </CardContent>
           </Card>}
 
+          <Card
+            className={`cursor-pointer transition hover:shadow-md ${activeSection === "community-reports" ? "border-primary" : ""}`}
+            onClick={() => openSection("community-reports")}
+          >
+            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
+              <CardTitle className="text-sm font-medium leading-snug">{t("network.reports")}</CardTitle>
+              <Flag className="h-5 w-5 shrink-0 text-amber-600" />
+            </CardHeader>
+            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+              <div className="text-3xl font-bold leading-none">{reportStats.data ? reportStats.data.pending + reportStats.data.hidden + reportStats.data.dismissed : "—"}</div>
+              <p className="mt-1.5 text-xs text-slate-500">{t("network.moderationStats.sectionDescription")}</p>
+            </CardContent>
+          </Card>
+
           {pageContent.auditLogsCardVisible !== false && <Card
             className={`cursor-pointer transition hover:shadow-md ${activeSection === "audit-logs" ? "border-primary" : ""}`}
             style={adminCardStyle("auditLogs")}
@@ -853,72 +885,7 @@ const AdminDashboard: React.FC = () => {
             </CardContent>
           </Card>}
 
-          {pageContent.emailFormatCardVisible !== false && <Card
-            className={`cursor-pointer transition hover:shadow-md ${activeSection === "email-format" ? "border-primary" : ""}`}
-            style={adminCardStyle("emailFormat")}
-            onClick={() => openSection("email-format")}
-          >
-            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
-              <CardTitle className="text-sm font-medium leading-snug" style={adminCardTextStyle("emailFormat")}>
-                {t("admin.stats.emailFormatTitle")}
-              </CardTitle>
-              {adminCardImage("emailFormat") ? <img src={adminCardImage("emailFormat")} alt="" className="h-8 w-8 shrink-0 rounded-md bg-white/80 p-1 object-contain sm:h-10 sm:w-10" /> : <Mail className="h-5 w-5 shrink-0 text-emerald-600" />}
-            </CardHeader>
-            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-              <p className="text-sm text-slate-500">
-                {t("admin.stats.emailFormatDescription")}
-              </p>
-            </CardContent>
-          </Card>}
 
-          <Card
-            className={`cursor-pointer transition hover:shadow-md ${activeSection === "loading-screen" ? "border-primary" : ""}`}
-            style={adminCardStyle("loadingScreen")}
-            onClick={() => openSection("loading-screen")}
-          >
-            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
-              <CardTitle className="text-sm font-medium leading-snug" style={adminCardTextStyle("loadingScreen")}>
-                {t("admin.loadingScreen.cardTitle")}
-              </CardTitle>
-              {adminCardImage("loadingScreen") ? <img src={adminCardImage("loadingScreen")} alt="" className="h-8 w-8 shrink-0 rounded-md bg-white/80 p-1 object-contain sm:h-10 sm:w-10" /> : <PanelTop className="h-5 w-5 shrink-0 text-sky-600" />}
-            </CardHeader>
-            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-              <p className="text-sm text-slate-500">
-                {t("admin.loadingScreen.cardDescription")}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card
-            className={`cursor-pointer transition hover:shadow-md ${activeSection === "sla-config" ? "border-primary" : ""}`}
-            onClick={() => openSection("sla-config")}
-          >
-            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
-              <CardTitle className="text-sm font-medium leading-snug">
-                {t("sla.admin.sectionNav")}
-              </CardTitle>
-              <SlidersHorizontal className="h-5 w-5 shrink-0 text-[#2463EB]" />
-            </CardHeader>
-            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-              <p className="text-sm text-slate-500">
-                {t("sla.admin.sectionDesc")}
-              </p>
-            </CardContent>
-          </Card>
-
-          {pageContent.loginBrandingCardVisible !== false && <Card
-            className="cursor-pointer transition hover:border-primary hover:shadow-md"
-            style={adminCardStyle("loginBranding")}
-            onClick={openLoginBrandingStudio}
-          >
-            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
-              <CardTitle className="text-sm font-medium leading-snug" style={adminCardTextStyle("loginBranding")}>{t("admin.stats.sanityTitle")}</CardTitle>
-              {adminCardImage("loginBranding") ? <img src={adminCardImage("loginBranding")} alt="" className="h-8 w-8 shrink-0 rounded-md bg-white/80 p-1 object-contain sm:h-10 sm:w-10" /> : <Palette className="h-5 w-5 shrink-0 text-amber-600" />}
-            </CardHeader>
-            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-              <p className="text-sm text-slate-500">{t("admin.stats.sanityDescription")}</p>
-            </CardContent>
-          </Card>}
         </div>
 
         {loadingData ? (
@@ -935,12 +902,12 @@ const AdminDashboard: React.FC = () => {
                 borderColor: pageContent.usersPanelBorderColor ? String(pageContent.usersPanelBorderColor) : undefined,
                 color: pageContent.usersPanelTextColor ? String(pageContent.usersPanelTextColor) : undefined,
               }}>
-                <CardHeader>
+                <CollapsibleCardHeader open={usersPanelOpen} onToggle={() => setUsersPanelOpen((current) => !current)}>
                   <CardTitle style={{color: pageContent.usersPanelTextColor ? String(pageContent.usersPanelTextColor) : undefined}}>{uiText("admin.users.title", t("admin.users.title"))}</CardTitle>
-                </CardHeader>
-                <CardContent>
+                </CollapsibleCardHeader>
+                <div hidden={!usersPanelOpen}><CardContent>
                   <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-end">
-                    <div className="flex flex-1 items-center gap-2 max-w-md">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                       <div className="relative w-full">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                         <Input
@@ -986,7 +953,7 @@ const AdminDashboard: React.FC = () => {
                         className="w-auto"
                         disabled={!userSearch && userRoleFilter === "ALL" && userStatusFilter === "ALL"}
                       >
-                        <RotateCcw className="h-4 w-4 mr-2" />
+                        <RotateCcw className="h-4 w-4" />
                         {t("jobs.filters.reset")}
                       </Button>
                     </div>
@@ -1070,16 +1037,16 @@ const AdminDashboard: React.FC = () => {
                     pageSize={userPageSize}
                     onPageSizeChange={setUserPageSize}
                   />
-                </CardContent>
+                </CardContent></div>
               </Card>
             )}
 
             {activeSection === "jobs" && pageContent.jobsPanelVisible !== false && (
               <Card>
-                <CardHeader>
+                <CollapsibleCardHeader open={jobsPanelOpen} onToggle={() => setJobsPanelOpen((current) => !current)}>
                   <CardTitle>{uiText("admin.jobs.title", t("admin.jobs.title"))}</CardTitle>
-                </CardHeader>
-                <CardContent>
+                </CollapsibleCardHeader>
+                <div hidden={!jobsPanelOpen}><CardContent>
                   <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-end">
                     <div className="flex flex-1 items-center gap-2 max-w-md">
                       <div className="relative w-full">
@@ -1134,7 +1101,7 @@ const AdminDashboard: React.FC = () => {
                         className="w-auto"
                         disabled={!jobSearch && jobStatusFilter === "ALL" && jobHiddenFilter === "ALL" && !jobDateFilter}
                       >
-                        <RotateCcw className="h-4 w-4 mr-2" />
+                        <RotateCcw className="h-4 w-4" />
                         {t("jobs.filters.reset")}
                       </Button>
                     </div>
@@ -1272,30 +1239,11 @@ const AdminDashboard: React.FC = () => {
                       />
                     </>
                   )}
-                </CardContent>
+                </CardContent></div>
               </Card>
             )}
 
-            {activeSection === "email-format" && pageContent.emailPanelVisible !== false && (
-              <AdminEmailFormatPanel
-                title={uiText("admin.emailFormat.title", t("admin.emailFormat.title"))}
-                token={token}
-                managedConfig={managedConfig}
-                onConfigSaved={setManagedConfig}
-              />
-            )}
-
-            {activeSection === "loading-screen" && (
-              <AdminLoadingScreenPanel
-                token={token}
-                managedConfig={managedConfig}
-                onConfigSaved={setManagedConfig}
-              />
-            )}
-
-            {activeSection === "sla-config" && token && (
-              <AdminSlaConfigPanel token={token} />
-            )}
+            {activeSection === "community-reports" && <Moderation variant="admin" />}
 
             {activeSection === "audit-logs" && pageContent.auditPanelVisible !== false && (
               <AdminAuditLogsPanel
@@ -1303,6 +1251,8 @@ const AdminDashboard: React.FC = () => {
                 auditTotal={auditTotal}
                 auditPage={auditPage}
                 auditPageSize={auditPageSize}
+                auditSort={auditSort}
+                onSortChange={(key) => { setAuditSort((current) => ({ key, direction: current.key === key && current.direction === "asc" ? "desc" : "asc" })); resetAuditPage(); }}
                 auditAction={auditAction}
                 auditTargetType={auditTargetType}
                 auditActorEmail={auditActorEmail}
@@ -1337,6 +1287,95 @@ const AdminDashboard: React.FC = () => {
             )}
           </>
         )}
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          {pageContent.emailFormatCardVisible !== false && <Card
+            className={`cursor-pointer transition hover:shadow-md ${activeSettingsSection === "email-format" ? "border-primary" : ""}`}
+            style={adminCardStyle("emailFormat")}
+            onClick={() => openSection("email-format")}
+          >
+            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
+              <CardTitle className="text-sm font-medium leading-snug" style={adminCardTextStyle("emailFormat")}>
+                {t("admin.stats.emailFormatTitle")}
+              </CardTitle>
+              {adminCardImage("emailFormat") ? <img src={adminCardImage("emailFormat")} alt="" className="h-8 w-8 shrink-0 rounded-md bg-white/80 p-1 object-contain sm:h-10 sm:w-10" /> : <Mail className="h-5 w-5 shrink-0 text-emerald-600" />}
+            </CardHeader>
+            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+              <p className="text-sm text-slate-500">
+                {t("admin.stats.emailFormatDescription")}
+              </p>
+            </CardContent>
+          </Card>}
+
+          <Card
+            className={`cursor-pointer transition hover:shadow-md ${activeSettingsSection === "loading-screen" ? "border-primary" : ""}`}
+            style={adminCardStyle("loadingScreen")}
+            onClick={() => openSection("loading-screen")}
+          >
+            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
+              <CardTitle className="text-sm font-medium leading-snug" style={adminCardTextStyle("loadingScreen")}>
+                {t("admin.loadingScreen.cardTitle")}
+              </CardTitle>
+              {adminCardImage("loadingScreen") ? <img src={adminCardImage("loadingScreen")} alt="" className="h-8 w-8 shrink-0 rounded-md bg-white/80 p-1 object-contain sm:h-10 sm:w-10" /> : <PanelTop className="h-5 w-5 shrink-0 text-sky-600" />}
+            </CardHeader>
+            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+              <p className="text-sm text-slate-500">
+                {t("admin.loadingScreen.cardDescription")}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card
+            className={`cursor-pointer transition hover:shadow-md ${activeSettingsSection === "sla-config" ? "border-primary" : ""}`}
+            onClick={() => openSection("sla-config")}
+          >
+            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
+              <CardTitle className="text-sm font-medium leading-snug">
+                {t("sla.admin.sectionNav")}
+              </CardTitle>
+              <SlidersHorizontal className="h-5 w-5 shrink-0 text-[#2463EB]" />
+            </CardHeader>
+            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+              <p className="text-sm text-slate-500">
+                {t("sla.admin.sectionDesc")}
+              </p>
+            </CardContent>
+          </Card>
+
+          {pageContent.loginBrandingCardVisible !== false && <Card
+            className="cursor-pointer transition hover:border-primary hover:shadow-md"
+            style={adminCardStyle("loginBranding")}
+            onClick={openLoginBrandingStudio}
+          >
+            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
+              <CardTitle className="text-sm font-medium leading-snug" style={adminCardTextStyle("loginBranding")}>{t("admin.stats.sanityTitle")}</CardTitle>
+              {adminCardImage("loginBranding") ? <img src={adminCardImage("loginBranding")} alt="" className="h-8 w-8 shrink-0 rounded-md bg-white/80 p-1 object-contain sm:h-10 sm:w-10" /> : <Palette className="h-5 w-5 shrink-0 text-amber-600" />}
+            </CardHeader>
+            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+              <p className="text-sm text-slate-500">{t("admin.stats.sanityDescription")}</p>
+            </CardContent>
+          </Card>}
+        </div>
+            {activeSettingsSection === "email-format" && pageContent.emailPanelVisible !== false && (
+              <AdminEmailFormatPanel
+                title={uiText("admin.emailFormat.title", t("admin.emailFormat.title"))}
+                token={token}
+                managedConfig={managedConfig}
+                onConfigSaved={setManagedConfig}
+              />
+            )}
+
+            {activeSettingsSection === "loading-screen" && (
+              <AdminLoadingScreenPanel
+                token={token}
+                managedConfig={managedConfig}
+                onConfigSaved={setManagedConfig}
+              />
+            )}
+
+            {activeSettingsSection === "sla-config" && token && (
+              <AdminSlaConfigPanel token={token} />
+            )}
+
       </section>
 
       <AlertDialog

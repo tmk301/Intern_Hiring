@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -24,6 +24,7 @@ import { Progress } from "@/components/ui/progress";
 import { recruiterApi } from "@/api/recruiter";
 import type { RecruiterBlindDossierResponse } from "@/api/blindPassport";
 import { formatFocusTagLabel } from "@/features/studio/studioTemplates";
+import { getReviewStatusBadgeClassName, getReviewStatusTranslationKey } from "@/lib/dashboardStyles";
 import { localizeHeadlineRole } from "@/features/passport/blindDisplayFormatters";
 
 type BlindCandidateCompareDialogProps = {
@@ -49,12 +50,16 @@ export function BlindCandidateCompareDialog({
   applicationIds,
 }: BlindCandidateCompareDialogProps) {
   const { t } = useTranslation();
+  const translateRef = useRef(t);
+  translateRef.current = t;
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [dossiers, setDossiers] = useState<RecruiterBlindDossierResponse[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!open || !token || !jobId || applicationIds.length < 2) return;
     let cancelled = false;
+    setDossiers([]);
     setLoading(true);
     recruiterApi
       .compareApplications(token, jobId, applicationIds)
@@ -63,7 +68,7 @@ export function BlindCandidateCompareDialog({
       })
       .catch((error) => {
         if (!cancelled) {
-          toast.error(error instanceof Error ? error.message : t("partnerPerks.compareLoadError"));
+          toast.error(error instanceof Error ? error.message : translateRef.current("partnerPerks.compareLoadError"));
         }
       })
       .finally(() => {
@@ -73,7 +78,7 @@ export function BlindCandidateCompareDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, token, jobId, applicationIds, t]);
+  }, [open, token, jobId, applicationIds]);
 
   const handleExportMarkdown = () => {
     if (dossiers.length === 0) return;
@@ -90,7 +95,7 @@ export function BlindCandidateCompareDialog({
         ? `${d.applicantName} (${d.anonymousCode || `#${d.applicationId}`})`
         : d.anonymousCode || t("partnerPerks.exportMd.candidateFallback", { index: idx + 1 });
       const rubricAvg = computeRubricAverage(d.rubricScores);
-      const statusLabel = t(`recruiter.applications.statuses.${d.applicationStatus}`, {
+      const statusLabel = t(`recruiter.applications.statuses.${getReviewStatusTranslationKey(d.applicationStatus)}`, {
         defaultValue: d.applicationStatus,
       });
       lines.push(`## ${idx + 1}. ${label}`);
@@ -149,9 +154,9 @@ export function BlindCandidateCompareDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] max-w-6xl flex-col overflow-hidden p-0">
-        <DialogHeader className="border-b border-slate-200 px-6 py-4">
-          <DialogTitle className="flex items-center gap-2 text-lg text-[#252D37]">
+      <DialogContent className="flex max-h-[90dvh] max-w-6xl flex-col gap-0 overflow-hidden p-0" onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }}>
+        <DialogHeader className="shrink-0 border-b border-slate-200 px-4 py-4 pr-12 sm:px-6 sm:pr-12">
+          <DialogTitle ref={titleRef} tabIndex={-1} className="flex items-center gap-2 text-lg text-[#252D37] outline-none">
             <ShieldCheck className="h-5 w-5 text-[#2463EB]" aria-hidden="true" />
             {t("partnerPerks.compareDialogTitle")}
           </DialogTitle>
@@ -160,7 +165,7 @@ export function BlindCandidateCompareDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
           {loading ? (
             <div className="flex items-center justify-center py-14 text-slate-500">
               <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#2463EB]" />
@@ -180,26 +185,22 @@ export function BlindCandidateCompareDialog({
                     className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
                   >
                     <div className="space-y-1 border-b border-slate-100 pb-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-sm font-bold text-[#0F3EA3]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="min-w-0 break-words font-mono text-sm font-bold text-[#0F3EA3]">
                           {d.unmasked && d.applicantName
                             ? d.applicantName
                             : d.anonymousCode || `#${d.applicationId}`}
                         </span>
                         <Badge
                           variant="outline"
-                          className={
-                            d.unmasked
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                              : "border-blue-200 bg-blue-50 text-[#0F3EA3]"
-                          }
+                          className={getReviewStatusBadgeClassName(d.applicationStatus)}
                         >
                           {d.unmasked ? (
                             <Unlock className="mr-1 h-3 w-3" aria-hidden="true" />
                           ) : (
                             <ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />
                           )}
-                          {t(`recruiter.applications.statuses.${d.applicationStatus}`, {
+                          {t(`recruiter.applications.statuses.${getReviewStatusTranslationKey(d.applicationStatus)}`, {
                             defaultValue: d.applicationStatus,
                           })}
                         </Badge>
@@ -218,7 +219,7 @@ export function BlindCandidateCompareDialog({
                           {t("partnerPerks.compareVivaScore")}
                         </span>
                         <span className="font-mono text-sm text-[#2463EB]">
-                          {d.authenticityProof?.authenticityScore ?? 0}/100
+                          {d.authenticityProof?.authenticityScore != null ? `${d.authenticityProof.authenticityScore}/100` : "—"}
                         </span>
                       </div>
                       {breakdown && (
@@ -241,7 +242,7 @@ export function BlindCandidateCompareDialog({
                         </div>
                       )}
                       {(d.authenticityProof?.authenticityFlags?.length ?? 0) > 0 && (
-                        <div className="flex items-center gap-1.5 rounded bg-[#E7B008]/20 px-2 py-1 text-[11px] font-medium text-[#252D37]">
+                        <div className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800">
                           <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>
                             {t("partnerPerks.compareFlagsCount", {
@@ -262,7 +263,7 @@ export function BlindCandidateCompareDialog({
                       {d.rubricScores && Object.keys(d.rubricScores).length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {Object.entries(d.rubricScores).map(([tag, score]) => (
-                            <Badge key={tag} variant="outline" className="text-[10px]">
+                            <Badge key={tag} variant="outline" className="border-[#2463EB]/30 bg-[#2463EB]/5 text-[11px] text-[#0F3EA3]">
                               {formatFocusTagLabel(tag, t)}: {score}
                             </Badge>
                           ))}
@@ -295,7 +296,7 @@ export function BlindCandidateCompareDialog({
           )}
         </div>
 
-        <DialogFooter className="border-t border-slate-200 bg-slate-50 px-6 py-3 sm:justify-between">
+        <DialogFooter className="shrink-0 gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:justify-between sm:px-6">
           <Button variant="outline" className="w-auto px-4" onClick={() => onOpenChange(false)}>
             {t("common.close")}
           </Button>

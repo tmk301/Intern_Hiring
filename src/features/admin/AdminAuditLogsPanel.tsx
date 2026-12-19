@@ -1,14 +1,18 @@
 import React, { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { RotateCcw, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, RotateCcw, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { CollapsibleCardHeader } from "@/components/ui/collapsible-card-header";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { AuditAction, AuditLog, AuditTargetType } from "@/lib/api";
+import { getAppLocale } from "@/lib/formatters";
 
 const AUDIT_ACTIONS: AuditAction[] = [
   "USER_ROLE_UPDATED",
@@ -47,6 +51,8 @@ type AdminAuditLogsPanelProps = {
   auditTotal: number;
   auditPage: number;
   auditPageSize: number;
+  auditSort: { key: "createdAt" | "actorEmail" | "action" | "targetType" | "description"; direction: "asc" | "desc" };
+  onSortChange: (key: "createdAt" | "actorEmail" | "action" | "targetType" | "description") => void;
   auditAction: AuditAction | "";
   auditTargetType: AuditTargetType | "";
   auditActorEmail: string;
@@ -64,6 +70,8 @@ export const AdminAuditLogsPanel: React.FC<AdminAuditLogsPanelProps> = ({
   auditTotal,
   auditPage,
   auditPageSize,
+  auditSort,
+  onSortChange,
   auditAction,
   auditTargetType,
   auditActorEmail,
@@ -75,7 +83,15 @@ export const AdminAuditLogsPanel: React.FC<AdminAuditLogsPanelProps> = ({
   onPageChange,
   onPageSizeChange,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [panelOpen, setPanelOpen] = React.useState(true);
+  const [selectedLog, setSelectedLog] = React.useState<AuditLog | null>(null);
+  const dialogTitleRef = React.useRef<HTMLHeadingElement>(null);
+  const sortHeading = (key: typeof auditSort.key, label: string) => {
+    const Icon = auditSort.key !== key ? ArrowUpDown : auditSort.direction === "asc" ? ArrowUp : ArrowDown;
+    return <button type="button" className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap hover:text-primary" onClick={() => onSortChange(key)}>{label}<Icon className={`h-4 w-4 shrink-0 ${auditSort.key === key ? "text-primary" : ""}`} aria-hidden="true" /></button>;
+  };
+  const sortAria = (key: typeof auditSort.key) => auditSort.key === key ? (auditSort.direction === "asc" ? "ascending" as const : "descending" as const) : "none" as const;
 
   const getAuditLogDescription = useCallback(
     (log: AuditLog) => {
@@ -209,11 +225,20 @@ export const AdminAuditLogsPanel: React.FC<AdminAuditLogsPanelProps> = ({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t("admin.auditLogs.title")}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:justify-end">
+      <CollapsibleCardHeader open={panelOpen} onToggle={() => setPanelOpen((current) => !current)}><CardTitle>{t("admin.auditLogs.title")}</CardTitle></CollapsibleCardHeader>
+      <div hidden={!panelOpen}><CardContent className="space-y-4">
+        <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input
+                type="text"
+                value={auditActorEmail}
+                onChange={(event) => onActorEmailChange(event.target.value)}
+                placeholder={t("admin.auditLogs.actorPlaceholder")}
+                aria-label={t("admin.auditLogs.actorPlaceholder")}
+                className="pl-9 h-10 bg-white"
+              />
+            </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Select
               value={auditAction || "all"}
@@ -251,16 +276,6 @@ export const AdminAuditLogsPanel: React.FC<AdminAuditLogsPanelProps> = ({
                 ))}
               </SelectContent>
             </Select>
-            <div className="relative w-full sm:w-48">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <Input
-                type="text"
-                value={auditActorEmail}
-                onChange={(event) => onActorEmailChange(event.target.value)}
-                placeholder={t("admin.auditLogs.actorPlaceholder")}
-                className="pl-9 h-10 bg-white"
-              />
-            </div>
             <Button
               type="button"
               variant="cta"
@@ -273,21 +288,27 @@ export const AdminAuditLogsPanel: React.FC<AdminAuditLogsPanelProps> = ({
             </Button>
           </div>
         </div>
-        <Table>
+        <Table className="min-w-[700px] table-fixed">
+          <colgroup><col className="w-[13%]" /><col className="w-[17%]" /><col className="w-[19%]" /><col className="w-[14%]" /><col className="w-[37%]" /></colgroup>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("admin.auditLogs.time")}</TableHead>
-              <TableHead>{t("admin.auditLogs.actor")}</TableHead>
-              <TableHead>{t("admin.auditLogs.action")}</TableHead>
-              <TableHead>{t("admin.auditLogs.target")}</TableHead>
-              <TableHead>{t("common.description")}</TableHead>
+              <TableHead aria-sort={sortAria("createdAt")}>{sortHeading("createdAt", t("admin.auditLogs.time"))}</TableHead>
+              <TableHead aria-sort={sortAria("actorEmail")}>{sortHeading("actorEmail", t("admin.auditLogs.actor"))}</TableHead>
+              <TableHead aria-sort={sortAria("action")}>{sortHeading("action", t("admin.auditLogs.action"))}</TableHead>
+              <TableHead aria-sort={sortAria("targetType")}>{sortHeading("targetType", t("admin.auditLogs.target"))}</TableHead>
+              <TableHead aria-sort={sortAria("description")}>{sortHeading("description", t("common.description"))}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {auditLogs.map((log) => (
-              <TableRow key={log.id}>
+              <TableRow key={log.id} tabIndex={0} aria-label={t("admin.auditLogs.detailTitle")} className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary" onClick={() => setSelectedLog(log)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedLog(log); } }}>
                 <TableCell className="text-slate-500 text-xs">
-                  {formatAdminDate(log.createdAt)}
+                  {log.createdAt && !Number.isNaN(new Date(log.createdAt).getTime()) ? (
+                    <time dateTime={log.createdAt} className="flex flex-col whitespace-nowrap leading-5">
+                      <span>{new Date(log.createdAt).toLocaleDateString(getAppLocale(i18n.resolvedLanguage))}</span>
+                      <span>{new Date(log.createdAt).toLocaleTimeString(getAppLocale(i18n.resolvedLanguage))}</span>
+                    </time>
+                  ) : formatAdminDate(log.createdAt)}
                 </TableCell>
                 <TableCell
                   className="font-medium text-slate-800 max-w-[180px] truncate"
@@ -296,7 +317,7 @@ export const AdminAuditLogsPanel: React.FC<AdminAuditLogsPanelProps> = ({
                   {log.actorEmail}
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline">
+                  <Badge variant="outline" className="max-w-full truncate">
                     {t(`admin.auditLogs.actions.${log.action}`, { defaultValue: log.action })}
                   </Badge>
                 </TableCell>
@@ -309,10 +330,10 @@ export const AdminAuditLogsPanel: React.FC<AdminAuditLogsPanelProps> = ({
                   })}{" "}
                   #{log.targetId ?? "-"}
                 </TableCell>
-                <TableCell>
-                  <div>{getAuditLogDescription(log)}</div>
+                <TableCell className="overflow-hidden">
+                  <div className="truncate">{getAuditLogDescription(log)}</div>
                   {log.metadata && Object.keys(log.metadata).length > 0 && (
-                    <div className="mt-1 text-xs text-muted-foreground">
+                    <div className="mt-1 truncate text-xs text-muted-foreground">
                       {Object.entries(log.metadata)
                         .map(([key, value]) => `${key}: ${value}`)
                         .join(" · ")}
@@ -324,11 +345,8 @@ export const AdminAuditLogsPanel: React.FC<AdminAuditLogsPanelProps> = ({
           </TableBody>
         </Table>
         {auditLogs.length === 0 && (
-          <p className="py-8 text-center text-muted-foreground">{t("admin.auditLogs.empty")}</p>
+          <EmptyStateMessage>{t("admin.auditLogs.empty")}</EmptyStateMessage>
         )}
-        <div className="text-sm text-muted-foreground">
-          <span>{t("admin.auditLogs.total", { count: auditTotal })}</span>
-        </div>
         <PaginationControls
           page={auditPage + 1}
           totalPages={Math.max(1, Math.ceil(auditTotal / auditPageSize))}
@@ -336,7 +354,19 @@ export const AdminAuditLogsPanel: React.FC<AdminAuditLogsPanelProps> = ({
           pageSize={auditPageSize}
           onPageSizeChange={onPageSizeChange}
         />
-      </CardContent>
+      </CardContent></div>
+      <Dialog open={Boolean(selectedLog)} onOpenChange={(open) => { if (!open) setSelectedLog(null); }}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl" onOpenAutoFocus={(event) => { event.preventDefault(); dialogTitleRef.current?.focus(); }}>
+          <DialogHeader><DialogTitle ref={dialogTitleRef} tabIndex={-1} className="outline-none">{t("admin.auditLogs.detailTitle")}</DialogTitle><DialogDescription>{selectedLog && formatAdminDate(selectedLog.createdAt)}</DialogDescription></DialogHeader>
+          {selectedLog && <dl className="space-y-4 text-sm">
+            <div><dt className="font-semibold">{t("admin.auditLogs.actor")}</dt><dd className="mt-1 break-all text-muted-foreground">{selectedLog.actorEmail || "—"}</dd></div>
+            <div><dt className="font-semibold">{t("admin.auditLogs.action")}</dt><dd className="mt-1 break-words text-muted-foreground">{t(`admin.auditLogs.actions.${selectedLog.action}`, { defaultValue: selectedLog.action })}</dd></div>
+            <div><dt className="font-semibold">{t("admin.auditLogs.target")}</dt><dd className="mt-1 break-words text-muted-foreground">{t(`admin.auditLogs.targets.${selectedLog.targetType}`, { defaultValue: selectedLog.targetType })} #{selectedLog.targetId ?? "-"}</dd></div>
+            <div><dt className="font-semibold">{t("common.description")}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{getAuditLogDescription(selectedLog)}</dd></div>
+            {selectedLog.metadata && Object.keys(selectedLog.metadata).length > 0 && <div><dt className="font-semibold">{t("admin.auditLogs.metadata")}</dt><dd className="mt-1 space-y-1 rounded-lg bg-slate-50 p-3 text-muted-foreground">{Object.entries(selectedLog.metadata).map(([key, value]) => <div key={key} className="break-all"><span className="font-medium text-foreground">{key}:</span> {value}</div>)}</dd></div>}
+          </dl>}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 };

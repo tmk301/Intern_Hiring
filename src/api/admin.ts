@@ -74,6 +74,8 @@ export type AuditLog = {
 export type AuditLogFilters = {
   page?: number;
   size?: number;
+  sortBy?: "createdAt" | "actorEmail" | "action" | "targetType" | "description";
+  direction?: "asc" | "desc";
   action?: AuditAction | "";
   targetType?: AuditTargetType | "";
   actorEmail?: string;

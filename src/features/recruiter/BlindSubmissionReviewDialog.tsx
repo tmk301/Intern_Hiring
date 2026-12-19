@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -64,6 +64,7 @@ type BlindSubmissionReviewDialogProps = {
   onShortlist: (application: CandidateApplication) => Promise<void>;
   onAccept: (application: CandidateApplication) => Promise<void>;
   onRequestReject: (application: CandidateApplication) => void;
+  onBlindReviewViewed: (jobId: string | number, applicationId: string | number) => void;
 };
 
 const getAuthenticityLabelKey = (level?: AuthenticityLevel | null) => {
@@ -88,8 +89,12 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
   onShortlist,
   onAccept,
   onRequestReject,
+  onBlindReviewViewed,
 }) => {
   const { t, i18n } = useTranslation();
+  const translateRef = useRef(t);
+  translateRef.current = t;
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [data, setData] = useState<MicroTaskSubmissionRecruiterResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -106,13 +111,18 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
 
     recruiterApi
       .getApplicationSubmission(token, application.jobId, application.id)
-      .then((response) => {
+      .then(async (response) => {
         if (!active) return;
+        if (response.isBlind && !response.unmasked) {
+          await recruiterApi.markBlindReviewViewed(token, application.jobId, application.id);
+          if (!active) return;
+          onBlindReviewViewed(application.jobId, application.id);
+        }
         setData(response);
       })
       .catch((error: unknown) => {
         if (!active) return;
-        const message = getErrorMessage(error, t("microTask.review.loadError"));
+        const message = getErrorMessage(error, translateRef.current("microTask.review.loadError"));
         setLoadError(message);
         toast.error(message);
       })
@@ -123,7 +133,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
     return () => {
       active = false;
     };
-  }, [application, open, reloadTick, t, token]);
+  }, [application, open, reloadTick, token, onBlindReviewViewed]);
 
   const effectiveStatus = data?.applicationStatus ?? application?.status;
   const effectiveIsBlind = data?.isBlind ?? Boolean(application?.isBlind);
@@ -166,10 +176,10 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] max-w-4xl flex-col overflow-hidden p-0">
-        <DialogHeader className="border-b border-slate-200 px-6 py-4">
+      <DialogContent className="flex max-h-[90dvh] max-w-4xl flex-col gap-0 overflow-hidden p-0" onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }}>
+        <DialogHeader className="shrink-0 border-b border-slate-200 px-4 py-4 pr-12 sm:px-6 sm:pr-12">
           <div className="flex flex-wrap items-center gap-2 pr-8">
-            <DialogTitle className="text-lg font-bold text-slate-900">
+            <DialogTitle ref={titleRef} tabIndex={-1} className="text-lg font-bold text-slate-900 outline-none">
               {t("microTask.review.dialogTitle")}
             </DialogTitle>
             {(data?.anonymousCode || application?.anonymousCode) && (
@@ -196,7 +206,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
           {loading ? (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-sm text-muted-foreground">
               <Loader2 className="h-8 w-8 animate-spin text-[#2463EB]" />
@@ -274,16 +284,16 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
               {/* 3 Tabs: Submission & Rubric / 60s Follow-up / Authenticity & Timeline */}
               <Tabs defaultValue="submission" className="w-full">
                 <TabsList className="grid w-full grid-cols-1 gap-1 sm:grid-cols-3 h-auto p-1">
-                  <TabsTrigger value="submission" className="gap-1.5 text-xs sm:text-sm">
-                    <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                  <TabsTrigger value="submission" className="group gap-1.5 whitespace-normal text-xs hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:text-white sm:text-sm">
+                    <ClipboardCheck className="h-4 w-4 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />
                     {t("microTask.review.tabSubmission")}
                   </TabsTrigger>
-                  <TabsTrigger value="defense" className="gap-1.5 text-xs sm:text-sm">
-                    <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                  <TabsTrigger value="defense" className="group gap-1.5 whitespace-normal text-xs hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:text-white sm:text-sm">
+                    <MessageSquare className="h-4 w-4 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />
                     {t("microTask.review.tabDefense")}
                   </TabsTrigger>
-                  <TabsTrigger value="authenticity" className="gap-1.5 text-xs sm:text-sm">
-                    <History className="h-4 w-4" aria-hidden="true" />
+                  <TabsTrigger value="authenticity" className="group gap-1.5 whitespace-normal text-xs hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:text-white sm:text-sm">
+                    <History className="h-4 w-4 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />
                     {t("microTask.review.tabAuthenticity")}
                   </TabsTrigger>
                 </TabsList>
@@ -383,7 +393,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                         {data.defenseAnswer}
                       </div>
                     ) : (
-                      <div className="flex items-start gap-2.5 rounded-xl border border-[#E7B008] bg-[#E7B008]/15 p-4 text-sm text-[#252D37]">
+                      <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                         <span>{t("microTask.review.defenseMissedAnswer")}</span>
                       </div>
@@ -457,7 +467,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                           <Badge
                             key={flag}
                             variant="outline"
-                            className="border-[#E7B008] bg-[#E7B008]/20 px-2.5 py-1 text-xs font-medium text-[#252D37]"
+                            className="border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800"
                           >
                             <AlertTriangle className="mr-1.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             {t(`microTask.authenticityFlags.${flag}`, { defaultValue: flag })}
@@ -553,17 +563,17 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
           )}
         </div>
 
-        <DialogFooter className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50/80 px-6 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <DialogFooter className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t("common.close")}
           </Button>
-          {application && allowedTransitions.length > 0 && (
+          {application && data && !loading && !loadError && allowedTransitions.length > 0 && (
             <div className="flex flex-wrap items-center justify-end gap-2">
               {allowedTransitions.includes("REJECTED") && (
                 <Button
                   type="button"
                   variant="outline"
-                  className="border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800"
+                  className="border-red-200 text-red-700 hover:border-red-600 hover:bg-red-600 hover:text-white"
                   disabled={actionBusy}
                   onClick={() => onRequestReject(application)}
                 >

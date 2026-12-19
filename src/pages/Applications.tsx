@@ -37,6 +37,7 @@ import { formatDateOnly, formatDateTime, getSlaRemainingInfo } from "@/lib/forma
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import { EmptyStateIcon } from "@/components/ui/empty-state-icon";
 import { paginateItems } from "@/lib/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -318,20 +319,6 @@ const EmptyState = ({ type }: { type: "submitted" | "accepted" | "rejected" | "f
   const { t } = useTranslation();
   const uiText = useSanityInterfaceText("/applications");
 
-  const getIcon = () => {
-    switch (type) {
-      case "accepted":
-        return <CheckCircle2 className="h-7 w-7" />;
-      case "rejected":
-        return <XCircle className="h-7 w-7 text-red-500" />;
-      case "favorites":
-        return <Heart className="h-7 w-7 text-rose-500" />;
-      case "submitted":
-      default:
-        return <Clock3 className="h-7 w-7" />;
-    }
-  };
-
   const getTitle = () => {
     switch (type) {
       case "accepted":
@@ -362,9 +349,7 @@ const EmptyState = ({ type }: { type: "submitted" | "accepted" | "rejected" | "f
 
   return (
     <div className="py-12 text-center">
-      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-        {getIcon()}
-      </div>
+      <EmptyStateIcon />
       <h2 className="text-xl font-bold text-foreground">
         {getTitle()}
       </h2>

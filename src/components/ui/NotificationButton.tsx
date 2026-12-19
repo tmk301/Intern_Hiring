@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PaginationControls } from "@/components/ui/pagination-controls";
+import { EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -541,9 +542,9 @@ export function NotificationButton({ user, token, mobile = false }: Notification
             />
           </>
         ) : (
-          <div className="px-2 py-3 text-sm text-muted-foreground">
+          <EmptyStateMessage className="px-2 py-3">
             {t("notifications.empty")}
-          </div>
+          </EmptyStateMessage>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

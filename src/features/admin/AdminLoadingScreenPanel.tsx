@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Loader2, RotateCcw, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { CollapsibleCardHeader } from "@/components/ui/collapsible-card-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -29,6 +30,7 @@ export const AdminLoadingScreenPanel: React.FC<AdminLoadingScreenPanelProps> = (
   onConfigSaved,
 }) => {
   const { t } = useTranslation();
+  const [panelOpen, setPanelOpen] = React.useState(true);
   const [loadingScreen, setLoadingScreen] = useState<LoadingScreenConfig>(
     managedConfig.loadingScreen,
   );
@@ -78,10 +80,8 @@ export const AdminLoadingScreenPanel: React.FC<AdminLoadingScreenPanelProps> = (
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t("admin.loadingScreen.title")}</CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
+      <CollapsibleCardHeader open={panelOpen} onToggle={() => setPanelOpen((current) => !current)}><CardTitle>{t("admin.loadingScreen.title")}</CardTitle></CollapsibleCardHeader>
+      <div hidden={!panelOpen}><CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="loading-title">{t("admin.loadingScreen.heading")}</Label>
@@ -227,8 +227,17 @@ export const AdminLoadingScreenPanel: React.FC<AdminLoadingScreenPanelProps> = (
           </div>
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <Button
+              type="button"
+              variant="outline"
+              className="w-auto border-slate-200 text-slate-900 gap-2"
+              onClick={() => setLoadingScreen(defaultLoadingScreenConfig)}
+            >
+              <RotateCcw className="h-4 w-4" />
+              {t("admin.loadingScreen.reset")}
+            </Button>
+            <Button
               variant="cta"
-              className="w-auto"
+              className="ml-auto w-auto"
               onClick={handleSave}
               disabled={savingLoadingScreen}
             >
@@ -238,15 +247,6 @@ export const AdminLoadingScreenPanel: React.FC<AdminLoadingScreenPanelProps> = (
                 <Save className="h-4 w-4" />
               )}
               {t("common.save")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-auto border-slate-200 text-slate-900 gap-2"
-              onClick={() => setLoadingScreen(defaultLoadingScreenConfig)}
-            >
-              <RotateCcw className="h-4 w-4" />
-              {t("admin.loadingScreen.reset")}
             </Button>
           </div>
         </div>
@@ -298,7 +298,7 @@ export const AdminLoadingScreenPanel: React.FC<AdminLoadingScreenPanelProps> = (
             </p>
           </div>
         </div>
-      </CardContent>
+      </CardContent></div>
     </Card>
   );
 };
