@@ -56,8 +56,9 @@ export const getReviewStatusBadgeClassName = (status?: string | null) => {
     case "REVOKED":
       return "whitespace-nowrap border-[#E7B008] bg-[#E7B008]/20 text-[#252D37]";
     case "REVIEWED":
-    case "PENDING":
       return "whitespace-nowrap border-[#E7B008] bg-[#E7B008]/20 text-[#252D37]";
+    case "PENDING":
+      return "whitespace-nowrap border-[#E7B008] bg-[#E7B008]/20 text-amber-700";
     default:
       return "whitespace-nowrap border-slate-200 bg-slate-50 text-slate-700";
   }

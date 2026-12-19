@@ -140,7 +140,7 @@ export function BlindCvComparisonView({
               </CardDescription>
             </div>
             {activeBlindCv && (
-              <Badge className="inline-flex items-center gap-1.5 border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50">
+              <Badge className="inline-flex items-center gap-1.5 border border-emerald-200 bg-emerald-50 text-emerald-700">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {t("blindPassport.totalRedactedBadge", { count: activeBlindCv.redactedCount })}
               </Badge>
@@ -314,7 +314,7 @@ export function BlindCvComparisonView({
                   <FileText className="h-4 w-4" />
                   {t("blindPassport.rightColumnTitle")}
                 </CardTitle>
-                <Badge className="inline-flex items-center gap-1 border border-blue-200 bg-white text-[#0F3EA3] hover:bg-white">
+                <Badge className="inline-flex items-center gap-1 border border-blue-200 bg-white text-[#0F3EA3]">
                   <Cpu className="h-3.5 w-3.5" />
                   {localizeHeadlineRole(activeBlindCv.headlineRole, t)}
                 </Badge>

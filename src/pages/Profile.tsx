@@ -1,16 +1,13 @@
 import { BackButton } from "@/components/ui/back-button";
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { userApi, CvItem, recruiterApi, CompanyProfile, RecruiterApplication, isApiError, isUserMember } from "@/lib/api";
-import { blindPassportApi } from "@/api/blindPassport";
 import { isCandidateRole, isRecruiterRole } from "@/lib/roles";
 import { getRoleBadgeClassName, normalizeRoleName } from "@/lib/dashboardStyles";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,15 +18,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tooltip, TooltipContent, TooltipPortal, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AvatarCropDialog } from "@/components/AvatarCropDialog";
 import {
-  ArrowRight,
   Camera,
+  Crown,
   Save,
   User as UserIcon,
   Mail,
   Phone,
   Shield,
-  ShieldCheck,
-  Sparkles,
   Lock,
   Loader2,
   CalendarDays,
@@ -308,12 +303,6 @@ const Profile = () => {
       setDraftThemeColor(user?.themeColor || "#2563eb");
     }
   }, [isThemeColorDialogOpen, user?.id, user?.themeColor]);
-
-  const { data: blindPassportOverview } = useQuery({
-    queryKey: ["blind-passport-overview", token],
-    queryFn: () => blindPassportApi.getOverview(token!),
-    enabled: Boolean(token && isCandidateRole(user?.role)),
-  });
 
   if (isLoading) {
     return (
@@ -676,7 +665,7 @@ const Profile = () => {
                     className="relative h-28 shrink-0 transition-colors duration-300"
                     style={{ background: `linear-gradient(135deg, ${previewThemeColor}cc, ${previewThemeColor})` }}
                   >
-                    <div className="absolute right-3 top-3 group flex flex-row-reverse items-center gap-0 overflow-hidden rounded-full bg-white/95 p-1 shadow transition-all duration-300 max-w-[36px] hover:max-w-[160px] hover:gap-2">
+                    <div className="group absolute right-3 top-3 flex max-w-[40px] flex-row-reverse items-center overflow-hidden rounded-full bg-white/95 p-1 shadow transition-all duration-300 hover:max-w-[240px] focus-within:max-w-[240px]">
                       <button
                         type="button"
                         onClick={() => handleThemeColorDialogOpenChange(true)}
@@ -692,42 +681,50 @@ const Profile = () => {
                         type="button"
                         onClick={handleMatchAvatarColor}
                         disabled={isSavingTheme}
-                        className="flex h-8 items-center gap-1.5 rounded-full text-xs font-semibold transition-all duration-300 hover:bg-slate-100 disabled:opacity-50 w-0 opacity-0 scale-90 px-0 overflow-hidden pointer-events-none group-hover:w-[105px] group-hover:opacity-100 group-hover:scale-100 group-hover:px-3 group-hover:pointer-events-auto"
+                        className="flex h-8 max-w-0 items-center gap-1.5 overflow-hidden rounded-full px-0 text-xs font-semibold opacity-0 transition-all duration-300 hover:bg-slate-100 disabled:opacity-50 group-hover:max-w-[190px] group-hover:px-3 group-hover:opacity-100 group-focus-within:max-w-[190px] group-focus-within:px-3 group-focus-within:opacity-100"
                         style={{ color: previewThemeColor }}
                         aria-label={t("profile.matchAvatarColor")}
                         title={t("profile.matchAvatarColor")}
                       >
-                        {isSavingTheme ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+                        {isSavingTheme ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Camera className="h-4 w-4 shrink-0" />}
                         <span className="whitespace-nowrap">{t("profile.matchAvatarColorShort")}</span>
                       </button>
                     </div>
                   </div>
                   <div className="relative flex flex-1 flex-col items-center px-4 pb-4">
                     <div className="relative -mt-12 mb-3">
-                      <div className={cn(
-                        "rounded-full p-1 shadow-sm",
-                        isMember ? "bg-gradient-to-br from-amber-200 via-yellow-500 to-amber-700 ring-2 ring-white" : "bg-white",
-                      )}>
-                        <Avatar className="h-[88px] w-[88px] bg-white">
-                          <AvatarImage src={user.avatarUrl} alt={user.firstName} />
-                          <AvatarFallback className="text-primary text-3xl">
-                            {user.firstName?.charAt(0) || <UserIcon className="h-8 w-8" />}
-                          </AvatarFallback>
-                        </Avatar>
-                      </div>
-                      <button
-                        onClick={handleAvatarClick}
-                        disabled={isUploading}
-                        className="absolute -right-1 bottom-0 flex h-8 w-8 items-center justify-center rounded-full text-white shadow transition-transform hover:scale-110 disabled:opacity-50"
-                        style={{ backgroundColor: previewThemeColor }}
-                        aria-label={t("profile.changeAvatar")}
-                      >
-                        {isUploading ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Camera className="h-4 w-4" />
-                        )}
-                      </button>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            onClick={handleAvatarClick}
+                            disabled={isUploading}
+                            aria-label={t("profile.changeAvatar")}
+                            className={cn(
+                              "relative rounded-full p-1 shadow-sm transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70",
+                              isMember ? "bg-gradient-to-br from-amber-200 via-yellow-500 to-amber-700 ring-2 ring-white" : "bg-white",
+                            )}
+                          >
+                            <Avatar className="h-[88px] w-[88px] bg-white">
+                              <AvatarImage src={user.avatarUrl} alt={user.firstName} />
+                              <AvatarFallback className="text-primary text-3xl">
+                                {user.firstName?.charAt(0) || <UserIcon className="h-8 w-8" />}
+                              </AvatarFallback>
+                              {isUploading && (
+                                <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-white">
+                                  <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+                                </span>
+                              )}
+                            </Avatar>
+                            {isMember && (
+                              <span className="absolute -bottom-1 right-0 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-amber-500 text-white shadow-sm" role="img" aria-label={t(isRecruiterRole(user.role) ? "nav.partnerBadgeLabel" : "nav.memberBadgeLabel")}>
+                                <Crown className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                            )}
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>{t("profile.changeAvatar")}</TooltipContent>
+                      </Tooltip>
 
                       <input ref={fileInputRef} type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
                     </div>
@@ -843,25 +840,33 @@ const Profile = () => {
               {/* RIGHT - personal info card */}
               <div className="flex flex-col gap-4">
                 <Card className="flex-1">
-                  <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <CardHeader className={cn("flex gap-3 sm:flex-row sm:items-center sm:justify-between", isEditing ? "flex-col" : "flex-row items-center justify-between")}>
                     <CardTitle className="text-lg">{uiText("profile.personal_info", t("profile.personal_info"))}</CardTitle>
                     {!isEditing ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setFormData({
-                            firstName: user.firstName || "",
-                            lastName: user.lastName || "",
-                            phoneNumber: user.phoneNumber || "",
-                            gender: user.gender || "",
-                            dob: formatProfileDate(user.dob),
-                          });
-                          setIsEditing(true);
-                        }}
-                      >
-                        {uiText("profile.edit", t("profile.edit"))}
-                      </Button>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-primary hover:bg-primary hover:text-white"
+                            aria-label={`${t("profile.edit")} ${t("profile.personal_info")}`}
+                            onClick={() => {
+                              setFormData({
+                                firstName: user.firstName || "",
+                                lastName: user.lastName || "",
+                                phoneNumber: user.phoneNumber || "",
+                                gender: user.gender || "",
+                                dob: formatProfileDate(user.dob),
+                              });
+                              setIsEditing(true);
+                            }}
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{uiText("profile.edit", t("profile.edit"))}</TooltipContent>
+                      </Tooltip>
                     ) : (
                       <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
                         <Button
@@ -1018,60 +1023,6 @@ const Profile = () => {
             </div>
             <SanityPageSections routePath="/profile" placement="afterHero" />
 
-            {showCvSection && (
-              <div className="grid items-stretch gap-6 md:grid-cols-[48px_1fr]">
-                <div className="hidden md:block" />
-                <Card className="border-blue-200 bg-white shadow-sm">
-                  <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-base font-semibold text-[#252D37]">
-                        <ShieldCheck className="h-5 w-5 text-[#2463EB]" />
-                        {t("blindPassport.profileCardTitle")}
-                      </div>
-                      <p className="text-sm text-slate-600">{t("blindPassport.profileCardDesc")}</p>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <Badge
-                          variant="outline"
-                          className={
-                            blindPassportOverview?.activeBlindCv
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                              : "border-amber-300 bg-[#E7B008]/20 text-[#252D37]"
-                          }
-                        >
-                          <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
-                          {blindPassportOverview?.activeBlindCv
-                            ? t("blindPassport.profileReadyCv", {
-                                count: blindPassportOverview.activeBlindCv.redactedCount,
-                              })
-                            : t("blindPassport.profileMissingCv")}
-                        </Badge>
-                        <Badge
-                          variant="outline"
-                          className="border-blue-200 bg-blue-50 text-[#0F3EA3]"
-                        >
-                          <Sparkles className="mr-1 h-3.5 w-3.5" />
-                          {t("blindPassport.profileProofCount", {
-                            count: (blindPassportOverview?.workProofs ?? []).filter(
-                              (p) => p.status === "COMPLETED",
-                            ).length,
-                          })}
-                        </Badge>
-                      </div>
-                    </div>
-                    <Button
-                      type="button"
-                      className="w-auto shrink-0 bg-[#2463EB] px-5 text-white hover:bg-[#0F3EA3]"
-                      onClick={() => navigate("/blind-passport")}
-                    >
-                      <ShieldCheck className="h-4 w-4" />
-                      {t("blindPassport.openStudioCta")}
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </CardContent>
-                </Card>
-              </div>
-            )}
-
             {/* BOTTOM ROW: CV (when allowed) + password change */}
             <div className="grid items-stretch gap-6 md:grid-cols-[48px_320px_1fr]">
               <div className="hidden md:block" />
@@ -1219,20 +1170,25 @@ const Profile = () => {
                           </Tooltip>
                         </TooltipProvider>
                       ) : (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-primary shrink-0"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate("/recruiter-verification");
-                          }}
-                          disabled={isLoadingCompanyProfile}
-                          title={t(companyProfile ? "profile.companyProfileEdit" : "profile.companyProfileTitle")}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 shrink-0 text-primary hover:bg-primary hover:text-white"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate("/recruiter-verification");
+                              }}
+                              disabled={isLoadingCompanyProfile}
+                              aria-label={t(companyProfile ? "profile.companyProfileEdit" : "profile.companyProfileTitle")}
+                            >
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>{t(companyProfile ? "profile.companyProfileEdit" : "profile.companyProfileTitle")}</TooltipContent>
+                        </Tooltip>
                       )}
                     </CardHeader>
                     <Separator />

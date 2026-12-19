@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   User as UserIcon,
   UsersRound,
+  Wand2,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -189,6 +190,7 @@ const Navbar = () => {
     { visible: isCandidateRole(user?.role), to: "/blind-passport", label: t("blindPassport.navLabel"), Icon: ShieldCheck, iconColor: "text-primary" },
     { visible: isAdminRole(user?.role), to: "/admin", label: t("nav.admin"), Icon: Shield, iconColor: "text-red-600" },
     { visible: isRecruiterRole(user?.role), to: "/recruiter", label: t("nav.recruiter"), Icon: BriefcaseBusiness, iconColor: "text-blue-600" },
+    { visible: isRecruiterRole(user?.role), to: "/recruiter/studio", label: t("nav.aiJobDraft"), Icon: Wand2, iconColor: "text-primary" },
     { visible: isModeratorRole(user?.role), to: "/moderator", label: t("nav.moderator"), Icon: ShieldCheck, iconColor: "text-purple-600" },
   ].filter((item) => item.visible);
 

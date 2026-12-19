@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ReportsLink } from "@/features/network/Moderation";
+import { Moderation } from "@/features/network/Moderation";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -73,12 +73,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea.tsx";
 import { SanityPageSections } from "@/components/sanity/SanityPageSections";
 import { BlindModeBadge } from "@/components/jobs/BlindModeBadge";
+import { SlaCommitmentBadge } from "@/components/jobs/SlaCommitmentBadge";
 import { resolveEffectiveScreeningMode } from "@/api/blindPassport";
 import { useSanityInterfaceText } from "@/lib/sanityInterfaceText";
 import {
   compareNullable,
   formatDateTime,
   getErrorMessage,
+  getAppLocale,
   getTimeValue,
   parseJsonArray,
 } from "@/lib/formatters";
@@ -150,11 +152,11 @@ const ModeratorDashboard: React.FC = () => {
     return (
       <button
         type="button"
-        className="inline-flex items-center gap-2 rounded-sm text-left font-medium transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="inline-flex items-center gap-2 whitespace-nowrap rounded-sm text-left font-medium transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         onClick={() => updateJobSort(key)}
       >
         <span>{label}</span>
-        <SortIcon className={`h-3.5 w-3.5 ${active ? "text-primary" : "text-muted-foreground"}`} />
+        <SortIcon className={`h-3.5 w-3.5 shrink-0 ${active ? "text-primary" : "text-muted-foreground"}`} />
       </button>
     );
   };
@@ -238,7 +240,7 @@ const ModeratorDashboard: React.FC = () => {
   const loadingData = loadingJobs || loadingApps;
 
   const handleRefresh = async () => {
-    await Promise.all([refetchJobs(), refetchApps()]);
+    await Promise.all([refetchJobs(), refetchApps(), queryClient.invalidateQueries({ queryKey: ["network"] })]);
     toast.success(t("toast.success"));
   };
 
@@ -382,7 +384,7 @@ const ModeratorDashboard: React.FC = () => {
 
   const handleRejectJob = (job: ModeratorJobPost, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    if (!token || !window.confirm(t("admin.jobs.rejectConfirm"))) return;
+    if (!token) return;
     setActionId(job.id);
     rejectJobMutation.mutate(job.id);
   };
@@ -586,7 +588,7 @@ const ModeratorDashboard: React.FC = () => {
 
             <Button
               variant="outline"
-              className="w-full gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-white/50 hover:bg-primary hover:text-primary-foreground sm:w-auto"
+              className="w-full gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-primary hover:bg-white hover:text-primary sm:w-auto"
               onClick={handleRefresh}
               disabled={loadingData}
             >
@@ -598,8 +600,6 @@ const ModeratorDashboard: React.FC = () => {
       </section>
 
       <SanityPageSections routePath="/moderator" placement="afterHero" />
-      <div className="container mx-auto max-w-6xl px-4 pt-4"><ReportsLink /></div>
-
       <section className="container mx-auto max-w-6xl space-y-6 px-3 py-5 sm:space-y-8 sm:px-4 sm:py-8">
         {/* Statistics Grid */}
         <div className="space-y-6">
@@ -835,8 +835,8 @@ const ModeratorDashboard: React.FC = () => {
                     <>
                       <div className="rounded-xl border border-slate-100 overflow-hidden bg-white">
                         <Table>
-                          <TableHeader className="bg-slate-50/85">
-                            <TableRow>
+                          <TableHeader className="bg-white">
+                            <TableRow className="hover:bg-white">
                               <TableHead>{renderJobSortableHeader("title", t("admin.jobs.titleColumn"))}</TableHead>
                               <TableHead>{renderJobSortableHeader("company", t("common.company"))}</TableHead>
                               <TableHead>{renderJobSortableHeader("deletedAt", t("admin.jobs.deletedDate"))}</TableHead>
@@ -883,25 +883,27 @@ const ModeratorDashboard: React.FC = () => {
                   ) : (
                     <>
                       <div className="rounded-xl border border-slate-100 overflow-hidden bg-white">
-                        <Table>
-                          <TableHeader className="bg-slate-50/85">
-                            <TableRow>
+                        <Table className="min-w-0 [&_td]:px-2 [&_th]:px-2">
+                          <TableHeader className="bg-white">
+                            <TableRow className="hover:bg-white">
                               <TableHead>{renderJobSortableHeader("title", t("admin.jobs.titleColumn"))}</TableHead>
                               <TableHead>{renderJobSortableHeader("company", t("common.company"))}</TableHead>
                               <TableHead>{renderJobSortableHeader("recruiter", t("common.recruiter"))}</TableHead>
-                              <TableHead>{renderJobSortableHeader("createdAt", t("admin.jobs.postedDate"))}</TableHead>
+                              <TableHead className="w-24 px-2 sm:px-2">{renderJobSortableHeader("createdAt", t("admin.jobs.postedDate"))}</TableHead>
                               <TableHead>{renderJobSortableHeader("status", t("common.status"))}</TableHead>
-                              <TableHead className="w-28 text-center">
+                              <TableHead className="w-20 text-center">
                                 <div className="flex justify-center">
                                   {renderJobSortableHeader("hidden", t("admin.jobs.hiddenColumn"))}
                                 </div>
                               </TableHead>
-                              <TableHead className="text-center">{t("common.actions")}</TableHead>
+                              <TableHead className="px-2 text-center sm:px-2">{t("common.actions")}</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
                             {paginatedJobs.items.map((job) => {
                               const statusVal = normalizeReviewStatus(job.status);
+                              const postedDate = job.createdAt ? new Date(job.createdAt) : null;
+                              const hasValidPostedDate = postedDate && !Number.isNaN(postedDate.getTime());
                               return (
                                 <TableRow
                                   key={job.id}
@@ -920,28 +922,29 @@ const ModeratorDashboard: React.FC = () => {
                                           durationMinutes={job.microTask?.durationMinutes}
                                         />
                                       )}
-                                      <Badge
-                                        variant="outline"
-                                        className="whitespace-nowrap border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-700"
-                                      >
-                                        <Clock className="mr-1 h-3 w-3 text-[#2463EB]" aria-hidden="true" />
-                                        {t("blindMode.moderator.slaCommitment", { days: job.slaDays ?? 7 })}
-                                      </Badge>
+                                      <SlaCommitmentBadge days={job.slaDays ?? 7} labelKey="blindMode.moderator.slaCommitment" />
                                     </div>
                                   </TableCell>
                                   <TableCell className="text-slate-700">{job.company || "-"}</TableCell>
                                   <TableCell className="text-slate-600 max-w-[150px] truncate">
                                     {job.employerEmail || job.employerName || job.recruiterName || "-"}
                                   </TableCell>
-                                  <TableCell className="text-slate-500 text-xs">
-                                    {formatModeratorDate(job.createdAt)}
+                                  <TableCell className="w-24 px-2 text-xs text-slate-500 sm:px-2">
+                                    {hasValidPostedDate ? (
+                                      <time dateTime={job.createdAt} title={formatModeratorDate(job.createdAt)} className="flex flex-col whitespace-nowrap leading-5">
+                                        <span>{postedDate.toLocaleDateString(getAppLocale(i18n.resolvedLanguage))}</span>
+                                        <span>{postedDate.toLocaleTimeString(getAppLocale(i18n.resolvedLanguage))}</span>
+                                      </time>
+                                    ) : (
+                                      formatModeratorDate(job.createdAt)
+                                    )}
                                   </TableCell>
                                   <TableCell>
                                     <Badge variant="outline" className={`${getReviewStatusBadgeClassName(job.status)} font-medium`}>
-                                      {t(`admin.jobs.statuses.${statusVal}`, { defaultValue: statusVal })}
+                                      {t(`recruiter.status.${statusVal}`, { defaultValue: statusVal })}
                                     </Badge>
                                   </TableCell>
-                                  <TableCell className="w-28 text-center">
+                                  <TableCell className="w-20 text-center">
                                     <div className="flex justify-center">
                                       <span
                                         className={`inline-flex items-center justify-center ${
@@ -954,8 +957,8 @@ const ModeratorDashboard: React.FC = () => {
                                       </span>
                                     </div>
                                   </TableCell>
-                                  <TableCell>
-                                    <div className="flex flex-wrap justify-center gap-2">
+                                  <TableCell className="px-2 sm:px-2">
+                                    <div className="flex flex-nowrap justify-center gap-1">
                                       <ActionIconButton
                                         icon={FileText}
                                         label={t("common.details")}
@@ -1022,6 +1025,7 @@ const ModeratorDashboard: React.FC = () => {
           )}
         </Card>
         </div>
+        <Moderation />
         {/* Legacy manual company review card retired — enterprise verification is now activated via Partner subscription */}
         <div ref={companyListRef} className="hidden">
           <Card className="border border-slate-100 shadow-sm">
@@ -1322,13 +1326,7 @@ const ModeratorDashboard: React.FC = () => {
                     {t("blindMode.moderator.sectionTitle")}
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                      variant="outline"
-                      className="border-slate-200 bg-white text-xs font-medium text-slate-800"
-                    >
-                      <Clock className="mr-1 h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
-                      {t("blindMode.moderator.slaCommitment", { days: selectedJob.slaDays ?? 7 })}
-                    </Badge>
+                    <SlaCommitmentBadge days={selectedJob.slaDays ?? 7} labelKey="blindMode.moderator.slaCommitment" />
                     {resolveEffectiveScreeningMode(selectedJob.blindScreeningMode, selectedJob.blindModeEnabled) !== "STANDARD_CV" ? (
                       <BlindModeBadge
                         variant="compact"

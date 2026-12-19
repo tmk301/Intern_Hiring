@@ -6,6 +6,8 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  Eye,
+  FileText,
   Loader2,
   Lock,
   Plus,
@@ -50,6 +52,7 @@ import {
 import { StudioBlockEditor } from "@/features/studio/StudioBlockEditor";
 import { StudioLivePreview } from "@/features/studio/StudioLivePreview";
 import { BlindGlossarySection } from "@/components/jobs/BlindGlossarySection";
+import { SlaCommitmentBadge } from "@/components/jobs/SlaCommitmentBadge";
 import {
   DEFAULT_FOCUS_TAG_PRESETS,
   SCREENING_MODES,
@@ -477,15 +480,15 @@ const HiringStudioPage: React.FC = () => {
             <h2 className="text-sm font-bold text-[#0F3EA3]">{t("hiringStudio.aiBriefTitle")}</h2>
           </div>
           {isPartner ? (
-            <Badge className="border border-emerald-200 bg-emerald-50 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50">
-              <Building2 className="mr-1 h-3 w-3" aria-hidden="true" />
+            <Badge className="border border-emerald-200 bg-emerald-50 text-[11px] font-semibold text-emerald-700">
+              <Sparkles className="mr-1 h-3 w-3" aria-hidden="true" />
               {t("partnerPerks.aiUnlimitedBadge")}
             </Badge>
           ) : (
             <button
               type="button"
               onClick={() => navigate("/purchase")}
-              className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-[#E7B008]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#252D37] hover:bg-[#E7B008]/30"
+              className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-[#E7B008]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#252D37] transition-colors hover:border-primary hover:bg-primary hover:text-white"
             >
               <span>
                 {t("partnerPerks.aiQuotaBadge", {
@@ -511,7 +514,7 @@ const HiringStudioPage: React.FC = () => {
                 type="button"
                 onClick={() => handleGenerateAiDraft(t(`hiringStudio.starterPrompts.${key}`))}
                 disabled={aiGenerating}
-                className="rounded-full border border-[#2463EB]/25 bg-white px-2.5 py-1 text-[11px] font-medium text-[#0F3EA3] transition hover:bg-[#2463EB]/10"
+                className="rounded-full border border-[#2463EB]/25 bg-white px-2.5 py-1 text-[11px] font-medium text-[#0F3EA3] transition-colors hover:border-primary hover:bg-primary hover:text-white disabled:cursor-wait disabled:opacity-50"
               >
                 + {t(`hiringStudio.starterPrompts.${key}`)}
               </button>
@@ -551,7 +554,7 @@ const HiringStudioPage: React.FC = () => {
               size="sm"
               variant="outline"
               onClick={() => navigate("/purchase")}
-              className="h-7 w-auto border-[#2463EB]/30 px-3 text-xs text-[#0F3EA3] hover:bg-blue-50"
+              className="h-7 w-auto border-[#2463EB]/30 px-3 text-xs text-[#0F3EA3] hover:bg-primary hover:text-white"
             >
               {t("partnerPerks.upgradePartnerShort")}
             </Button>
@@ -559,25 +562,24 @@ const HiringStudioPage: React.FC = () => {
         </div>
         {isPartner ? (
           <div className="space-y-2.5">
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Input
                 value={templateNameInput}
                 onChange={(e) => setTemplateNameInput(e.target.value)}
                 placeholder={t("partnerPerks.templateNamePlaceholder")}
-                className="h-9 bg-white text-xs"
+                className="h-9 min-w-[min(100%,12rem)] flex-1 bg-white text-xs"
               />
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
                 onClick={() => void handleSaveTemplate()}
                 disabled={savingTemplate || (!templateNameInput.trim() && !title.trim())}
-                className="w-auto shrink-0 gap-1 px-3"
+                className="w-auto shrink-0 gap-1 bg-primary px-3 text-white hover:bg-primary-dark"
               >
                 {savingTemplate ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
                 ) : (
-                  <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <BookmarkPlus className="h-3.5 w-3.5 text-white" aria-hidden="true" />
                 )}
                 {t("partnerPerks.saveTemplateCta")}
               </Button>
@@ -600,7 +602,7 @@ const HiringStudioPage: React.FC = () => {
                       type="button"
                       onClick={() => void handleDeleteTemplate(tpl.id)}
                       aria-label={tpl.templateName}
-                      className="rounded-full p-0.5 text-slate-500 hover:bg-white hover:text-red-600"
+                      className="rounded-full p-0.5 text-red-600 transition-colors hover:bg-red-600 hover:text-white"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -670,10 +672,11 @@ const HiringStudioPage: React.FC = () => {
                   key={opt.value}
                   type="button"
                   onClick={() => setJobType(opt.value)}
+                  aria-pressed={active}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                     active
                       ? "border-[#2463EB] bg-[#2463EB] text-white"
-                      : "border-slate-200 bg-white text-[#252D37] hover:border-[#2463EB]/50"
+                      : "border-slate-200 bg-white text-[#252D37] hover:border-primary hover:bg-primary hover:text-white"
                   }`}
                 >
                   {opt.labelKey ? t(opt.labelKey) : opt.label}
@@ -694,10 +697,11 @@ const HiringStudioPage: React.FC = () => {
                   key={opt.value}
                   type="button"
                   onClick={() => setWorkMode(opt.value)}
+                  aria-pressed={active}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                     active
                       ? "border-[#2463EB] bg-[#2463EB] text-white"
-                      : "border-slate-200 bg-white text-[#252D37] hover:border-[#2463EB]/50"
+                      : "border-slate-200 bg-white text-[#252D37] hover:border-primary hover:bg-primary hover:text-white"
                   }`}
                 >
                   {opt.labelKey ? t(opt.labelKey) : opt.label}
@@ -708,7 +712,7 @@ const HiringStudioPage: React.FC = () => {
         </div>
 
         {/* Experience + Currency + Salary */}
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 xl:grid-cols-3">
           <div className="space-y-1.5">
             <Label htmlFor="studio-exp" className="text-xs text-[#65758B]">
               {t("hiringStudio.experienceLabel")}
@@ -775,9 +779,9 @@ const HiringStudioPage: React.FC = () => {
             <ShieldCheck className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
             <h2 className="text-sm font-bold text-[#252D37]">{t("hiringStudio.strategyTitle")}</h2>
           </div>
-          <Badge className="border border-blue-200 bg-blue-50 text-[11px] font-semibold text-[#0F3EA3] hover:bg-blue-50">
+          <Badge className="border border-blue-200 bg-blue-50 text-[11px] font-semibold text-[#0F3EA3]">
             <ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />
-            Zero-Leak Round 1
+            {t("hiringStudio.zeroLeakBadge")}
           </Badge>
         </div>
         <p className="rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-2 text-xs text-[#0F3EA3]">
@@ -802,15 +806,15 @@ const HiringStudioPage: React.FC = () => {
                 className={`flex flex-col items-start gap-1.5 rounded-xl border p-3.5 text-left transition ${
                   active
                     ? "border-[#2463EB] bg-[#2463EB]/5 ring-1 ring-[#2463EB]"
-                    : "border-slate-200 bg-white hover:border-[#2463EB]/40"
+                    : "border-slate-200 bg-white hover:border-primary hover:bg-blue-50"
                 }`}
               >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#252D37]">
+                <div className="flex w-full flex-wrap items-start justify-between gap-2">
+                  <span className="min-w-0 flex-1 text-xs font-bold text-[#252D37]">
                     {t(`hiringStudio.modes.${mode}.title`)}
                   </span>
                   {recommended && (
-                    <Badge className="bg-[#2463EB] px-2 py-0.5 text-[10px] text-white">
+                    <Badge variant="outline" className="shrink-0 whitespace-nowrap border-transparent bg-[#2463EB] px-2 py-0.5 text-[10px] text-white">
                       {t("hiringStudio.recommendedBadge")}
                     </Badge>
                   )}
@@ -871,9 +875,7 @@ const HiringStudioPage: React.FC = () => {
               <Clock className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
               {t("hiringStudio.slaSliderTitle")}
             </Label>
-            <Badge className="bg-[#E7B008] font-semibold text-[#252D37]">
-              {t("hiringStudio.slaSliderValue", { days: slaDays })}
-            </Badge>
+            <SlaCommitmentBadge days={slaDays} labelKey="hiringStudio.slaSliderValue" />
           </div>
           <Slider
             min={3}
@@ -898,10 +900,11 @@ const HiringStudioPage: React.FC = () => {
                   key={tag}
                   type="button"
                   onClick={() => toggleFocusTag(tag)}
+                  aria-pressed={selected}
                   className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
                     selected
-                      ? "border-[#2463EB] bg-[#2463EB] text-white"
-                      : "border-slate-200 bg-slate-50 text-[#252D37] hover:border-[#2463EB]/40"
+                      ? "border-[#2463EB]/30 bg-[#2463EB]/5 text-[#0F3EA3]"
+                      : "border-slate-200 bg-slate-50 text-[#252D37] hover:border-primary hover:bg-primary hover:text-white"
                   }`}
                 >
                   {selected && <CheckCircle2 className="h-3 w-3" aria-hidden="true" />}
@@ -916,13 +919,13 @@ const HiringStudioPage: React.FC = () => {
               {focusTags
                 .filter((tag) => !(DEFAULT_FOCUS_TAG_PRESETS as readonly string[]).includes(tag))
                 .map((tag) => (
-                  <Badge key={tag} className="gap-1 bg-[#0F3EA3] text-white">
+                  <Badge key={tag} variant="outline" className="gap-1 border-[#2463EB]/30 bg-[#2463EB]/5 px-2.5 py-1 text-xs font-medium text-[#0F3EA3]">
                     {tag}
                     <button
                       type="button"
                       onClick={() => toggleFocusTag(tag)}
                       aria-label={tag}
-                      className="rounded-full p-0.5 hover:bg-white/20"
+                      className="rounded-full p-0.5 hover:bg-primary hover:text-white"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -931,7 +934,7 @@ const HiringStudioPage: React.FC = () => {
             </div>
           )}
 
-          <div className="flex gap-2 pt-1">
+          <div className="flex flex-wrap gap-2 pt-1">
             <Input
               value={customTagInput}
               onChange={(e) => setCustomTagInput(e.target.value)}
@@ -942,24 +945,22 @@ const HiringStudioPage: React.FC = () => {
                 }
               }}
               placeholder={t("hiringStudio.focusTagPlaceholder")}
-              className="h-9 bg-white text-xs"
+              className="h-9 min-w-[min(100%,12rem)] flex-1 bg-white text-xs"
             />
             <Button
               type="button"
               size="sm"
-              variant="outline"
               onClick={addCustomTag}
               disabled={!customTagInput.trim() || focusTags.length >= 8}
-              className="w-auto shrink-0 gap-1 px-3"
+              className="w-auto shrink-0 gap-1 bg-primary px-3 text-white hover:bg-primary-dark"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <Plus className="h-3.5 w-3.5 text-white" aria-hidden="true" />
               {t("hiringStudio.addTagButton")}
             </Button>
           </div>
         </div>
       </div>
 
-      <BlindGlossarySection compact />
     </div>
   );
 
@@ -980,35 +981,27 @@ const HiringStudioPage: React.FC = () => {
     evaluationFocusTags: focusTags,
   };
 
+  const publishButton = (
+    <Button
+      type="button"
+      onClick={handlePublish}
+      disabled={publishDisabled}
+      className="w-full gap-2 bg-[#2463EB] px-5 text-white hover:bg-[#0F3EA3] sm:w-auto"
+    >
+      {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+      {submitting ? t("hiringStudio.publishing") : isEditMode ? t("hiringStudio.saveChangesCta") : t("hiringStudio.publishCta")}
+    </Button>
+  );
+
   return (
-    <main className="flex min-h-[calc(100vh-4rem)] flex-col bg-[#F3F5F7]">
-      {/* Studio Top Bar */}
-      <header className="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[#E1E7EF] bg-white px-4 py-3 shadow-sm sm:px-6">
-        <div className="flex items-center gap-3">
-          <BackButton onClick={() => navigate("/recruiter")} label={t("hiringStudio.backToDashboard")} />
-          <div className="hidden h-5 w-px bg-slate-200 sm:block" />
-          <h1 className="text-base font-bold text-[#0F3EA3] sm:text-lg">
+    <main className="min-h-[calc(100dvh-4rem)] bg-[#F5F7FA] py-8">
+      <header className="container mx-auto space-y-3 px-4">
+          <BackButton onClick={() => navigate(-1)} label={t("common.back")} />
+          <h1 className="flex items-center gap-2.5 text-2xl font-bold text-[#252D37] sm:text-3xl">
+            <Wand2 className="h-7 w-7 shrink-0 text-primary" aria-hidden="true" />
             {isEditMode ? t("hiringStudio.editPageTitle") : t("hiringStudio.pageTitle")}
           </h1>
-        </div>
-
-        <Button
-          type="button"
-          onClick={handlePublish}
-          disabled={publishDisabled}
-          className="w-auto gap-2 bg-[#2463EB] px-5 text-white hover:bg-[#0F3EA3]"
-        >
-          {submitting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Send className="h-4 w-4" aria-hidden="true" />
-          )}
-          {submitting
-            ? t("hiringStudio.publishing")
-            : isEditMode
-              ? t("hiringStudio.saveChangesCta")
-              : t("hiringStudio.publishCta")}
-        </Button>
+          <p className="max-w-3xl text-sm text-slate-600">{t("hiringStudio.pageSubtitle")}</p>
       </header>
 
       {loadingInit ? (
@@ -1035,43 +1028,52 @@ const HiringStudioPage: React.FC = () => {
               >
                 {t("recruiter.setupCompanyCta")}
               </Button>
-              <BackButton onClick={() => navigate("/recruiter")} label={t("hiringStudio.backToDashboard")} />
+              <BackButton onClick={() => navigate(-1)} label={t("common.back")} />
             </div>
           </div>
         </div>
       ) : (
         <>
           {/* Desktop Resizable 2-Pane Studio */}
-          <div className="hidden lg:flex lg:h-[calc(100vh-7.75rem)] lg:overflow-hidden">
+          <div className="container mx-auto mt-6 hidden px-4 lg:block">
+          <div className="flex h-[min(70dvh,800px)] min-h-[420px] overflow-hidden rounded-xl border border-[#E1E7EF] bg-white shadow-sm">
             <ResizablePanelGroup direction="horizontal" className="h-full w-full">
-              <ResizablePanel defaultSize={56} minSize={38} className="h-full overflow-y-auto bg-slate-50/50">
-                {renderComposePane()}
+              <ResizablePanel defaultSize={56} minSize={38} className="h-full bg-slate-50/50">
+                <div className="h-full overflow-y-auto" role="region" aria-label={t("hiringStudio.mobileWriteTab")} tabIndex={0}>
+                  {renderComposePane()}
+                </div>
               </ResizablePanel>
               <ResizableHandle withHandle />
-              <ResizablePanel defaultSize={44} minSize={32} className="h-full overflow-y-auto border-l border-[#E1E7EF] bg-[#F3F5F7]">
-                <StudioLivePreview {...previewProps} />
+              <ResizablePanel defaultSize={44} minSize={32} className="h-full border-l border-[#E1E7EF] bg-[#F3F5F7]">
+                <div className="h-full overflow-y-auto" role="region" aria-label={t("hiringStudio.previewTitle")} tabIndex={0}>
+                  <StudioLivePreview {...previewProps} headerAction={publishButton} />
+                </div>
               </ResizablePanel>
             </ResizablePanelGroup>
           </div>
+          </div>
 
           {/* Mobile / Tablet Tabs */}
-          <div className="flex-1 lg:hidden">
+          <div className="mx-4 mt-6 overflow-hidden rounded-xl border border-[#E1E7EF] bg-white shadow-sm lg:hidden">
             <Tabs defaultValue="compose" className="w-full">
               <div className="border-b bg-white px-4 py-2">
-                <TabsList className="grid w-full grid-cols-2 border border-slate-200 bg-slate-200/75 p-1">
+                <TabsList className="grid h-auto w-full grid-cols-2 border border-slate-200 bg-slate-200/75 p-1">
                   <TabsTrigger
                     value="compose"
-                    className="data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#0F3EA3] data-[state=active]:shadow-sm"
+                    className="group gap-1.5 whitespace-normal rounded-md hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:font-semibold data-[state=active]:text-white"
                   >
+                    <FileText className="h-4 w-4 shrink-0 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />
                     {t("hiringStudio.mobileWriteTab")}
                   </TabsTrigger>
                   <TabsTrigger
                     value="preview"
-                    className="data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#0F3EA3] data-[state=active]:shadow-sm"
+                    className="group gap-1.5 whitespace-normal rounded-md hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:font-semibold data-[state=active]:text-white"
                   >
+                    <Eye className="h-4 w-4 shrink-0 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />
                     {t("hiringStudio.mobilePreviewTab")}
                   </TabsTrigger>
                 </TabsList>
+                <div className="mt-3 flex justify-end">{publishButton}</div>
               </div>
               <TabsContent value="compose" className="m-0">
                 {renderComposePane()}
@@ -1081,8 +1083,12 @@ const HiringStudioPage: React.FC = () => {
               </TabsContent>
             </Tabs>
           </div>
+
         </>
       )}
+      <div className="container mx-auto px-4 pb-4 pt-2">
+        <BlindGlossarySection />
+      </div>
     </main>
   );
 };

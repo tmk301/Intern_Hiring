@@ -270,6 +270,15 @@
       "pinnedBadge": "Đã ghim"
     },
     "reviewHistory": "Lịch sử xử lý",
+    "moderationStats": {
+      "title": "Thống kê kiểm duyệt cộng đồng",
+      "pending": "Báo cáo chờ xử lý",
+      "reviewed": "Báo cáo đã xử lý",
+      "total": "Tổng báo cáo",
+      "reportId": "Mã báo cáo",
+      "kind": "Nội dung",
+      "detailTitle": "Chi tiết báo cáo #{{id}}"
+    },
     "pendingReports": "Chờ xử lý",
     "kinds": {
       "POST": "Bài viết",
@@ -301,8 +310,8 @@
     "heroTitle": "Nâng tầm hồ sơ thực tập.",
     "heroHighlight": "Tối ưu từng cơ hội.",
     "heroDescription": "Trở thành Hội viên InternHiring chỉ từ 30.000đ/tháng. Mở khóa 10 CV, không giới hạn chứng nhận xác thực dự án, chế độ luyện tập vấn đáp và phân tích mức độ phù hợp bằng AI.",
-    "partnerHeroTitle": "Tuyển thực tập công bằng.",
-    "partnerHeroHighlight": "Đồng hành dài hạn cùng Đối tác.",
+    "partnerHeroTitle": "Tuyển thực tập công bằng",
+    "partnerHeroHighlight": "Đồng hành dài hạn cùng Đối tác",
     "partnerHeroDescription": "Gói Đối tác Doanh nghiệp mở khóa đăng tin không giới hạn, trợ lý AI soạn tin & tạo bài tập đánh giá không giới hạn, so sánh ứng viên song song và kho mẫu tiêu chí chấm điểm.",
     "partnerCheckoutHighlight": "Kích hoạt Gói Đối tác.",
     "explorePlans": "Khám phá các gói",
@@ -315,7 +324,6 @@
     "plansDescription": "Mức phí tối ưu cho sinh viên. Không ràng buộc gói năm.",
     "partnerPlansEyebrow": "DÀNH CHO DOANH NGHIỆP TUYỂN DỤNG",
     "partnerPlansTitle": "Chọn Gói Đối tác Doanh nghiệp",
-    "partnerPlansDescription": "Thiết kế theo chu kỳ tuyển dụng dài hạn 6 tháng & 12 tháng.",
     "audienceSwitchLabel": "Chọn nhóm gói đăng ký",
     "audienceCandidateTab": "Ứng viên (Hội viên)",
     "audiencePartnerTab": "Doanh nghiệp (Đối tác)",
@@ -416,7 +424,6 @@
     "daysRemaining": "Còn {{count}} ngày",
     "yourAccount": "TÀI KHOẢN CỦA BẠN",
     "historyTitle": "Lịch sử giao dịch",
-    "orderCount": "{{count}} giao dịch",
     "orderCode": "Mã đơn hàng",
     "plan": "Gói hội viên",
     "amount": "Số tiền",
@@ -593,6 +600,7 @@
     "partners": "Đối tác",
     "recruitment": "Tuyển dụng",
     "recruiter": "Tuyển dụng",
+    "aiJobDraft": "Soạn tin bằng AI",
     "candidate": "Ứng viên",
     "auditLog": "Nhật ký chỉnh sửa",
     "menu": "Menu điều hướng",
@@ -1196,6 +1204,7 @@
     "rejectReasonPlaceholder": "Nhập lý do nếu từ chối yêu cầu..."
   },
   "candidateDashboard": {
+    "statsTitle": "Thống kê hồ sơ",
     "title": "Trang ứng viên",
     "description": "Theo dõi toàn bộ hồ sơ đã gửi và những vị trí đã được công ty duyệt.",
     "submitted": "Đã gửi",
@@ -1685,6 +1694,8 @@
       "warningDesc": "Bạn có {{dueSoon}} hồ sơ sắp đến hạn trong 24 giờ tới và {{overdue}} hồ sơ đã quá hạn phản hồi.",
       "healthyTitle": "Trạng thái cam kết phản hồi ổn định",
       "healthyDesc": "Các hồ sơ ứng tuyển của bạn đang được phản hồi trong phạm vi thời hạn cam kết.",
+      "noDataTitle": "Chưa có dữ liệu đánh giá phản hồi",
+      "noDataDesc": "Chưa có hồ sơ hoàn tất đánh giá thời hạn phản hồi. Hãy theo dõi các hồ sơ đang chờ để phản hồi đúng hạn.",
       "pendingLabel": "Đang chờ xử lý",
       "dueSoonLabel": "Sắp hết hạn (<24h)",
       "overdueLabel": "Đang quá hạn",
@@ -1992,6 +2003,9 @@
     "tabViva": "Xác thực dự án thực tế (3 phút)",
     "profileCardTitle": "Hồ sơ ứng tuyển ẩn danh",
     "profileCardDesc": "Chuẩn hóa CV ẩn danh từ tệp PDF và xác thực dự án thực tế trong 3 phút để ứng tuyển nhanh.",
+    "profileFeaturePrivacy": "Ẩn thông tin định danh trong CV",
+    "profileFeatureProof": "Xác thực dự án thực tế trong 3 phút",
+    "profileFeatureApply": "Ứng tuyển ẩn danh nhanh",
     "profileReadyCv": "CV ẩn danh sẵn sàng (đã ẩn {{count}} thông tin định danh)",
     "profileMissingCv": "Chưa tạo CV ẩn danh",
     "profileProofCount": "{{count}} chứng nhận xác thực dự án",
@@ -2134,6 +2148,7 @@
     "launchpadFeature3": "Xem trước trực tiếp thẻ tin tuyển dụng & giao diện hồ sơ ẩn danh",
     "pageTitle": "Soạn tin tuyển dụng",
     "editPageTitle": "Chỉnh sửa tin tuyển dụng",
+    "pageSubtitle": "Tạo nội dung với trợ lý AI, thiết lập sàng lọc ẩn danh và xem trước tin tuyển dụng ngay khi soạn thảo.",
     "backToDashboard": "Quay lại Bảng điều khiển",
     "publishCta": "Xuất bản tin tuyển dụng",
     "saveChangesCta": "Lưu thay đổi tin",
@@ -2173,6 +2188,7 @@
       "plan306090": "Lộ trình thực tập 30 - 60 - 90 ngày"
     },
     "strategyTitle": "Phương thức sàng lọc hồ sơ ẩn danh ở Vòng 1",
+    "zeroLeakBadge": "Bảo mật danh tính vòng 1",
     "mandatoryBlindNotice": "Để đảm bảo đánh giá khách quan dựa trên năng lực thực tế, mọi tin tuyển dụng mới đều áp dụng sàng lọc ẩn danh ở Vòng 1. CV gốc và thông tin liên hệ chỉ mở khóa khi bạn chọn ứng viên vào vòng phỏng vấn.",
     "recommendedBadge": "Khuyên dùng",
     "modes": {
@@ -2322,7 +2338,7 @@
     "partnerOnlyToast": "Tính năng này dành riêng cho Doanh nghiệp Đối tác.",
     "unlimitedJobsBadge": "Đối tác • Đăng tin không giới hạn",
     "freeJobsQuotaBadge": "Tin đang hiển thị: {{count}}/{{max}} (Tiêu chuẩn) • Nâng cấp Đối tác",
-    "aiUnlimitedBadge": "Đối tác • Trợ lý AI không giới hạn",
+    "aiUnlimitedBadge": "Trợ lý AI không giới hạn",
     "aiQuotaBadge": "Trợ lý AI: {{used}}/{{limit}} lượt (30 ngày) • Nâng cấp Đối tác",
     "templatesTitle": "Kho mẫu tin tuyển dụng & Tiêu chí chấm điểm (Đối tác)",
     "templatesLockedDesc": "Đăng ký Gói Đối tác để lưu sẵn tới 20 bộ mẫu mô tả công việc, tiêu chí đánh giá và cam kết thời hạn phản hồi để tái sử dụng nhanh.",
@@ -2367,7 +2383,7 @@
   "testMode": {
     "badge": "CHẾ ĐỘ KIỂM THỬ",
     "navbarTooltip": "Chế độ kiểm thử đang bật (TEST_MODE=true): cho phép sao chép đề, dán câu trả lời để đánh giá bộ chấm điểm, tạm dừng bộ đếm, bỏ qua giới hạn lượt và đặt lại đơn ứng tuyển.",
-    "resetApplicationCta": "Đặt lại đơn ứng tuyển (Test)",
+    "resetApplicationCta": "Đặt lại đơn ứng tuyển",
     "resetApplicationSuccess": "Đã đặt lại đơn ứng tuyển cho vị trí này. Bạn có thể thử lại ngay.",
     "resetApplicationError": "Không thể đặt lại đơn ứng tuyển.",
     "viva": {

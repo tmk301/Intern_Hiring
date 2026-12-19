@@ -61,15 +61,14 @@ export const StudioBlockEditor: React.FC<StudioBlockEditorProps> = ({
             <Button
               type="button"
               size="sm"
-              variant="outline"
               disabled={disabled}
-              className="gap-1.5 border-[#2463EB]/30 text-[#0F3EA3] hover:bg-[#2463EB]/10"
+              className="gap-1.5 bg-primary text-white hover:bg-primary-dark"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <Plus className="h-3.5 w-3.5 text-white" aria-hidden="true" />
               {t("hiringStudio.insertBlockButton")}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-80 p-0">
+          <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0">
             <Command>
               <CommandInput placeholder={t("hiringStudio.slashSearchPlaceholder")} />
               <CommandList>
@@ -80,9 +79,9 @@ export const StudioBlockEditor: React.FC<StudioBlockEditorProps> = ({
                       key={block.id}
                       value={t(block.labelKey)}
                       onSelect={() => insertBlock(block)}
-                      className="cursor-pointer gap-2"
+                      className="group cursor-pointer gap-2 hover:bg-primary hover:text-white data-[selected=true]:!bg-primary data-[selected=true]:!text-white"
                     >
-                      <Slash className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
+                      <Slash className="h-3.5 w-3.5 text-primary group-hover:!text-white group-data-[selected=true]:!text-white" aria-hidden="true" />
                       <span>{t(block.labelKey)}</span>
                     </CommandItem>
                   ))}

@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { SlaCommitmentBadge } from "@/components/jobs/SlaCommitmentBadge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { SlaMetrics } from "@/lib/api";
 import { getSlaRateBadgeClassName } from "@/lib/dashboardStyles";
@@ -32,11 +33,6 @@ export const SlaReputationBadge: React.FC<SlaReputationBadgeProps> = ({
     return null;
   }
 
-  const commitmentPillClass =
-    variant === "onDark"
-      ? "border-white/30 bg-white/15 text-white"
-      : "border-slate-200 bg-slate-50 text-slate-700";
-
   const ratePillClass =
     variant === "onDark"
       ? isBlocked
@@ -47,7 +43,7 @@ export const SlaReputationBadge: React.FC<SlaReputationBadgeProps> = ({
             ? "border-[#E7B008] bg-[#F8CB44] text-[#252D37]"
             : hasEvaluated
               ? "border-red-200 bg-white text-red-700"
-              : "border-white/30 bg-white/15 text-white"
+              : "border-white/40 bg-white text-[#0F3EA3]"
       : getSlaRateBadgeClassName(
           hasEvaluated ? slaMetrics?.onTimeRatePercent ?? null : null,
           isBlocked,
@@ -89,16 +85,7 @@ export const SlaReputationBadge: React.FC<SlaReputationBadgeProps> = ({
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
       {resolvedSlaDays !== null && (
-        <Badge
-          variant="outline"
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
-            commitmentPillClass,
-          )}
-        >
-          <Clock className="h-3.5 w-3.5 shrink-0" />
-          <span>{t("sla.badge.commitment", { days: resolvedSlaDays })}</span>
-        </Badge>
+        <SlaCommitmentBadge days={resolvedSlaDays} />
       )}
 
       {rateBadgeContent && tooltipBody ? (

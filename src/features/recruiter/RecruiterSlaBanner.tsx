@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, CheckCircle2, Clock, ShieldAlert, ShieldCheck } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Hourglass, Inbox, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,54 +32,59 @@ export const RecruiterSlaBanner: React.FC<RecruiterSlaBannerProps> = ({
   const metrics = slaStatus.slaMetrics;
   const onTimeRate = metrics?.onTimeRatePercent ?? null;
   const avgHours = metrics?.avgResponseHours ?? null;
+  const hasNoData = onTimeRate === null && !isBlocked && !hasAttention;
 
   const containerStyle = isBlocked
     ? "border-red-300 bg-red-50/90 text-red-950"
     : hasAttention
       ? "border-[#E7B008] bg-[#E7B008]/15 text-[#252D37]"
-      : "border-emerald-200 bg-emerald-50/80 text-slate-900";
+      : hasNoData
+        ? "border-blue-200 bg-blue-50/50 text-slate-900"
+        : "border-emerald-200 bg-emerald-50/80 text-slate-900";
 
-  const Icon = isBlocked ? ShieldAlert : hasAttention ? AlertTriangle : ShieldCheck;
+  const Icon = isBlocked ? ShieldAlert : hasAttention ? AlertTriangle : hasNoData ? Clock : ShieldCheck;
   const iconStyle = isBlocked
     ? "text-red-600"
     : hasAttention
       ? "text-[#252D37]"
-      : "text-emerald-600";
+      : hasNoData ? "text-primary" : "text-emerald-600";
 
   return (
     <Card className={`border shadow-sm ${containerStyle}`}>
       <CardContent className="p-4 sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex items-start gap-3">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
             <div
               className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                 isBlocked
                   ? "bg-red-100"
                   : hasAttention
                     ? "bg-[#E7B008]/30"
-                    : "bg-emerald-100"
+                    : hasNoData ? "bg-blue-100" : "bg-emerald-100"
               }`}
             >
               <Icon className={`h-5 w-5 ${iconStyle}`} aria-hidden="true" />
             </div>
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold leading-snug">
                   {isBlocked
                     ? t("sla.recruiterBanner.blockedTitle")
                     : hasAttention
                       ? t("sla.recruiterBanner.warningTitle")
-                      : t("sla.recruiterBanner.healthyTitle")}
+                      : hasNoData
+                        ? t("sla.recruiterBanner.noDataTitle")
+                        : t("sla.recruiterBanner.healthyTitle")}
                 </h2>
-                <Badge
-                  variant="outline"
-                  className={getSlaRateBadgeClassName(onTimeRate, isBlocked)}
-                >
-                  <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                  {onTimeRate !== null
-                    ? t("sla.badge.onTimeRate", { rate: Math.round(onTimeRate) })
-                    : t("sla.badge.noData")}
-                </Badge>
+                {onTimeRate !== null && (
+                  <Badge
+                    variant="outline"
+                    className={getSlaRateBadgeClassName(onTimeRate, isBlocked)}
+                  >
+                    <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                    {t("sla.badge.onTimeRate", { rate: Math.round(onTimeRate) })}
+                  </Badge>
+                )}
                 {avgHours !== null && (
                   <Badge
                     variant="outline"
@@ -101,37 +106,39 @@ export const RecruiterSlaBanner: React.FC<RecruiterSlaBannerProps> = ({
                         dueSoon: slaStatus.dueSoonCount,
                         overdue: slaStatus.overdueCount,
                       })
-                    : t("sla.recruiterBanner.healthyDesc")}
+                    : hasNoData
+                      ? t("sla.recruiterBanner.noDataDesc")
+                      : t("sla.recruiterBanner.healthyDesc")}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end">
-            <Badge
-              variant="outline"
-              className="whitespace-nowrap border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800"
-            >
-              {t("sla.recruiterBanner.pendingLabel")}: {slaStatus.pendingCount}
-            </Badge>
-            <Badge
-              variant="outline"
-              className="whitespace-nowrap border-[#E7B008] bg-[#E7B008]/20 px-2.5 py-1 text-xs font-semibold text-[#252D37]"
-            >
-              {t("sla.recruiterBanner.dueSoonLabel")}: {slaStatus.dueSoonCount}
-            </Badge>
-            <Badge
-              variant="outline"
-              className={`whitespace-nowrap px-2.5 py-1 text-xs font-semibold ${
-                slaStatus.overdueCount > 0
-                  ? "border-red-300 bg-red-100 text-red-800"
-                  : "border-emerald-200 bg-white text-emerald-700"
-              }`}
-            >
-              {t("sla.recruiterBanner.thresholdLabel", {
-                count: slaStatus.overdueCount,
-                threshold: slaStatus.slaBlockThreshold,
-              })}
-            </Badge>
+          <div className="w-full space-y-3 lg:w-auto lg:min-w-[26rem] lg:max-w-[31rem] lg:shrink-0">
+            <dl className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
+              <div className="rounded-xl border border-slate-200 bg-white/90 px-3 py-2.5">
+                <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                  <Inbox className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  {t("sla.recruiterBanner.pendingLabel")}
+                </dt>
+                <dd className="mt-1 text-lg font-bold leading-none text-slate-900">{slaStatus.pendingCount}</dd>
+              </div>
+              <div className="rounded-xl border border-amber-200 bg-white/90 px-3 py-2.5">
+                <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                  <Hourglass className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                  {t("sla.recruiterBanner.dueSoonLabel")}
+                </dt>
+                <dd className="mt-1 text-lg font-bold leading-none text-amber-700">{slaStatus.dueSoonCount}</dd>
+              </div>
+              <div className={`rounded-xl border bg-white/90 px-3 py-2.5 ${slaStatus.overdueCount > 0 ? "border-red-200" : "border-slate-200"}`}>
+                <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                  <AlertTriangle className={`h-4 w-4 shrink-0 ${slaStatus.overdueCount > 0 ? "text-red-600" : "text-slate-500"}`} aria-hidden="true" />
+                  {t("sla.recruiterBanner.overdueLabel")}
+                </dt>
+                <dd className={`mt-1 text-lg font-bold leading-none ${slaStatus.overdueCount > 0 ? "text-red-700" : "text-slate-900"}`}>
+                  {slaStatus.overdueCount} <span className="text-sm font-medium text-slate-500">/ {slaStatus.slaBlockThreshold}</span>
+                </dd>
+              </div>
+            </dl>
             {(slaStatus.overdueCount > 0 || slaStatus.dueSoonCount > 0) && (
               <Button
                 type="button"
@@ -140,7 +147,7 @@ export const RecruiterSlaBanner: React.FC<RecruiterSlaBannerProps> = ({
                 className={
                   isBlocked
                     ? "h-8"
-                    : "h-8 border-[#252D37]/25 bg-white text-[#252D37] hover:bg-slate-50"
+                    : "h-8 border-primary/30 bg-white text-primary hover:bg-primary hover:text-white"
                 }
                 onClick={onViewAllOverdue}
               >

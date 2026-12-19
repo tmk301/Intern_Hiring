@@ -1,11 +1,16 @@
 import { Routes, Route, Navigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/context/AuthContext";
 import { RoleRoute } from "@/components/auth/RoleRoute";
 import { NetworkLayout } from "./NetworkLayout";
 import { Feed } from "./Feed";
 import { People } from "./People";
 import { Inbox } from "./Inbox";
-import { Moderation } from "./Moderation";
+
+function LegacyReportsRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={user?.role?.toUpperCase() === "ADMIN" ? "/admin#community-reports" : "/moderator#community-reports"} replace />;
+}
 
 function LegacyMessageThreadRedirect() {
   const { threadId } = useParams();
@@ -57,9 +62,7 @@ export default function NetworkRoutes() {
         path="reports"
         element={
           <RoleRoute allowedRoles={["ADMIN", "MODERATOR"]}>
-            <NetworkLayout title={t("network.reports")} subtitle={t("network.reportsSubtitle")}>
-              <Moderation />
-            </NetworkLayout>
+            <LegacyReportsRedirect />
           </RoleRoute>
         }
       />

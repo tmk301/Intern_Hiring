@@ -1,8 +1,11 @@
 import { Ban, CreditCard, History } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { OrderResponse } from "@/lib/api";
 import { ActionIconButton } from "@/components/ui/action-icon-button";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import { cn } from "@/lib/utils";
+import { DEFAULT_PAGE_SIZE, paginateItems } from "@/lib/pagination";
 import { ORDER_STATUS_META, purchaseStatusBadgeClassName } from "./purchaseUtils";
 
 type OrderHistoryTableProps = {
@@ -35,6 +38,13 @@ export const OrderHistoryTable = ({
   onCancelOrder,
 }: OrderHistoryTableProps) => {
   const { t } = useTranslation(undefined, { keyPrefix: "purchase" });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const pagination = paginateItems(orders, page, pageSize);
+
+  useEffect(() => {
+    if (page !== pagination.page) setPage(pagination.page);
+  }, [page, pagination.page]);
 
   if (orders.length === 0) return null;
 
@@ -54,11 +64,9 @@ export const OrderHistoryTable = ({
           >
             <History className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
             {t("historyTitle")}
+            <span className="text-muted-foreground">({orders.length})</span>
           </h2>
         </div>
-        <span className="whitespace-nowrap rounded-[5px] bg-secondary px-2.5 py-1 text-xs text-slate-600">
-          {t("orderCount", { count: orders.length })}
-        </span>
       </div>
       <div
         className="overflow-x-auto rounded-xl border border-border"
@@ -82,7 +90,7 @@ export const OrderHistoryTable = ({
             </tr>
           </thead>
           <tbody>
-            {orders.map((item) => {
+            {pagination.items.map((item) => {
               const { className: statusClassName, icon: StatusIcon } =
                 ORDER_STATUS_META[item.status];
               return (
@@ -142,6 +150,13 @@ export const OrderHistoryTable = ({
           </tbody>
         </table>
       </div>
+      <PaginationControls
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        onPageChange={setPage}
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
+      />
     </section>
   );
 };

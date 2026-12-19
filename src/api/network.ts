@@ -206,6 +206,12 @@ export interface NetworkReport {
   reviewedAt?: string;
 }
 
+export interface NetworkReportStats {
+  pending: number;
+  hidden: number;
+  dismissed: number;
+}
+
 export function resolveSocialMediaUrl(url: string): string {
   if (!url) return "";
   if (url.startsWith("/api/")) return `${API_BASE_URL}${url}`;
@@ -309,6 +315,7 @@ export function networkApi(token: string) {
       write("POST", "social/reports", { kind, targetId, reason }),
     reports: (reviewed: boolean, before?: number) =>
       get<NetworkReport[]>("social/reports", { reviewed: String(reviewed), before }),
+    reportStats: () => get<NetworkReportStats>("social/reports/stats"),
     review: (id: number, hide: boolean) =>
       write("PUT", `social/reports/${id}/${hide ? "hide" : "dismiss"}`),
     inbox: () => get<Conversation[]>("messaging/conversations"),

@@ -640,10 +640,7 @@ export function FeedCard({ post }: { post: Post }) {
                     size="sm"
                     variant="ghost"
                     aria-label={t("network.like")}
-                    className={cn(
-                      "h-9 w-auto gap-1.5 rounded-full px-2.5 text-muted-foreground transition-colors",
-                      post.liked && "text-primary",
-                    )}
+                    className="h-9 w-auto gap-1.5 rounded-full px-2.5 text-muted-foreground transition-colors hover:bg-red-600 hover:text-white hover:[&_svg]:fill-white"
                     disabled={action.isPending}
                     aria-pressed={post.liked}
                     onClick={() => action.mutate(() => api.like(post.id, !post.liked))}
@@ -651,7 +648,7 @@ export function FeedCard({ post }: { post: Post }) {
                     <Heart
                       size={18}
                       aria-hidden="true"
-                      className={post.liked ? "fill-current" : ""}
+                      className={post.liked ? "fill-red-600 text-red-600" : ""}
                     />
                     <span className="text-xs font-medium tabular-nums">{post.likes}</span>
                   </Button>
@@ -703,9 +700,7 @@ export function FeedCard({ post }: { post: Post }) {
                       onClick={() => setShareOpen(true)}
                     >
                       <Share2 size={17} aria-hidden="true" />
-                      {post.shares > 0 && (
-                        <span className="text-xs font-medium tabular-nums">{post.shares}</span>
-                      )}
+                      <span className="text-xs font-medium tabular-nums">{post.shares ?? 0}</span>
                     </Button>
                   </TooltipTrigger>
                   <TooltipPortal>

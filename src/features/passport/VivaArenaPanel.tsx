@@ -327,7 +327,7 @@ export function VivaArenaPanel({
                   </h3>
                   <p className="mt-1 text-sm text-slate-600">{t("viva.fullscreenGateDesc")}</p>
                 </div>
-                <Badge className="inline-flex items-center gap-1 border border-blue-200 bg-blue-50 text-[#0F3EA3] hover:bg-blue-50">
+                <Badge className="inline-flex items-center gap-1 border border-blue-200 bg-blue-50 text-[#0F3EA3]">
                   <Sparkles className="h-3.5 w-3.5" />
                   {localizeProofBlindTitle(activeSession.blindTitle, i18n.resolvedLanguage)}
                 </Badge>
@@ -376,7 +376,7 @@ export function VivaArenaPanel({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge className="inline-flex items-center gap-1 bg-[#2463EB] text-white hover:bg-[#2463EB]">
+                    <Badge className="inline-flex items-center gap-1 bg-[#2463EB] text-white">
                       <Sparkles className="h-3.5 w-3.5" />
                       {t("viva.turnProgress", {
                         current: activeSession.currentTurn,
@@ -409,8 +409,8 @@ export function VivaArenaPanel({
                   <Badge
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-sm ${
                       remainingSeconds <= 15
-                        ? "border border-red-300 bg-red-50 text-red-700 hover:bg-red-50"
-                        : "border border-blue-200 bg-blue-50 text-[#0F3EA3] hover:bg-blue-50"
+                        ? "border border-red-300 bg-red-50 text-red-700"
+                        : "border border-blue-200 bg-blue-50 text-[#0F3EA3]"
                     }`}
                   >
                     <Clock className="h-4 w-4" />
@@ -936,7 +936,7 @@ export function VivaArenaPanel({
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
                       <Badge variant="outline">{t(`viva.artifactTypes.${proof.artifactType}`)}</Badge>
                       {proof.practiceMode && (
-                        <Badge className="border border-amber-300 bg-[#E7B008]/20 text-[#252D37] hover:bg-[#E7B008]/20">
+                        <Badge className="border border-amber-300 bg-[#E7B008]/20 text-[#252D37]">
                           {t("memberPerks.mockVivaBadge")}
                         </Badge>
                       )}

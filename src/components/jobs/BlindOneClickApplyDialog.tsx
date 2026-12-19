@@ -150,13 +150,13 @@ export function BlindOneClickApplyDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg text-[#252D37]">
-            <ShieldCheck className="h-5 w-5 text-[#2463EB]" />
+      <DialogContent className="grid-cols-[minmax(0,1fr)] overflow-x-hidden max-w-xl">
+        <DialogHeader className="min-w-0 pr-7">
+          <DialogTitle className="flex items-start gap-2 text-left text-lg leading-snug text-[#252D37]">
+            <ShieldCheck className="h-5 w-5 shrink-0 text-[#2463EB]" />
             {t("blindPassport.oneClick.dialogTitle")}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="break-words [overflow-wrap:anywhere]">
             {job ? `${job.title} — ${job.company}` : t("blindPassport.oneClick.dialogDesc")}
           </DialogDescription>
         </DialogHeader>
@@ -166,19 +166,19 @@ export function BlindOneClickApplyDialog({
             <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#2463EB]" />
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="font-medium text-[#252D37]">
                   {t("blindPassport.oneClick.stepBlindCv")}
                 </div>
                 {hasBlindCv ? (
-                  <Badge className="inline-flex items-center gap-1 border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50">
+                  <Badge className="inline-flex items-center gap-1 border border-emerald-200 bg-emerald-50 text-emerald-700">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     {t("blindPassport.oneClick.readyLabel")}
                   </Badge>
                 ) : (
-                  <Badge className="inline-flex items-center gap-1 border border-amber-300 bg-[#E7B008]/20 text-[#252D37] hover:bg-[#E7B008]/20">
+                  <Badge className="inline-flex items-center gap-1 border border-amber-300 bg-[#E7B008]/20 text-[#252D37]">
                     <AlertCircle className="h-3.5 w-3.5" />
                     {t("blindPassport.oneClick.missingLabel")}
                   </Badge>
@@ -248,13 +248,13 @@ export function BlindOneClickApplyDialog({
                               : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                           }`}
                         >
-                          <span className="flex items-center gap-2 truncate">
-                            <Award className="h-4 w-4 shrink-0 text-[#2463EB]" />
-                            <span className="truncate font-medium">
+                          <span className="flex min-w-0 flex-1 items-start gap-2">
+                            <Award className="mt-0.5 h-4 w-4 shrink-0 text-[#2463EB]" />
+                            <span className="min-w-0 break-words font-medium [overflow-wrap:anywhere]">
                               {localizeProofBlindTitle(proof.blindTitle, i18n.resolvedLanguage)}
                             </span>
                           </span>
-                          <Badge className="shrink-0 border border-emerald-200 bg-emerald-50 font-mono text-emerald-700 hover:bg-emerald-50">
+                          <Badge className="shrink-0 border border-emerald-200 bg-emerald-50 font-mono text-emerald-700">
                             {proof.authenticityScore ?? 0}/100
                           </Badge>
                         </button>
@@ -303,7 +303,7 @@ export function BlindOneClickApplyDialog({
                           variant="outline"
                           onClick={() => void handleRunFitCheck()}
                           disabled={checkingFit}
-                          className="w-auto border-[#2463EB]/30 bg-white px-3.5 text-[#0F3EA3] hover:bg-blue-50"
+                          className="h-auto w-auto max-w-full whitespace-normal border-[#2463EB]/30 bg-white px-3.5 py-2 text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white"
                         >
                           {checkingFit ? (
                             <>
@@ -346,7 +346,7 @@ export function BlindOneClickApplyDialog({
                               <Badge
                                 key={item}
                                 variant="outline"
-                                className="border-amber-300 bg-[#E7B008]/20 text-[11px] text-[#252D37]"
+                                className="border-amber-200 bg-amber-50 text-[11px] text-amber-800"
                               >
                                 + {item}
                               </Badge>
@@ -391,13 +391,13 @@ export function BlindOneClickApplyDialog({
         )}
 
         <DialogFooter className="gap-2">
-          <Button variant="outline" className="w-auto px-4" onClick={() => onOpenChange(false)} disabled={submitting}>
+          <Button variant="outline" className="w-full px-4 hover:border-destructive hover:bg-destructive hover:text-white sm:w-auto" onClick={() => onOpenChange(false)} disabled={submitting}>
             {t("common.cancel", { defaultValue: "Cancel" })}
           </Button>
           <Button
             onClick={() => void handleOneClickSubmit()}
             disabled={!canSubmit || submitting || loading}
-            className="w-auto bg-[#2463EB] px-5 text-white hover:bg-[#0F3EA3]"
+            className="h-auto w-full whitespace-normal bg-[#2463EB] px-5 py-2 text-white hover:bg-[#0F3EA3] sm:w-auto"
           >
             {submitting ? (
               <>

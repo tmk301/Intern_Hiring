@@ -51,11 +51,12 @@ export const MicroTaskFormFields: React.FC<MicroTaskFormFieldsProps> = ({
                   key={days}
                   type="button"
                   disabled={disabled}
+                  aria-pressed={active}
                   onClick={() => updateField("slaDays", days)}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2463EB] focus-visible:ring-offset-2 ${
                     active
                       ? "border-[#2463EB] bg-[#2463EB] text-white"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-[#2463EB]/50 hover:text-[#0F3EA3]"
+                      : "border-slate-200 bg-white text-slate-700 enabled:hover:border-primary enabled:hover:bg-primary enabled:hover:text-white"
                   }`}
                 >
                   {t("blindMode.form.slaDaysOption", { days })}
@@ -158,11 +159,12 @@ export const MicroTaskFormFields: React.FC<MicroTaskFormFieldsProps> = ({
                       key={minutes}
                       type="button"
                       disabled={disabled}
+                      aria-pressed={active}
                       onClick={() => updateField("durationMinutes", minutes)}
                       className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2463EB] focus-visible:ring-offset-2 ${
                         active
                           ? "border-[#2463EB] bg-[#2463EB] text-white"
-                          : "border-slate-200 bg-white text-slate-700 hover:border-[#2463EB]/50 hover:text-[#0F3EA3]"
+                          : "border-slate-200 bg-white text-slate-700 enabled:hover:border-primary enabled:hover:bg-primary enabled:hover:text-white"
                       }`}
                     >
                       {t("blindMode.form.durationOption", { minutes })}

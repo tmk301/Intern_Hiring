@@ -146,9 +146,9 @@ export const PlanCardsSection = ({
               {t("audiencePartnerTab")}
             </button>
           </div>
-        ) : (
-          <p>{t(isPartnerAudience ? "partnerPlansDescription" : "plansDescription")}</p>
-        )}
+        ) : !isPartnerAudience ? (
+          <p>{t("plansDescription")}</p>
+        ) : null}
       </div>
 
       {usingFallback && (
@@ -164,6 +164,21 @@ export const PlanCardsSection = ({
           </button>
         </div>
       )}
+
+      <div className="mb-5 flex flex-wrap justify-center gap-2 text-xs font-medium text-primary-dark [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5 [&>span]:rounded-full [&>span]:border [&>span]:border-primary/20 [&>span]:bg-primary/5 [&>span]:px-3 [&>span]:py-1.5 [&_svg]:size-[15px] [&_svg]:shrink-0 [&_svg]:text-primary">
+        <span>
+          <ShieldCheck className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
+          {t("transparentPricing")}
+        </span>
+        <span>
+          <BadgeCheck className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
+          {t("activateAfterPayment")}
+        </span>
+        <span>
+          <RefreshCw className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
+          {t("flexibleRenewal")}
+        </span>
+      </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
         {loading && plans.length === 0
@@ -309,21 +324,6 @@ export const PlanCardsSection = ({
                 </article>
               );
             })}
-      </div>
-
-      <div className="mt-[25px] flex flex-col items-start justify-center gap-2.5 px-1 text-xs text-muted-foreground md:flex-row md:flex-wrap md:items-center md:gap-x-8 md:gap-y-4 md:px-0 [&>span]:flex [&>span]:items-center [&>span]:gap-[7px] [&_svg]:size-[15px] [&_svg]:text-primary">
-        <span>
-          <ShieldCheck className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
-          {t("transparentPricing")}
-        </span>
-        <span>
-          <BadgeCheck className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
-          {t("activateAfterPayment")}
-        </span>
-        <span>
-          <RefreshCw className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
-          {t("flexibleRenewal")}
-        </span>
       </div>
     </section>
   );

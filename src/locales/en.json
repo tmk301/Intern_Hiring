@@ -270,6 +270,15 @@
       "pinnedBadge": "Pinned"
     },
     "reviewHistory": "Review history",
+    "moderationStats": {
+      "title": "Community moderation statistics",
+      "pending": "Pending reports",
+      "reviewed": "Reviewed reports",
+      "total": "Total reports",
+      "reportId": "Report ID",
+      "kind": "Content",
+      "detailTitle": "Report #{{id}}"
+    },
     "pendingReports": "Pending reports",
     "kinds": {
       "POST": "Post",
@@ -301,8 +310,8 @@
     "heroTitle": "Elevate your internship search.",
     "heroHighlight": "Optimize every application.",
     "heroDescription": "Become an InternHiring Member from 30,000 VND/month. Unlock 10 CVs, unlimited Verified Work Proofs, Mock Viva practice, and AI Fit Check.",
-    "partnerHeroTitle": "Fair, skill-first hiring.",
-    "partnerHeroHighlight": "Built for long-term Partners.",
+    "partnerHeroTitle": "Fair, skill-first hiring",
+    "partnerHeroHighlight": "Built for long-term Partners",
     "partnerHeroDescription": "Enterprise Partner plans unlock unlimited active listings, unlimited AI Co-Pilot & AI Micro-Task generation, side-by-side blind comparison, and saved Rubric templates.",
     "partnerCheckoutHighlight": "Activate Partner Plan.",
     "explorePlans": "Explore plans",
@@ -315,7 +324,6 @@
     "plansDescription": "Student-friendly pricing with no unnecessary annual lock-in.",
     "partnerPlansEyebrow": "FOR HIRING COMPANIES",
     "partnerPlansTitle": "Choose your Enterprise Partner plan",
-    "partnerPlansDescription": "Designed for long-term 6-month and 12-month campus recruiting cycles.",
     "audienceSwitchLabel": "Select plan audience",
     "audienceCandidateTab": "Candidate (Member)",
     "audiencePartnerTab": "Enterprise (Partner)",
@@ -417,8 +425,6 @@
     "daysRemaining_other": "{{count}} days remaining",
     "yourAccount": "YOUR ACCOUNT",
     "historyTitle": "Transaction history",
-    "orderCount_one": "{{count}} transaction",
-    "orderCount_other": "{{count}} transactions",
     "orderCode": "Order number",
     "plan": "Membership plan",
     "amount": "Amount",
@@ -595,6 +601,7 @@
     "partners": "Partners",
     "recruitment": "Recruitment",
     "recruiter": "Recruiter",
+    "aiJobDraft": "Draft jobs with AI",
     "candidate": "Candidate",
     "auditLog": "Audit log",
     "menu": "Navigation menu",
@@ -1198,6 +1205,7 @@
     "rejectReasonPlaceholder": "Enter reason if rejecting the request..."
   },
   "candidateDashboard": {
+    "statsTitle": "Application statistics",
     "title": "Candidate dashboard",
     "description": "Track all submitted profiles and positions approved by companies.",
     "submitted": "Submitted",
@@ -1687,6 +1695,8 @@
       "warningDesc": "You have {{dueSoon}} applications due within 24 hours and {{overdue}} already past SLA.",
       "healthyTitle": "SLA response standing is healthy",
       "healthyDesc": "Your applications are being reviewed within your committed response window.",
+      "noDataTitle": "No response evaluation data yet",
+      "noDataDesc": "No applications have completed a response-time evaluation yet. Keep track of pending applications to respond on time.",
       "pendingLabel": "Pending review",
       "dueSoonLabel": "Due soon (<24h)",
       "overdueLabel": "Overdue now",
@@ -1994,6 +2004,9 @@
     "tabViva": "3-Minute Work Authenticity (AI Viva)",
     "profileCardTitle": "Blind Application Passport",
     "profileCardDesc": "Scrub bias from your PDF CV and verify real work in 3 minutes for 1-Click Blind Apply.",
+    "profileFeaturePrivacy": "Hide identifying details in your CV",
+    "profileFeatureProof": "Verify real project work in 3 minutes",
+    "profileFeatureApply": "Apply quickly with a blind profile",
     "profileReadyCv": "Blind CV ready ({{count}} bias signals scrubbed)",
     "profileMissingCv": "Automated Blind CV not generated yet",
     "profileProofCount": "{{count}} Verified Work Proof certificate(s)",
@@ -2136,6 +2149,7 @@
     "launchpadFeature3": "Live preview of Marketplace Card & Round-1 Blind Dossier",
     "pageTitle": "InternHiring Studio",
     "editPageTitle": "Edit Job in Hiring Studio",
+    "pageSubtitle": "Draft with AI, configure blind screening and preview your job listing as you write.",
     "backToDashboard": "Back to Dashboard",
     "publishCta": "Publish Job Listing",
     "saveChangesCta": "Save Job Changes",
@@ -2175,6 +2189,7 @@
       "plan306090": "30-60-90 Day Internship Roadmap"
     },
     "strategyTitle": "Mandatory Round-1 Blind Screening Strategy (3 Modes)",
+    "zeroLeakBadge": "Zero-Leak Round 1",
     "mandatoryBlindNotice": "To guarantee fair, bias-free hiring, Round-1 blind screening is mandatory for all new postings. Full CV and contact details unlock only after you shortlist a candidate.",
     "recommendedBadge": "Recommended",
     "modes": {
@@ -2324,7 +2339,7 @@
     "partnerOnlyToast": "This feature is exclusive to Hiring Partners.",
     "unlimitedJobsBadge": "Partner • Unlimited active listings",
     "freeJobsQuotaBadge": "Active listings: {{count}}/{{max}} (Standard) • Become a Partner",
-    "aiUnlimitedBadge": "Partner • Unlimited AI",
+    "aiUnlimitedBadge": "Unlimited AI",
     "aiQuotaBadge": "AI Co-Pilot: {{used}}/{{limit}} drafts (30d) • Become a Partner",
     "templatesTitle": "Company JD & Rubric Templates (Partner)",
     "templatesLockedDesc": "Upgrade to a Partner plan to save up to 20 reusable job descriptions, focus tags, and SLA presets.",
@@ -2369,7 +2384,7 @@
   "testMode": {
     "badge": "TEST MODE",
     "navbarTooltip": "Test mode is active (TEST_MODE=true): enables prompt copying, answer pasting for grading benchmarks, timer pause, quota bypass, and application reset.",
-    "resetApplicationCta": "Reset Application (Test)",
+    "resetApplicationCta": "Reset Application",
     "resetApplicationSuccess": "Application reset for this job. You can test applying again.",
     "resetApplicationError": "Unable to reset application.",
     "viva": {

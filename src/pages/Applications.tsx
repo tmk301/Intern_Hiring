@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
+  ArrowRight,
   Award,
   BriefcaseBusiness,
   CalendarDays,
@@ -17,9 +18,11 @@ import {
   Play,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   XCircle,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { blindPassportApi } from "@/api/blindPassport";
 import { candidateApi, type CandidateApplication, type PublicJobPost } from "@/lib/api";
 import {
   getReviewStatusBadgeClassName,
@@ -134,7 +137,7 @@ const ApplicationCard = ({ application }: { application: CandidateApplication })
             {application.location && <span className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1"><MapPin className="h-4 w-4 text-primary" />{application.location}</span>}
             <span className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1"><CalendarDays className="h-4 w-4 text-primary" />{t("candidateDashboard.appliedDate", { date: formatDateOnly(application.appliedAt, i18n.resolvedLanguage) })}</span>
             {application.slaDeadlineAt && (application.status === "PENDING" || application.status === "BLIND_REVIEW") && (
-              <span className="flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 font-medium text-[#0F3EA3]">
+              <span className="flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 font-medium text-amber-800">
                 <Clock3 className="h-4 w-4" />
                 {t("sla.countdown.deadlineLabel", {
                   date: formatDateTime(application.slaDeadlineAt, i18n.resolvedLanguage),
@@ -424,6 +427,12 @@ const Applications = () => {
     enabled: Boolean(token),
   });
 
+  const { data: blindPassportOverview, isLoading: isPassportLoading, isError: isPassportError, refetch: refetchPassport } = useQuery({
+    queryKey: ["blind-passport-overview", token],
+    queryFn: () => blindPassportApi.getOverview(token!),
+    enabled: Boolean(token && isCandidateRole(user?.role)),
+  });
+
   const { submittedApplications, acceptedApplications, rejectedApplications } = useMemo(() => {
     const accepted = data.filter((application) => application.status === "ACCEPTED");
     const rejected = data.filter(
@@ -492,14 +501,8 @@ const Applications = () => {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button asChild className="bg-white/15 text-white hover:bg-white/25 border border-white/25 w-auto gap-2">
-                <Link to="/blind-passport">
-                  <ShieldCheck className="h-4 w-4" />
-                  {t("blindPassport.openStudioCta")}
-                </Link>
-              </Button>
-              <Button variant="outline" className="w-auto gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-white/50 hover:bg-primary hover:text-primary-foreground" onClick={() => { refetch(); refetchFavorites(); }} disabled={isLoading || isFavoritesLoading}>
-                {isLoading || isFavoritesLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              <Button variant="outline" className="w-auto gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-primary hover:bg-white hover:text-primary" onClick={() => { refetch(); refetchFavorites(); refetchPassport(); }} disabled={isLoading || isFavoritesLoading || isPassportLoading}>
+                {isLoading || isFavoritesLoading || isPassportLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                 {t("common.refresh")}
               </Button>
             </div>
@@ -510,6 +513,83 @@ const Applications = () => {
       <SanityPageSections routePath="/applications" placement="afterHero" />
 
       <section className="container mx-auto space-y-6 px-4 py-8 max-w-6xl">
+        <Card className="overflow-hidden border-blue-200 bg-white shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0 space-y-3">
+                {isPassportLoading ? (
+                  <p role="status" className="text-xs text-muted-foreground">{t("network.loading")}</p>
+                ) : isPassportError ? (
+                  <p role="alert" className="text-xs text-destructive">{t("network.error")}</p>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      variant="outline"
+                      className={
+                        blindPassportOverview?.activeBlindCv
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-amber-300 bg-[#E7B008]/20 text-[#252D37]"
+                      }
+                    >
+                      <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
+                      {blindPassportOverview?.activeBlindCv
+                        ? t("blindPassport.profileReadyCv", {
+                            count: blindPassportOverview.activeBlindCv.redactedCount,
+                          })
+                        : t("blindPassport.profileMissingCv")}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className="border-blue-200 bg-blue-50 text-[#0F3EA3]"
+                    >
+                      <Sparkles className="mr-1 h-3.5 w-3.5" />
+                      {t("blindPassport.profileProofCount", {
+                        count: (blindPassportOverview?.workProofs ?? []).filter(
+                          (p) => p.status === "COMPLETED",
+                        ).length,
+                      })}
+                    </Badge>
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <h2 className="flex items-center gap-2 text-xl font-bold text-[#252D37]">
+                    <ShieldCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                    {t("blindPassport.profileCardTitle")}
+                  </h2>
+                  <p className="max-w-2xl text-sm text-slate-600">{t("blindPassport.profileCardDesc")}</p>
+                </div>
+                <div className="flex flex-wrap gap-3 text-xs font-medium text-slate-700">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1">
+                    <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    {t("blindPassport.profileFeaturePrivacy")}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1">
+                    <Award className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    {t("blindPassport.profileFeatureProof")}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1">
+                    <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    {t("blindPassport.profileFeatureApply")}
+                  </span>
+                </div>
+              </div>
+              <div className="shrink-0">
+                <Button
+                  size="lg"
+                  className="w-full bg-[#2463EB] text-white hover:bg-[#0F3EA3] lg:w-auto"
+                  asChild
+                >
+                  <Link to="/blind-passport">
+                    <ShieldCheck className="mr-2 h-4 w-4" />
+                    {t("blindPassport.openStudioCta")}
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t("candidateDashboard.statsTitle")}</h2>
         <div className="flex flex-wrap gap-4">
           <Card
             className={`flex-1 min-w-[240px] cursor-pointer transition hover:shadow-md ${activeTab === "submitted" ? "border-primary" : ""}`}

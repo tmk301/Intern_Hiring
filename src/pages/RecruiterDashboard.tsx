@@ -25,6 +25,7 @@ import {
   Trash2,
   Unlock,
   Users,
+  Wand2,
   CheckCircle2,
   X,
   XCircle,
@@ -60,6 +61,7 @@ import {
   normalizeRoleName,
 } from "@/lib/dashboardStyles";
 import { BlindModeBadge } from "@/components/jobs/BlindModeBadge";
+import { SlaCommitmentBadge } from "@/components/jobs/SlaCommitmentBadge";
 import { RecruiterSlaBanner } from "@/features/recruiter/RecruiterSlaBanner";
 import { RejectionFeedbackDialog } from "@/features/recruiter/RejectionFeedbackDialog";
 import { BlindSubmissionReviewDialog } from "@/features/recruiter/BlindSubmissionReviewDialog";
@@ -800,7 +802,7 @@ const RecruiterDashboard: React.FC = () => {
             <Button
               type="button"
               variant="outline"
-              className="w-full gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-white/50 hover:bg-primary hover:text-primary-foreground sm:w-auto"
+              className="w-full gap-2 border-white/30 bg-white text-slate-900 shadow-sm hover:border-primary hover:bg-white hover:text-primary sm:w-auto"
               onClick={() => {
                 loadJobs();
                 loadSlaStatus();
@@ -816,6 +818,96 @@ const RecruiterDashboard: React.FC = () => {
       <SanityPageSections routePath="/recruiter" placement="afterHero" />
 
       <section className="container mx-auto max-w-6xl space-y-5 px-3 py-5 sm:space-y-6 sm:px-4 sm:py-8">
+        {/* Hiring Studio Launchpad Card */}
+        <Card className="overflow-hidden border-blue-200 bg-white shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="inline-flex items-center gap-1.5 border border-blue-200 bg-blue-50 text-[#0F3EA3]">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {t("hiringStudio.launchpadBadge")}
+                  </Badge>
+                  {isPartner ? (
+                    <Badge className="inline-flex items-center gap-1 border border-emerald-200 bg-emerald-50 text-emerald-700">
+                      <Building2 className="h-3.5 w-3.5" />
+                      {t("partnerPerks.unlimitedJobsBadge")}
+                    </Badge>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigate("/purchase")}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-[#E7B008]/20 px-2.5 py-0.5 text-xs font-semibold text-[#252D37] hover:bg-[#E7B008]/30"
+                    >
+                      {t("partnerPerks.freeJobsQuotaBadge", { count: visibleJobs.length, max: 3 })}
+                    </button>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <h2 className="flex items-center gap-2 text-xl font-bold text-[#252D37]">
+                    <Wand2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                    {t("hiringStudio.launchpadTitle")}
+                  </h2>
+                  <p className="max-w-2xl text-sm text-slate-600">
+                    {t("hiringStudio.launchpadDesc")}
+                  </p>
+                </div>
+                {!loadingCompanyProfile && !companyProfile && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50/90 px-3 py-2 text-xs text-slate-900">
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                      {t("recruiter.form.companyProfileRequired")}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 w-auto border-amber-400 bg-white px-3 text-xs font-semibold text-slate-900 hover:bg-amber-100"
+                      onClick={() => navigate("/recruiter-verification")}
+                    >
+                      {t("recruiter.setupCompanyCta")}
+                    </Button>
+                  </div>
+                )}
+                {slaStatus?.postingBlockedBySla && (
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-red-700">
+                    <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {t("sla.recruiterBanner.postingLockedHint")}
+                  </p>
+                )}
+              </div>
+
+              <div className="shrink-0">
+                <Button
+                  type="button"
+                  size="lg"
+                  className="w-full bg-[#2463EB] text-white hover:bg-[#0F3EA3] lg:w-auto"
+                  disabled={loadingCompanyProfile || !companyProfile || Boolean(slaStatus?.postingBlockedBySla)}
+                  onClick={() => navigate("/recruiter/studio")}
+                >
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  {t("hiringStudio.launchpadCta")}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-3 text-xs font-medium text-slate-700 sm:grid-cols-2 lg:grid-cols-3">
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#2463EB]" />
+                {t("hiringStudio.launchpadFeature1")}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2">
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#2463EB]" />
+                {t("hiringStudio.launchpadFeature2")}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2">
+                <Eye className="h-3.5 w-3.5 shrink-0 text-[#2463EB]" />
+                {t("hiringStudio.launchpadFeature3")}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
         <div ref={slaBannerRef}>
           <RecruiterSlaBanner
             slaStatus={slaStatus}
@@ -877,147 +969,6 @@ const RecruiterDashboard: React.FC = () => {
           </Card>
           </div>
         </div>
-
-        <div className="space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{uiText("recruiter.stats.applicantStatsTitle", t("recruiter.stats.applicantStatsTitle"))}</h2>
-          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 md:gap-4">
-          <Card
-            className="cursor-pointer transition hover:shadow-md"
-            onClick={() => { setAppFilterStatus("ALL"); scrollToElement(applicationsRef); }}
-          >
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{uiText("recruiter.stats.totalApplicants", t("recruiter.stats.totalApplicants"))}</CardTitle>
-              <Users className="h-5 w-5 text-primary" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{applications.length}</div>
-            </CardContent>
-          </Card>
-          <Card
-            className="cursor-pointer transition hover:shadow-md"
-            onClick={() => { setAppFilterStatus("ACCEPTED"); scrollToElement(applicationsRef); }}
-          >
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{uiText("recruiter.stats.acceptedApplicants", t("recruiter.stats.acceptedApplicants"))}</CardTitle>
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{acceptedApplications.length}</div>
-            </CardContent>
-          </Card>
-          <Card
-            className="cursor-pointer transition hover:shadow-md"
-            onClick={() => { setAppFilterStatus("REJECTED"); scrollToElement(applicationsRef); }}
-          >
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{uiText("recruiter.stats.rejectedApplicants", t("recruiter.stats.rejectedApplicants"))}</CardTitle>
-              <XCircle className="h-5 w-5 text-red-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{rejectedApplications.length}</div>
-            </CardContent>
-          </Card>
-          </div>
-        </div>
-
-        {/* Hiring Studio Launchpad Card */}
-        <Card className="overflow-hidden border-blue-200 bg-white shadow-sm">
-          <CardContent className="p-6">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="inline-flex items-center gap-1.5 border border-blue-200 bg-blue-50 text-[#0F3EA3] hover:bg-blue-50">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    {t("hiringStudio.launchpadBadge")}
-                  </Badge>
-                  {isPartner ? (
-                    <Badge className="inline-flex items-center gap-1 border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50">
-                      <Building2 className="h-3.5 w-3.5" />
-                      {t("partnerPerks.unlimitedJobsBadge")}
-                    </Badge>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => navigate("/purchase")}
-                      className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-[#E7B008]/20 px-2.5 py-0.5 text-xs font-semibold text-[#252D37] hover:bg-[#E7B008]/30"
-                    >
-                      {t("partnerPerks.freeJobsQuotaBadge", { count: visibleJobs.length, max: 3 })}
-                    </button>
-                  )}
-                  {companyProfile && (
-                    <button
-                      type="button"
-                      onClick={() => navigate("/recruiter-verification")}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-[#252D37] transition hover:border-[#2463EB]/40 hover:bg-blue-50/60 hover:text-[#0F3EA3]"
-                    >
-                      <Building2 className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
-                      <span>{companyProfile.companyDisplayName || companyProfile.companyFullName}</span>
-                    </button>
-                  )}
-                </div>
-                <div className="space-y-1">
-                  <h2 className="text-xl font-bold text-[#252D37]">
-                    {t("hiringStudio.launchpadTitle")}
-                  </h2>
-                  <p className="max-w-2xl text-sm text-slate-600">
-                    {t("hiringStudio.launchpadDesc")}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-3 text-xs font-medium text-slate-700">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#2463EB]" />
-                    {t("hiringStudio.launchpadFeature1")}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1">
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#2463EB]" />
-                    {t("hiringStudio.launchpadFeature2")}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1">
-                    <Eye className="h-3.5 w-3.5 text-[#2463EB]" />
-                    {t("hiringStudio.launchpadFeature3")}
-                  </span>
-                </div>
-                {!loadingCompanyProfile && !companyProfile && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50/90 px-3 py-2 text-xs text-slate-900">
-                    <span className="flex items-center gap-1.5 font-medium">
-                      <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-                      {t("recruiter.form.companyProfileRequired")}
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-7 w-auto border-amber-400 bg-white px-3 text-xs font-semibold text-slate-900 hover:bg-amber-100"
-                      onClick={() => navigate("/recruiter-verification")}
-                    >
-                      {t("recruiter.setupCompanyCta")}
-                    </Button>
-                  </div>
-                )}
-                {slaStatus?.postingBlockedBySla && (
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-red-700">
-                    <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {t("sla.recruiterBanner.postingLockedHint")}
-                  </p>
-                )}
-              </div>
-
-              <div className="shrink-0">
-                <Button
-                  type="button"
-                  size="lg"
-                  className="w-full bg-[#2463EB] text-white hover:bg-[#0F3EA3] lg:w-auto"
-                  disabled={loadingCompanyProfile || !companyProfile || Boolean(slaStatus?.postingBlockedBySla)}
-                  onClick={() => navigate("/recruiter/studio")}
-                >
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  {t("hiringStudio.launchpadCta")}
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
 
         <div ref={jobListRef}>
           <Card>
@@ -1166,13 +1117,7 @@ const RecruiterDashboard: React.FC = () => {
                                 durationMinutes={job.microTask?.durationMinutes}
                               />
                             )}
-                            <Badge
-                              variant="outline"
-                              className="whitespace-nowrap border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-700"
-                            >
-                              <Clock className="mr-1 h-3 w-3 text-[#2463EB]" aria-hidden="true" />
-                              {t("sla.badge.commitment", { days: job.slaDays ?? 7 })}
-                            </Badge>
+                            <SlaCommitmentBadge days={job.slaDays ?? 7} />
                           </div>
                         </TableCell>
                         <TableCell className="text-slate-700 max-w-[150px] truncate" title={job.type || ""}>{job.type || "-"}</TableCell>
@@ -1255,6 +1200,48 @@ const RecruiterDashboard: React.FC = () => {
           )}
         </Card>
       </div>
+
+        <div className="space-y-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{uiText("recruiter.stats.applicantStatsTitle", t("recruiter.stats.applicantStatsTitle"))}</h2>
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 md:gap-4">
+          <Card
+            className="cursor-pointer transition hover:shadow-md"
+            onClick={() => { setAppFilterStatus("ALL"); scrollToElement(applicationsRef); }}
+          >
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">{uiText("recruiter.stats.totalApplicants", t("recruiter.stats.totalApplicants"))}</CardTitle>
+              <Users className="h-5 w-5 text-primary" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{applications.length}</div>
+            </CardContent>
+          </Card>
+          <Card
+            className="cursor-pointer transition hover:shadow-md"
+            onClick={() => { setAppFilterStatus("ACCEPTED"); scrollToElement(applicationsRef); }}
+          >
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">{uiText("recruiter.stats.acceptedApplicants", t("recruiter.stats.acceptedApplicants"))}</CardTitle>
+              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{acceptedApplications.length}</div>
+            </CardContent>
+          </Card>
+          <Card
+            className="cursor-pointer transition hover:shadow-md"
+            onClick={() => { setAppFilterStatus("REJECTED"); scrollToElement(applicationsRef); }}
+          >
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">{uiText("recruiter.stats.rejectedApplicants", t("recruiter.stats.rejectedApplicants"))}</CardTitle>
+              <XCircle className="h-5 w-5 text-red-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{rejectedApplications.length}</div>
+            </CardContent>
+          </Card>
+          </div>
+        </div>
 
       <div ref={applicationsRef}>
         <Card>

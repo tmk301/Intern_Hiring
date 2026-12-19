@@ -251,8 +251,8 @@ const JobDetail: React.FC = () => {
         <div className="container mx-auto px-4">
           <BackButton onClick={() => navigate(-1)} label={t("common.back")} onDark className="-ml-2 mb-6" />
 
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div className="space-y-3">
+          <div className="flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
+            <div className="min-w-0 flex-1 space-y-3">
               <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl text-white">
                 {job.title}
               </h1>
@@ -272,10 +272,10 @@ const JobDetail: React.FC = () => {
                   slaMetrics={company?.slaMetrics ?? job.slaMetrics}
                   variant="onDark"
                 />
-                {job.type && <Badge className="bg-white/20 text-white hover:bg-white/35 border-none shadow-sm">{jobTypeLabel}</Badge>}
-                {job.mode && <Badge className="bg-white/20 text-white hover:bg-white/35 border-none shadow-sm">{workModeLabel}</Badge>}
+                {job.type && <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3] shadow-sm">{jobTypeLabel}</Badge>}
+                {job.mode && <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3] shadow-sm">{workModeLabel}</Badge>}
                 {job.experience && (
-                  <Badge className="bg-white/20 text-white hover:bg-white/35 border-none shadow-sm">
+                  <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3] shadow-sm">
                     <GraduationCap className="mr-1 h-3.5 w-3.5 inline" />
                     {expLabel}
                   </Badge>
@@ -283,12 +283,12 @@ const JobDetail: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 xl:max-w-[42%] xl:justify-end">
               {canShareToNetwork && (
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-11 gap-2 border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                  className="h-11 gap-2 border-white/40 bg-white text-slate-900 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                   onClick={() => navigate(`/feed?job=${job.id}`)}
                 >
                   <Share2 className="h-4 w-4" aria-hidden="true" />
@@ -308,7 +308,7 @@ const JobDetail: React.FC = () => {
                   )}
                   <Button
                     size="lg"
-                    className="w-full md:w-auto gap-2 border border-white/40 bg-white text-primary hover:border-white/60 hover:bg-primary hover:text-primary-foreground font-bold px-8 shadow-md hover:shadow-lg transition-all"
+                    className={`h-11 max-w-full gap-2 border border-white/40 bg-white px-5 font-bold shadow-sm transition-colors ${existingApplication && existingApplication.status !== "IN_PROGRESS" && existingApplication.status !== "AWAITING_DEFENSE" ? "text-slate-900 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700" : "text-primary hover:border-white hover:bg-primary hover:text-white"}`}
                     onClick={handleOpenApplyModal}
                   >
                     {isBlindJob && <ShieldCheck className="h-4 w-4 shrink-0" />}
@@ -331,7 +331,7 @@ const JobDetail: React.FC = () => {
                       variant="outline"
                       disabled={isResettingApp}
                       onClick={() => void handleResetApplicationForTest()}
-                      className="w-full gap-2 border-amber-300 bg-[#E7B008] px-4 font-semibold text-[#252D37] hover:bg-[#F8CB44] md:w-auto"
+                      className="h-11 max-w-full gap-2 border-white/40 bg-white px-4 font-semibold text-slate-900 hover:border-amber-200 hover:bg-amber-50 hover:text-amber-800"
                     >
                       {isResettingApp ? (
                         <Loader2 className="h-4 w-4 animate-spin" />

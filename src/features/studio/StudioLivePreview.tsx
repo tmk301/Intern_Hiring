@@ -3,9 +3,8 @@ import { useTranslation } from "react-i18next";
 import {
   Briefcase,
   CalendarDays,
-  CheckCircle2,
-  Clock,
   EyeOff,
+  FileText,
   Lock,
   MapPin,
   ShieldCheck,
@@ -15,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BlindModeBadge } from "@/components/jobs/BlindModeBadge";
+import { SlaCommitmentBadge } from "@/components/jobs/SlaCommitmentBadge";
 import { SafeMarkdownPreview } from "@/features/microtask/MicroTaskEditorPanel";
 import { formatFocusTagLabel } from "@/features/studio/studioTemplates";
 import { stripMarkdownToPlainText } from "@/lib/formatters";
@@ -41,6 +41,7 @@ type StudioLivePreviewProps = {
   slaDays: number;
   microTaskDuration?: number;
   evaluationFocusTags: string[];
+  headerAction?: React.ReactNode;
 };
 
 export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
@@ -58,6 +59,7 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
   slaDays,
   microTaskDuration,
   evaluationFocusTags,
+  headerAction,
 }) => {
   const { t } = useTranslation();
 
@@ -73,36 +75,36 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
 
   return (
     <div className="flex min-h-full flex-col bg-[#F3F5F7] p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-bold text-[#252D37]">
           <Sparkles className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
           {t("hiringStudio.previewTitle")}
         </h2>
-        <Badge variant="outline" className="border-[#2463EB]/30 bg-white text-xs text-[#0F3EA3]">
-          <Clock className="mr-1 h-3 w-3" aria-hidden="true" />
-          {t("sla.badge.commitment", { days: slaDays })}
-        </Badge>
+        {headerAction}
       </div>
 
       <Tabs defaultValue="card" className="flex flex-1 flex-col">
-        <TabsList className="grid w-full grid-cols-3 border border-slate-200 bg-slate-200/75 p-1">
+        <TabsList className="grid h-auto w-full grid-cols-3 items-stretch gap-1 border border-slate-200 bg-slate-200/75 p-1">
           <TabsTrigger
             value="card"
-            className="text-xs data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#0F3EA3] data-[state=active]:shadow-sm"
+            className="group min-w-0 gap-1.5 whitespace-normal rounded-md px-1.5 text-center text-xs leading-tight hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:font-semibold data-[state=active]:text-white"
           >
-            {t("hiringStudio.previewTabCard")}
+            <Briefcase className="h-4 w-4 shrink-0 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{t("hiringStudio.previewTabCard")}</span>
           </TabsTrigger>
           <TabsTrigger
             value="detail"
-            className="text-xs data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#0F3EA3] data-[state=active]:shadow-sm"
+            className="group min-w-0 gap-1.5 whitespace-normal rounded-md px-1.5 text-center text-xs leading-tight hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:font-semibold data-[state=active]:text-white"
           >
-            {t("hiringStudio.previewTabDetail")}
+            <FileText className="h-4 w-4 shrink-0 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{t("hiringStudio.previewTabDetail")}</span>
           </TabsTrigger>
           <TabsTrigger
             value="dossier"
-            className="text-xs data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#0F3EA3] data-[state=active]:shadow-sm"
+            className="group min-w-0 gap-1.5 whitespace-normal rounded-md px-1.5 text-center text-xs leading-tight hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:font-semibold data-[state=active]:text-white"
           >
-            {t("hiringStudio.previewTabDossier")}
+            <EyeOff className="h-4 w-4 shrink-0 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{t("hiringStudio.previewTabDossier")}</span>
           </TabsTrigger>
         </TabsList>
 
@@ -142,10 +144,7 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
                     durationMinutes={screeningMode === "MICRO_TASK" ? microTaskDuration : null}
                   />
                 )}
-                <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-xs text-emerald-800">
-                  <Clock className="mr-1 h-3 w-3" aria-hidden="true" />
-                  {t("sla.badge.commitment", { days: slaDays })}
-                </Badge>
+                <SlaCommitmentBadge days={slaDays} />
                 {jobType && <Badge variant="secondary">{jobTypeLabel}</Badge>}
                 {workMode && <Badge variant="secondary">{workModeLabel}</Badge>}
                 {salaryRange && <Badge variant="secondary">{salaryLabel}</Badge>}
@@ -159,7 +158,7 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
 
         {/* Tab 2: Full Job Detail */}
         <TabsContent value="detail" className="mt-4 space-y-4">
-          <div className="rounded-xl bg-[#0F3EA3] p-5 text-white">
+          <div className="hero-gradient rounded-xl p-5 text-white">
             <h3 className="text-xl font-bold">{title.trim() || t("jobs.page.untitled")}</h3>
             <p className="mt-1 text-sm text-blue-100">{companyName || "-"}</p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -170,9 +169,9 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
                   variant="onDark"
                 />
               )}
-              {jobType && <Badge className="border-none bg-white/20 text-white">{jobTypeLabel}</Badge>}
-              {workMode && <Badge className="border-none bg-white/20 text-white">{workModeLabel}</Badge>}
-              {experience && <Badge className="border-none bg-white/20 text-white">{expLabel}</Badge>}
+              {jobType && <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3] shadow-sm">{jobTypeLabel}</Badge>}
+              {workMode && <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3] shadow-sm">{workModeLabel}</Badge>}
+              {experience && <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3] shadow-sm">{expLabel}</Badge>}
             </div>
           </div>
 
@@ -237,10 +236,7 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
                   <span className="font-semibold text-[#252D37]">
                     {t("hiringStudio.modes." + screeningMode + ".title")}
                   </span>
-                  <Badge variant="outline" className="border-[#E7B008] bg-[#E7B008]/20 text-[#252D37]">
-                    <CheckCircle2 className="mr-1 h-3 w-3" aria-hidden="true" />
-                    {t("sla.badge.commitment", { days: slaDays })}
-                  </Badge>
+                  <SlaCommitmentBadge days={slaDays} />
                 </div>
                 <p className="text-[#65758B]">{t("hiringStudio.modes." + screeningMode + ".desc")}</p>
               </div>
@@ -250,7 +246,7 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
                   <p className="font-semibold text-[#252D37]">{t("cockpit.rubricTitle")}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {evaluationFocusTags.map((tag) => (
-                      <Badge key={tag} variant="secondary" className="text-[11px]">
+                      <Badge key={tag} variant="outline" className="border-[#2463EB]/30 bg-[#2463EB]/5 text-xs text-[#0F3EA3]">
                         {formatFocusTagLabel(tag, t)}
                       </Badge>
                     ))}

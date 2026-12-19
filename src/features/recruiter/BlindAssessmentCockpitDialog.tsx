@@ -272,7 +272,7 @@ export function BlindAssessmentCockpitDialog({
             <ShieldCheck className="h-5 w-5 text-[#2463EB]" />
             <span>{t("cockpit.dialogTitle")}</span>
             {dossier?.anonymousCode && (
-              <Badge className="border border-blue-200 bg-blue-50 font-mono text-[#0F3EA3] hover:bg-blue-50">
+              <Badge className="border border-blue-200 bg-blue-50 font-mono text-[#0F3EA3]">
                 {dossier.anonymousCode}
               </Badge>
             )}
@@ -374,7 +374,7 @@ export function BlindAssessmentCockpitDialog({
                             ? localizeHeadlineRole(dossier.blindCv.headlineRole, t)
                             : dossier.anonymousCode}
                         </h3>
-                        <Badge className="border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50">
+                        <Badge className="border border-emerald-200 bg-emerald-50 text-emerald-700">
                           <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
                           {t("blindPassport.totalRedactedBadge", {
                             count: dossier.blindCv.redactedCount,
@@ -656,7 +656,7 @@ export function BlindAssessmentCockpitDialog({
                       <h3 className="text-base font-semibold text-[#252D37]">
                         {t("cockpit.rubricTitle")}
                       </h3>
-                      <Badge className="border border-blue-200 bg-blue-50 font-mono text-sm text-[#0F3EA3] hover:bg-blue-50">
+                      <Badge className="border border-blue-200 bg-blue-50 font-mono text-sm text-[#0F3EA3]">
                         {t("cockpit.rubricAvgLabel")}: {rubricAverage}/100
                       </Badge>
                     </div>

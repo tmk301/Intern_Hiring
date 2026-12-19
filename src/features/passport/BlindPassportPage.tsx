@@ -55,7 +55,7 @@ export default function BlindPassportPage() {
     <div className="min-h-screen bg-[#F5F7FA] py-8">
       <div className="container mx-auto max-w-6xl space-y-6 px-4">
         <div className="space-y-3">
-          <BackButton onClick={() => navigate(returnJobId ? `/jobs/${encodeURIComponent(returnJobId)}` : "/profile")} label={t("common.back")} />
+          <BackButton onClick={() => navigate(-1)} label={t("common.back")} />
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
               <h1 className="flex items-center gap-2.5 text-2xl font-bold text-[#252D37] sm:text-3xl">
