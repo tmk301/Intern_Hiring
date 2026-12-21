@@ -271,6 +271,11 @@
     },
     "reviewHistory": "Lịch sử xử lý",
     "moderationStats": {
+      "viewPost": "Xem bài viết",
+      "closePost": "Đóng bài viết",
+      "openPost": "Mở bài viết trên bảng tin",
+      "showImage": "Nhấn để xem ảnh",
+      "revealImage": "Xem ảnh {{name}}",
       "title": "Thống kê kiểm duyệt cộng đồng",
       "sectionDescription": "Xem và xử lý các báo cáo cộng đồng",
       "pending": "Báo cáo chờ xử lý",
@@ -306,11 +311,14 @@
     "shareJob": "Chia sẻ lên bảng tin",
     "notices": {
       "SOCIAL_INVITE": "Bạn có lời mời kết nối mới",
+      "SOCIAL_MESSAGE": "Bạn có tin nhắn mới",
       "SOCIAL_ACCEPT": "Lời mời kết nối đã được chấp nhận",
       "SOCIAL_COMMENT": "Có bình luận mới trên bài viết của bạn",
       "SOCIAL_COMMENT_REPLY": "Có người vừa trả lời bình luận của bạn",
       "SOCIAL_MENTION": "Có người vừa nhắc đến bạn trong một bình luận",
-      "SOCIAL_SHARE": "Có người vừa chia sẻ bài viết của bạn"
+      "SOCIAL_SHARE": "Có người vừa chia sẻ bài viết của bạn",
+      "SOCIAL_POST_LIKE": "Có người đã thích bài viết của bạn",
+      "SOCIAL_COMMENT_LIKE": "Có người đã thích bình luận của bạn"
     }
   },
   "purchase": {
@@ -609,7 +617,7 @@
     "partners": "Đối tác",
     "recruitment": "Tuyển dụng",
     "recruiter": "Tuyển dụng",
-    "aiJobDraft": "Soạn tin bằng AI",
+    "aiJobDraft": "Soạn tin tuyển dụng",
     "candidate": "Ứng viên",
     "auditLog": "Nhật ký chỉnh sửa",
     "menu": "Menu điều hướng",
@@ -781,8 +789,8 @@
     "partnersSubtitle": "Các công ty đã được duyệt",
     "partnerRowAria": "Dòng đối tác {{number}}",
     "partnersEmpty": "Các hồ sơ công ty đã được duyệt sẽ hiển thị tại đây.",
-    "recruiterCtaTitle": "Bạn là nhà tuyển dụng? Hãy tiến hành xác thực với chúng tôi.",
-    "recruiterCtaButton": "Yêu cầu xác thực",
+    "recruiterCtaTitle": "Bạn muốn tuyển dụng? Trở thành nhà tuyển dụng với gói Đối tác.",
+    "recruiterCtaButton": "Khám phá",
     "footer": "© 2026 InternHiring. Bảo lưu mọi quyền.",
     "employerRequest": {
       "loginRequired": "Vui lòng đăng nhập trước khi gửi yêu cầu xác thực nhà tuyển dụng.",
@@ -1008,9 +1016,11 @@
     "applications": {
       "approve": "Duyệt",
       "reject": "Từ chối",
+      "acceptAction": "Chấp nhận",
       "title": "Hồ sơ ứng tuyển",
       "searchPlaceholder": "Tìm kiếm ứng viên, tiêu đề...",
-      "viewBlindFirst": "Xem hồ sơ ẩn danh trước khi thao tác",
+      "viewBlindFirst": "Xem hết 3 tab hồ sơ ẩn danh trước khi thao tác",
+      "reviewAllTabs": "Vui lòng xem hết nội dung của cả 3 tab trước khi thao tác ({{count}}/3).",
       "empty": "Chưa có ứng viên nào nộp hồ sơ.",
       "applicant": "Ứng viên",
       "jobTitle": "Vị trí ứng tuyển",
@@ -1798,8 +1808,8 @@
   "blindMode": {
     "badge": {
       "label": "Ứng tuyển ẩn danh",
-      "withDuration": "Bài tập ẩn danh • {{minutes}} phút",
-      "blindCvWithViva": "CV ẩn danh + Xác thực 3 phút",
+      "withDuration": "Bài tập đánh giá thực tế",
+      "blindCvWithViva": "CV ẩn danh + Chứng nhận",
       "blindCvOnly": "CV ẩn danh",
       "standardCv": "CV tiêu chuẩn",
       "zeroLeakTooltip": "Danh tính, trường học và CV gốc của bạn được ẩn hoàn toàn ở vòng 1. Nhà tuyển dụng đánh giá năng lực trước khi mở khóa hồ sơ.",
@@ -2016,7 +2026,7 @@
     "returnJobBanner": "Bạn đang hoàn thiện hồ sơ ứng tuyển ẩn danh cho vị trí đã chọn.",
     "returnJobButton": "Quay lại tin tuyển dụng & Ứng tuyển ngay",
     "tabBlindCv": "Chuẩn hóa CV ẩn danh",
-    "tabViva": "Xác thực dự án thực tế (3 phút)",
+    "tabViva": "Xác thực dự án thực tế",
     "profileCardTitle": "Hồ sơ ứng tuyển ẩn danh",
     "profileCardDesc": "Chuẩn hóa CV ẩn danh từ tệp PDF và xác thực dự án thực tế trong 3 phút để ứng tuyển nhanh.",
     "profileFeaturePrivacy": "Ẩn thông tin định danh trong CV",
@@ -2155,7 +2165,7 @@
   "hiringStudio": {
     "launchpadBadge": "Công cụ tuyển dụng chuyên nghiệp",
     "launchpadTitle": "Soạn thảo tin tuyển dụng chuẩn hóa với Trợ lý AI",
-    "launchpadDesc": "Soạn nội dung tuyển dụng trực quan trên không gian chia đôi màn hình, hỗ trợ chèn nhanh bố cục mẫu bằng phím /, thiết lập sàng lọc ẩn danh vòng 1 và xem trước trực tiếp.",
+    "launchpadDesc": "Soạn nội dung tuyển dụng trực quan trên không gian chia đôi màn hình, chèn nhanh bố cục mẫu, thiết lập sàng lọc ẩn danh vòng 1 và xem trước trực tiếp.",
     "launchpadCta": "Soạn & Đăng tin tuyển dụng mới",
     "companyRequiredTitle": "Hoàn tất Hồ sơ Doanh nghiệp để đăng tin",
     "companyRequiredDescription": "Tài khoản Đối tác của bạn đã sẵn sàng. Vui lòng điền thông tin doanh nghiệp (tên công ty, mã số thuế, địa chỉ làm việc) trước khi xuất bản tin tuyển dụng đầu tiên.",
@@ -2191,9 +2201,9 @@
     "experienceLabel": "Kinh nghiệm yêu cầu",
     "currencyLabel": "Đơn vị tiền tệ",
     "salaryLabel": "Khung trợ cấp / lương",
-    "editorTitle": "Mô tả công việc (Hỗ trợ định dạng văn bản & phím tắt /)",
-    "slashHint": "Gõ / ở đầu dòng hoặc nhấn nút bên phải để chèn nhanh mục nội dung chuẩn hóa",
-    "insertBlockButton": "Chèn mục /",
+    "editorTitle": "Mô tả công việc (Hỗ trợ định dạng văn bản)",
+    "slashHint": "Nhấn Chèn mục để thêm nhanh mục nội dung",
+    "insertBlockButton": "Chèn mục",
     "slashSearchPlaceholder": "Tìm mục nội dung để chèn...",
     "slashEmpty": "Không tìm thấy mục phù hợp.",
     "blocks": {
@@ -2209,7 +2219,7 @@
     "recommendedBadge": "Khuyên dùng",
     "modes": {
       "BLIND_CV_WITH_VIVA": {
-        "title": "CV ẩn danh + Chứng nhận xác thực dự án (3 phút)",
+        "title": "CV ẩn danh + Chứng nhận",
         "desc": "Ẩn thông tin trường học, điểm số và định danh cá nhân; yêu cầu chứng nhận xác thực dự án thực tế để đảm bảo năng lực thật."
       },
       "BLIND_CV_ONLY": {
@@ -2217,7 +2227,7 @@
         "desc": "Ẩn thông tin định danh trên CV ở Vòng 1; ứng viên có thể đính kèm thêm chứng nhận xác thực dự án nếu có."
       },
       "MICRO_TASK": {
-        "title": "Bài tập đánh giá thực tế (10–45 phút)",
+        "title": "Bài tập đánh giá thực tế",
         "desc": "Áp dụng bài tập tình huống chuyên môn riêng của doanh nghiệp kèm 1 câu hỏi giải trình ngắn trong 60 giây."
       },
       "STANDARD_CV": {
@@ -2357,6 +2367,11 @@
     "aiUnlimitedBadge": "Trợ lý AI không giới hạn",
     "aiQuotaBadge": "Trợ lý AI: {{used}}/{{limit}} lượt (30 ngày) • Nâng cấp Đối tác",
     "templatesTitle": "Kho mẫu tin tuyển dụng & Tiêu chí chấm điểm (Đối tác)",
+    "templateList": "Danh sách mẫu tuyển dụng",
+    "templateHelp": "Lưu thông tin vị trí, mô tả và tiêu chí đánh giá để sử dụng lại. Để trống tên mẫu nếu muốn dùng tiêu đề vị trí.",
+    "applyTemplate": "Áp dụng",
+    "deleteTemplate": "Xóa",
+    "deleteTemplateLabel": "Xóa mẫu {{name}}",
     "templatesLockedDesc": "Đăng ký Gói Đối tác để lưu sẵn tới 20 bộ mẫu mô tả công việc, tiêu chí đánh giá và cam kết thời hạn phản hồi để tái sử dụng nhanh.",
     "templateNamePlaceholder": "Đặt tên mẫu (VD: Thực tập sinh Backend Java)...",
     "saveTemplateCta": "Lưu làm mẫu",

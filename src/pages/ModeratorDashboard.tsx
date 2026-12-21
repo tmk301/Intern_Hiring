@@ -43,6 +43,7 @@ import {
 } from "@/lib/dashboardStyles.ts";
 import { moderatorApi, recruiterApi, type ModeratorJobPost, type RecruiterApplication } from "@/lib/api.ts";
 import { ActionIconButton } from "@/components/ui/action-icon-button.tsx";
+import { ScreeningModeFilter, type ScreeningModeFilterValue } from "@/components/jobs/ScreeningModeFilter";
 import { SafeMarkdownPreview } from "@/features/microtask/MicroTaskEditorPanel";
 import { Badge } from "@/components/ui/badge.tsx";
 import { PaginationControls } from "@/components/ui/pagination-controls.tsx";
@@ -128,7 +129,7 @@ const ModeratorDashboard: React.FC = () => {
   const [jobSearch, setJobSearch] = useState("");
   const [jobStatusFilter, setJobStatusFilter] = useState("ALL");
   const [jobVisibilityFilter, setJobVisibilityFilter] = useState("ALL");
-  const [jobModeFilter, setJobModeFilter] = useState<"ALL" | "BLIND" | "STANDARD">("ALL");
+  const [jobModeFilter, setJobModeFilter] = useState<ScreeningModeFilterValue>("ALL");
   const [jobDateFilter, setJobDateFilter] = useState("");
 
   // Job Sorting
@@ -456,9 +457,7 @@ const ModeratorDashboard: React.FC = () => {
           jobVisibilityFilter === "TRASH" ||
           (jobVisibilityFilter === "VISIBLE" ? statusVal === "APPROVED" && !job.hidden : job.hidden);
         const effectiveMode = resolveEffectiveScreeningMode(job.blindScreeningMode, job.blindModeEnabled);
-        const matchesMode =
-          jobModeFilter === "ALL" ||
-          (jobModeFilter === "BLIND" ? effectiveMode !== "STANDARD_CV" : effectiveMode === "STANDARD_CV");
+        const matchesMode = jobModeFilter === "ALL" || effectiveMode === jobModeFilter;
         const matchesDate = !jobDateFilter || job.createdAt?.slice(0, 10) === jobDateFilter;
 
         return matchesSearch && matchesStatus && matchesVisibility && matchesMode && matchesDate;
@@ -773,19 +772,7 @@ const ModeratorDashboard: React.FC = () => {
                   </Select>
 
                   {/* Mode filter */}
-                  <Select
-                    value={jobModeFilter}
-                    onValueChange={(value) => setJobModeFilter(value as "ALL" | "BLIND" | "STANDARD")}
-                  >
-                    <SelectTrigger className="w-full sm:w-44 h-10 bg-white">
-                      <SelectValue placeholder={t("blindMode.moderator.filterAll")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ALL">{t("blindMode.moderator.filterAll")}</SelectItem>
-                      <SelectItem value="BLIND">{t("blindMode.moderator.filterBlindOnly")}</SelectItem>
-                      <SelectItem value="STANDARD">{t("blindMode.moderator.filterStandardOnly")}</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <ScreeningModeFilter value={jobModeFilter} onChange={setJobModeFilter} />
 
                   {/* Date filter */}
                   <Input

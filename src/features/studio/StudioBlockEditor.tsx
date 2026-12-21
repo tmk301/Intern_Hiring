@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Slash } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,25 +27,25 @@ export const StudioBlockEditor: React.FC<StudioBlockEditorProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const [slashOpen, setSlashOpen] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const insertionRef = useRef<{ start: number; end: number } | null>(null);
   const isVi = i18n.resolvedLanguage?.startsWith("vi");
 
   const insertBlock = (block: StudioSlashBlock) => {
     const snippet = isVi ? block.markdownVi : block.markdownEn;
-    const cleaned = value.endsWith("/") ? value.slice(0, -1) : value;
-    const separator = cleaned.trim().length > 0 ? "\n\n" : "";
-    onChange(`${cleaned.trimEnd()}${separator}${snippet}`);
+    const position = insertionRef.current ?? { start: value.length, end: value.length };
+    const before = value.slice(0, position.start);
+    const after = value.slice(position.end);
+    const prefix = before && !before.endsWith("\n") ? "\n\n" : "";
+    const suffix = after && !after.startsWith("\n") ? "\n" : "";
+    const inserted = `${prefix}${snippet}${suffix}`;
+    onChange(`${before}${inserted}${after}`);
     setSlashOpen(false);
-  };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "/") {
-      const target = event.currentTarget;
-      const cursor = target.selectionStart;
-      const charBefore = cursor > 0 ? value[cursor - 1] : "\n";
-      if (charBefore === "\n" || cursor === 0) {
-        setSlashOpen(true);
-      }
-    }
+    insertionRef.current = null;
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+      textareaRef.current?.setSelectionRange(before.length + inserted.length, before.length + inserted.length);
+    });
   };
 
   return (
@@ -56,7 +56,13 @@ export const StudioBlockEditor: React.FC<StudioBlockEditorProps> = ({
           <p className="text-xs text-[#65758B]">{t("hiringStudio.slashHint")}</p>
         </div>
 
-        <Popover open={slashOpen} onOpenChange={setSlashOpen}>
+        <Popover open={slashOpen} onOpenChange={(open) => {
+          if (open) {
+            const textarea = textareaRef.current;
+            insertionRef.current = textarea ? { start: textarea.selectionStart, end: textarea.selectionEnd } : null;
+          }
+          setSlashOpen(open);
+        }}>
           <PopoverTrigger asChild>
             <Button
               type="button"
@@ -68,7 +74,7 @@ export const StudioBlockEditor: React.FC<StudioBlockEditorProps> = ({
               {t("hiringStudio.insertBlockButton")}
             </Button>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0">
+          <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] p-0" onCloseAutoFocus={(event) => { event.preventDefault(); textareaRef.current?.focus(); }}>
             <Command>
               <CommandInput placeholder={t("hiringStudio.slashSearchPlaceholder")} />
               <CommandList>
@@ -93,10 +99,10 @@ export const StudioBlockEditor: React.FC<StudioBlockEditorProps> = ({
       </div>
 
       <Textarea
+        ref={textareaRef}
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        onKeyDown={handleKeyDown}
         placeholder={t("recruiter.form.jobDescriptionPlaceholder")}
         className="min-h-[240px] resize-y border-slate-200 bg-slate-50/40 text-sm leading-6 text-[#252D37]"
       />

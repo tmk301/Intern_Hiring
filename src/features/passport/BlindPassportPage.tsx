@@ -82,19 +82,19 @@ export default function BlindPassportPage() {
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-            <TabsList className="grid h-auto w-full max-w-xl grid-cols-1 gap-1 rounded-xl border border-slate-200 bg-slate-200/70 p-1 sm:grid-cols-2">
+            <TabsList className="flex h-auto w-fit max-w-full justify-start gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1">
               <TabsTrigger
                 value="cv"
-                className="gap-2 whitespace-normal rounded-lg px-3 py-2 text-center data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#0F3EA3] data-[state=active]:shadow-sm"
+                className="group min-w-max flex-none gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-center leading-5 text-slate-700 hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:font-semibold data-[state=active]:text-white data-[state=active]:shadow-sm"
               >
-                <ShieldCheck className="h-4 w-4 shrink-0" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-primary group-hover:text-white group-data-[state=active]:text-white" />
                 <span>{t("blindPassport.tabBlindCv")}</span>
               </TabsTrigger>
               <TabsTrigger
                 value="viva"
-                className="gap-2 whitespace-normal rounded-lg px-3 py-2 text-center data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#0F3EA3] data-[state=active]:shadow-sm"
+                className="group min-w-max flex-none gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-center leading-5 text-slate-700 hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:font-semibold data-[state=active]:text-white data-[state=active]:shadow-sm"
               >
-                <Sparkles className="h-4 w-4 shrink-0" />
+                <Sparkles className="h-4 w-4 shrink-0 text-primary group-hover:text-white group-data-[state=active]:text-white" />
                 <span>{t("blindPassport.tabViva")}</span>
               </TabsTrigger>
             </TabsList>

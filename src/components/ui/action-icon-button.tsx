@@ -29,36 +29,43 @@ const actionIconClassNames: Record<ActionIconVariant, string> = {
 type ActionIconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   icon: LucideIcon;
   label: string;
+  disabledTooltip?: string;
   variantStyle: ActionIconVariant;
 };
 
 export function ActionIconButton({
   icon: Icon,
   label,
+  disabledTooltip,
   variantStyle,
   className,
   type = "button",
   ...buttonProps
 }: ActionIconButtonProps) {
+  const button = (
+    <Button
+      type={type}
+      variant="outline"
+      size="icon"
+      className={cn(
+        "h-9 w-9 rounded-lg bg-white shadow-none",
+        actionIconClassNames[variantStyle],
+        className,
+      )}
+      aria-label={label}
+      {...buttonProps}
+    >
+      <Icon className="h-4 w-4" />
+    </Button>
+  );
+  const explainDisabled = buttonProps.disabled && disabledTooltip;
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button
-          type={type}
-          variant="outline"
-          size="icon"
-          className={cn(
-            "h-9 w-9 rounded-lg bg-white shadow-none",
-            actionIconClassNames[variantStyle],
-            className,
-          )}
-          aria-label={label}
-          {...buttonProps}
-        >
-          <Icon className="h-4 w-4" />
-        </Button>
+        {explainDisabled ? <span className="inline-flex" tabIndex={0} aria-label={`${label}: ${disabledTooltip}`}>{button}</span> : button}
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>{explainDisabled || label}</TooltipContent>
     </Tooltip>
   );
 }

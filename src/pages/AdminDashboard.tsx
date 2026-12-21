@@ -15,6 +15,7 @@ import {
   Eye,
   EyeOff,
   FileCheck2,
+  FileText,
   Flag,
   Image,
   Loader2,
@@ -38,6 +39,10 @@ import { isAdminRole, USER_ROLES, type UserRole } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ActionIconButton } from "@/components/ui/action-icon-button";
+import { ScreeningModeFilter, type ScreeningModeFilterValue } from "@/components/jobs/ScreeningModeFilter";
+import { BlindModeBadge } from "@/components/jobs/BlindModeBadge";
+import { SlaCommitmentBadge } from "@/components/jobs/SlaCommitmentBadge";
+import { resolveEffectiveScreeningMode } from "@/api/blindPassport";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollapsibleCardHeader } from "@/components/ui/collapsible-card-header";
 import {
@@ -82,6 +87,7 @@ import { useSanityManagedInterface } from "@/lib/sanityInterfaceText";
 import {
   compareNullable,
   formatDateTime,
+  getAppLocale,
   getErrorMessage,
   getTimeValue,
   parseJsonValue,
@@ -191,6 +197,7 @@ const AdminDashboard: React.FC = () => {
   const [actionId, setActionId] = useState<string | number | null>(null);
   const [jobStatusFilter, setJobStatusFilter] = useState<JobStatusFilter>("ALL");
   const [jobHiddenFilter, setJobHiddenFilter] = useState<JobHiddenFilter>("ALL");
+  const [jobModeFilter, setJobModeFilter] = useState<ScreeningModeFilterValue>("ALL");
   const [jobDateFilter, setJobDateFilter] = useState("");
   const [userPage, setUserPage] = useState(1);
   const [userPageSize, setUserPageSize] = useState(10);
@@ -235,14 +242,15 @@ const AdminDashboard: React.FC = () => {
         jobHiddenFilter === "TRASH" ||
         (jobHiddenFilter === "HIDDEN" ? Boolean(job.hidden) : !job.hidden);
       const dateMatches = !jobDateFilter || job.createdAt?.slice(0, 10) === jobDateFilter;
+      const modeMatches = jobModeFilter === "ALL" || resolveEffectiveScreeningMode(job.blindScreeningMode, job.blindModeEnabled) === jobModeFilter;
       const searchMatches =
         !jobSearch ||
         job.title.toLowerCase().includes(jobSearch.toLowerCase()) ||
         (job.company || "").toLowerCase().includes(jobSearch.toLowerCase());
 
-      return statusMatches && hiddenMatches && dateMatches && searchMatches;
+      return statusMatches && hiddenMatches && dateMatches && searchMatches && modeMatches;
     }),
-    [jobDateFilter, jobHiddenFilter, jobStatusFilter, jobSearch],
+    [jobDateFilter, jobHiddenFilter, jobModeFilter, jobStatusFilter, jobSearch],
   );
   const filteredActiveJobs = useMemo(() => applyJobFilters(activeJobs), [activeJobs, applyJobFilters]);
   const filteredTrashedJobs = useMemo(() => applyJobFilters(trashedJobs), [applyJobFilters, trashedJobs]);
@@ -521,7 +529,7 @@ const AdminDashboard: React.FC = () => {
   useEffect(() => {
     setActiveJobPage(1);
     setTrashedJobPage(1);
-  }, [jobDateFilter, jobHiddenFilter, jobSort.direction, jobSort.key, jobStatusFilter]);
+  }, [jobDateFilter, jobHiddenFilter, jobModeFilter, jobSort.direction, jobSort.key, jobStatusFilter]);
 
   const requireConfirm = (message: string) => window.confirm(message);
 
@@ -766,11 +774,11 @@ const AdminDashboard: React.FC = () => {
     return (
       <button
         type="button"
-        className="inline-flex items-center gap-2 rounded-sm text-left font-medium transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="inline-flex items-center gap-2 whitespace-nowrap rounded-sm text-left font-medium transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         onClick={() => updateJobSort(key)}
       >
         <span>{label}</span>
-        <SortIcon className={`h-3.5 w-3.5 ${active ? "text-primary" : "text-muted-foreground"}`} />
+        <SortIcon className={`h-3.5 w-3.5 shrink-0 ${active ? "text-primary" : "text-muted-foreground"}`} />
       </button>
     );
   };
@@ -1082,6 +1090,7 @@ const AdminDashboard: React.FC = () => {
                           <SelectItem value="TRASH">{t("admin.jobs.trashTab")}</SelectItem>
                         </SelectContent>
                       </Select>
+                      <ScreeningModeFilter value={jobModeFilter} onChange={setJobModeFilter} />
                       <Input
                         type="date"
                         value={jobDateFilter}
@@ -1096,10 +1105,11 @@ const AdminDashboard: React.FC = () => {
                           setJobSearch("");
                           setJobStatusFilter("ALL");
                           setJobHiddenFilter("ALL");
+                          setJobModeFilter("ALL");
                           setJobDateFilter("");
                         }}
                         className="w-auto"
-                        disabled={!jobSearch && jobStatusFilter === "ALL" && jobHiddenFilter === "ALL" && !jobDateFilter}
+                        disabled={!jobSearch && jobStatusFilter === "ALL" && jobHiddenFilter === "ALL" && jobModeFilter === "ALL" && !jobDateFilter}
                       >
                         <RotateCcw className="h-4 w-4" />
                         {t("jobs.filters.reset")}
@@ -1155,40 +1165,55 @@ const AdminDashboard: React.FC = () => {
                     </>
                   ) : (
                     <>
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
+                      <div className="overflow-hidden rounded-xl border border-slate-100 bg-white">
+                      <Table className="min-w-0 [&_td]:px-2 [&_th]:px-2">
+                        <TableHeader className="bg-white">
+                          <TableRow className="hover:bg-white">
                             <TableHead>{renderJobSortableHeader("title", t("admin.jobs.titleColumn"))}</TableHead>
                             <TableHead>{renderJobSortableHeader("company", t("common.company"))}</TableHead>
                             <TableHead>{renderJobSortableHeader("recruiter", t("common.recruiter"))}</TableHead>
-                            <TableHead>{renderJobSortableHeader("createdAt", t("admin.jobs.postedDate"))}</TableHead>
+                            <TableHead className="w-24 px-2 sm:px-2">{renderJobSortableHeader("createdAt", t("admin.jobs.postedDate"))}</TableHead>
                             <TableHead>{renderJobSortableHeader("status", t("common.status"))}</TableHead>
-                            <TableHead className="w-28 text-center">
+                            <TableHead className="w-20 text-center">
                               <div className="flex justify-center">
                                 {renderJobSortableHeader("hidden", t("admin.jobs.hiddenColumn"))}
                               </div>
                             </TableHead>
-                            <TableHead className="text-center">{t("common.actions")}</TableHead>
+                            <TableHead className="px-2 text-center sm:px-2">{t("common.actions")}</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {paginatedActiveJobs.items.map((job) => {
                             const jobStatus = normalizeJobStatus(job.status);
+                            const postedDate = job.createdAt ? new Date(job.createdAt) : null;
+                            const hasValidPostedDate = postedDate && !Number.isNaN(postedDate.getTime());
+                            const screeningMode = resolveEffectiveScreeningMode(job.blindScreeningMode, job.blindModeEnabled);
 
                             return (
                               <TableRow key={job.id} className="cursor-pointer hover:bg-slate-50/50 transition-colors" onClick={() => navigate(`/jobs/${job.id}`)}>
-                                <TableCell className="font-semibold text-slate-900 max-w-[200px] truncate" title={job.title}>{job.title}</TableCell>
-                                <TableCell className="text-slate-700 max-w-[150px] truncate" title={job.company || ""}>{job.company || "-"}</TableCell>
+                                <TableCell className="max-w-[240px]">
+                                  <div className="truncate font-semibold text-slate-900" title={job.title}>{job.title}</div>
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                    {screeningMode !== "STANDARD_CV" && <BlindModeBadge variant="compact" screeningMode={screeningMode} />}
+                                    <SlaCommitmentBadge days={job.slaDays ?? 7} labelKey="blindMode.moderator.slaCommitment" />
+                                  </div>
+                                </TableCell>
+                                <TableCell className="text-slate-700">{job.company || "-"}</TableCell>
                                 <TableCell className="text-slate-600 max-w-[150px] truncate" title={job.employerEmail || job.employerName || ""}>
                                   {job.employerEmail || job.employerName || "-"}
                                 </TableCell>
-                                <TableCell className="text-slate-500 text-xs">{formatAdminDate(job.createdAt)}</TableCell>
+                                <TableCell className="w-24 px-2 text-xs text-slate-500 sm:px-2">
+                                  {hasValidPostedDate ? <time dateTime={job.createdAt} title={formatAdminDate(job.createdAt)} className="flex flex-col whitespace-nowrap leading-5">
+                                    <span>{postedDate.toLocaleDateString(getAppLocale(i18n.resolvedLanguage))}</span>
+                                    <span>{postedDate.toLocaleTimeString(getAppLocale(i18n.resolvedLanguage))}</span>
+                                  </time> : formatAdminDate(job.createdAt)}
+                                </TableCell>
                                 <TableCell>
                                   <Badge variant="outline" className={`${getReviewStatusBadgeClassName(job.status)} font-medium`}>
-                                    {t(`admin.jobs.statuses.${jobStatus}`)}
+                                    {t(`recruiter.status.${jobStatus}`, { defaultValue: jobStatus })}
                                   </Badge>
                                 </TableCell>
-                                <TableCell className="w-28 text-center">
+                                <TableCell className="w-20 text-center">
                                   <div className="flex justify-center">
                                     <span
                                       className={`inline-flex items-center justify-center ${job.hidden ? "text-red-700" : "text-emerald-700"
@@ -1200,8 +1225,9 @@ const AdminDashboard: React.FC = () => {
                                     </span>
                                   </div>
                                 </TableCell>
-                                <TableCell>
-                                  <div className="flex flex-wrap justify-center gap-2">
+                                <TableCell className="px-2 sm:px-2">
+                                  <div className="flex flex-nowrap justify-center gap-1">
+                                    <ActionIconButton icon={FileText} label={t("common.details")} variantStyle="view" disabled={actionId === job.id} onClick={(e) => { e.stopPropagation(); setSelectedJob(job); }} />
                                     <ActionIconButton
                                       icon={job.hidden ? Eye : EyeOff}
                                       label={t(job.hidden ? "recruiter.jobs.show" : "recruiter.jobs.hide")}
@@ -1230,6 +1256,7 @@ const AdminDashboard: React.FC = () => {
                           })}
                         </TableBody>
                       </Table>
+                      </div>
                       <PaginationControls
                         page={paginatedActiveJobs.page}
                         totalPages={paginatedActiveJobs.totalPages}

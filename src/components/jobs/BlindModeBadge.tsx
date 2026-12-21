@@ -29,6 +29,8 @@ export const BlindModeBadge: React.FC<BlindModeBadgeProps> = ({
   } else if (screeningMode === "BLIND_CV_ONLY") {
     label = t("blindMode.badge.blindCvOnly");
     Icon = FileCheck2;
+  } else if (screeningMode === "MICRO_TASK") {
+    label = t("hiringStudio.modes.MICRO_TASK.title");
   } else if (typeof durationMinutes === "number" && durationMinutes > 0) {
     label = t("blindMode.badge.withDuration", { minutes: durationMinutes });
   } else {

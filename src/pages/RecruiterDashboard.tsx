@@ -738,7 +738,6 @@ const RecruiterDashboard: React.FC = () => {
     const needsBlindReview = isMaskedBlind && !application.blindReviewViewedAt && application.status !== "SHORTLISTED";
 
     return (
-      <div className="flex flex-col items-center gap-1.5">
       <div className="flex flex-wrap justify-center gap-2">
         {allowed.includes("SHORTLISTED") && (
           <ActionIconButton
@@ -747,6 +746,7 @@ const RecruiterDashboard: React.FC = () => {
               isMaskedBlind ? "microTask.cta.shortlistAndUnmask" : "microTask.cta.shortlist",
             )}
             variantStyle="view"
+            disabledTooltip={needsBlindReview ? t("recruiter.applications.viewBlindFirst") : undefined}
             disabled={needsBlindReview || actionId === application.id}
             onClick={() =>
               handleUpdateAppStatus(application.jobId, application.id, "SHORTLISTED", {
@@ -758,8 +758,9 @@ const RecruiterDashboard: React.FC = () => {
         {allowed.includes("ACCEPTED") && (
           <ActionIconButton
             icon={CheckCircle2}
-            label={t("microTask.cta.acceptCandidate")}
+            label={t("recruiter.applications.acceptAction")}
             variantStyle="approve"
+            disabledTooltip={needsBlindReview ? t("recruiter.applications.viewBlindFirst") : undefined}
             disabled={needsBlindReview || actionId === application.id}
             onClick={() =>
               handleUpdateAppStatus(application.jobId, application.id, "ACCEPTED", {
@@ -773,12 +774,11 @@ const RecruiterDashboard: React.FC = () => {
             icon={XCircle}
             label={t("microTask.cta.rejectCandidate")}
             variantStyle="reject"
+            disabledTooltip={needsBlindReview ? t("recruiter.applications.viewBlindFirst") : undefined}
             disabled={needsBlindReview || actionId === application.id}
             onClick={() => setRejectingApp(application)}
           />
         )}
-      </div>
-      {needsBlindReview && allowed.length > 0 && <span className="max-w-40 text-center text-xs text-muted-foreground">{t("recruiter.applications.viewBlindFirst")}</span>}
       </div>
     );
   };
@@ -1785,6 +1785,7 @@ const RecruiterDashboard: React.FC = () => {
           token={token}
           jobId={cockpitApp ? Number(cockpitApp.jobId) : null}
           applicationId={cockpitApp ? Number(cockpitApp.id) : null}
+          alreadyViewed={Boolean(cockpitApp?.blindReviewViewedAt)}
           onStatusUpdated={() => {
             void Promise.all([loadApplications(), loadSlaStatus()]);
           }}

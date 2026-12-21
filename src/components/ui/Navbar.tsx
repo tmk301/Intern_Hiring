@@ -417,18 +417,6 @@ const Navbar = () => {
               </DropdownMenu>
             ) : (
               <div className="hidden items-center gap-3 xl:flex">
-                <Link
-                  to="/jobs"
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
-                    location.pathname.startsWith("/jobs")
-                      ? "bg-primary/10 text-primary"
-                      : "text-slate-700 hover:bg-secondary hover:text-primary",
-                  )}
-                >
-                  <BriefcaseBusiness className="h-4 w-4" aria-hidden="true" />
-                  <span>{t("nav.jobs")}</span>
-                </Link>
                 <Button
                   variant="cta"
                   size="sm"
@@ -541,15 +529,6 @@ const Navbar = () => {
                     </div>
                   ) : (
                     <div className="space-y-2 border-t border-border pt-4">
-                      <SheetClose asChild>
-                        <Link
-                          to="/jobs"
-                          className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold text-foreground transition hover:bg-muted"
-                        >
-                          <BriefcaseBusiness className="h-4 w-4 text-primary" aria-hidden="true" />
-                          <span>{t("nav.jobs")}</span>
-                        </Link>
-                      </SheetClose>
                       <SheetClose asChild>
                         <Button
                           variant="cta"

@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { EmptyStateMessage } from "@/components/ui/empty-state-icon";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { blindPassportApi, type BlindCvProfile } from "@/api/blindPassport";
@@ -226,14 +227,7 @@ export function BlindCvComparisonView({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-2 pt-1">
-            <div className="text-xs text-slate-500">
-              {activeBlindCv?.extractionSource === "LLM_GEMINI"
-                ? t("blindPassport.extractionSourceGemini")
-                : activeBlindCv
-                  ? t("blindPassport.extractionSourceDeterministic")
-                  : t("blindPassport.cvSections.emptyState")}
-            </div>
+          <div className="flex flex-wrap items-center justify-end gap-3 md:col-span-2 pt-1">
             <Button
               onClick={handleGenerate}
               disabled={!canGenerate || generating}
@@ -259,11 +253,11 @@ export function BlindCvComparisonView({
         <div className="grid gap-6 lg:grid-cols-12">
           <Card className="border-slate-200 bg-white shadow-sm lg:col-span-5">
             <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="flex items-center gap-2 text-base text-[#252D37]">
-                <FileCheck2 className="h-4 w-4 text-[#2463EB]" />
+              <CardTitle className="flex items-start gap-2 text-base leading-snug text-[#252D37]">
+                <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2463EB]" />
                 {t("blindPassport.leftColumnTitle")}
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="break-all">
                 {activeBlindCv.sourceFileName || t("profile.cv_title")}
               </CardDescription>
             </CardHeader>
@@ -271,18 +265,18 @@ export function BlindCvComparisonView({
               {activeBlindCv.redactedItems.map((item) => (
                 <div
                   key={item.category}
-                  className="rounded-lg border border-slate-200 bg-slate-50/70 p-3"
+                  className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-[#252D37]">
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                    <span className="min-w-0 flex-1 basis-44 text-sm font-medium leading-5 text-[#252D37]">
                       {categoryLabel(item.category)}
                     </span>
                     <Badge
                       variant="outline"
                       className={
                         item.count > 0
-                          ? "border-amber-300 bg-[#E7B008]/20 text-[#252D37]"
-                          : "border-slate-200 bg-white text-slate-600"
+                          ? "shrink-0 whitespace-nowrap border-amber-300 bg-amber-50 text-amber-700"
+                          : "shrink-0 whitespace-nowrap border-emerald-200 bg-emerald-50 text-emerald-700"
                       }
                     >
                       {item.count > 0
@@ -295,7 +289,7 @@ export function BlindCvComparisonView({
                       {item.maskedExamples.map((example, index) => (
                         <code
                           key={`${item.category}-${index}`}
-                          className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-xs text-slate-700"
+                          className="max-w-full break-all rounded-md bg-slate-200/80 px-2 py-1 font-mono text-xs text-slate-700"
                         >
                           {example}
                         </code>
@@ -465,11 +459,8 @@ export function BlindCvComparisonView({
         </div>
       ) : (
         <Card className="border-dashed border-slate-300 bg-slate-50/70">
-          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-            <ShieldCheck className="mb-3 h-10 w-10 text-slate-400" />
-            <p className="max-w-lg text-sm text-slate-600">
-              {t("blindPassport.cvSections.emptyState")}
-            </p>
+          <CardContent>
+            <EmptyStateMessage>{t("blindPassport.cvSections.emptyState")}</EmptyStateMessage>
           </CardContent>
         </Card>
       )}

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BlindReviewTabEnd } from "@/features/recruiter/BlindReviewTabEnd";
+import { useBlindReviewProgress } from "@/features/recruiter/useBlindReviewProgress";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -56,7 +58,7 @@ import {
   localizeProofBlindTitle,
 } from "@/features/passport/blindDisplayFormatters";
 import { useAuth } from "@/context/AuthContext";
-import { getReviewStatusTranslationKey } from "@/lib/dashboardStyles";
+import { getAllowedRecruiterTransitions, getReviewStatusTranslationKey } from "@/lib/dashboardStyles";
 import { isUserMember } from "@/lib/api";
 import { recruiterApi } from "@/api/recruiter";
 import type {
@@ -79,6 +81,7 @@ type BlindAssessmentCockpitDialogProps = {
   applicationId: number | null;
   onStatusUpdated: () => void;
   onRequestReject: (applicationId: number) => void;
+  alreadyViewed: boolean;
   onBlindReviewViewed: (jobId: string | number, applicationId: string | number) => void;
 };
 
@@ -106,10 +109,13 @@ export function BlindAssessmentCockpitDialog({
   onStatusUpdated,
   onRequestReject,
   onBlindReviewViewed,
+  alreadyViewed,
 }: BlindAssessmentCockpitDialogProps) {
   const { t, i18n } = useTranslation();
   const translateRef = useRef(t);
   translateRef.current = t;
+  const reviewScrollRef = useRef<HTMLDivElement>(null);
+  const review = useBlindReviewProgress(open, token, jobId, applicationId, alreadyViewed, onBlindReviewViewed);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const dossierRequestRef = useRef(0);
   const navigate = useNavigate();
@@ -130,11 +136,6 @@ export function BlindAssessmentCockpitDialog({
     try {
       const data = await recruiterApi.getApplicationDossier(token, jobId, applicationId);
       if (requestId !== dossierRequestRef.current) return;
-      if (data.isBlind && !data.unmasked) {
-        await recruiterApi.markBlindReviewViewed(token, jobId, applicationId);
-        if (requestId !== dossierRequestRef.current) return;
-        onBlindReviewViewed(jobId, applicationId);
-      }
       setDossier(data);
       const tags =
         data.evaluationFocusTags && data.evaluationFocusTags.length > 0
@@ -152,7 +153,7 @@ export function BlindAssessmentCockpitDialog({
     } finally {
       if (requestId === dossierRequestRef.current) setLoading(false);
     }
-  }, [token, jobId, applicationId, onBlindReviewViewed]);
+  }, [token, jobId, applicationId]);
 
   useEffect(() => {
     if (open && jobId && applicationId) {
@@ -302,7 +303,7 @@ export function BlindAssessmentCockpitDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+        <div ref={reviewScrollRef} data-review-scroll className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
           {loading ? (
             <div className="flex items-center justify-center py-16 text-slate-500">
               <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#2463EB]" />
@@ -376,7 +377,7 @@ export function BlindAssessmentCockpitDialog({
                 </div>
               )}
 
-              <Tabs defaultValue="blind-cv" className="space-y-4">
+              <Tabs defaultValue="blind-cv" onValueChange={() => { if (reviewScrollRef.current) reviewScrollRef.current.scrollTop = 0; }} className="space-y-4">
                 <TabsList className="grid h-auto w-full grid-cols-1 gap-1 bg-slate-100 p-1 sm:grid-cols-3">
                   <TabsTrigger value="blind-cv" className="group gap-1.5 whitespace-normal hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:text-white"><FileText className="h-4 w-4 shrink-0 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />{t("cockpit.tabBlindCv")}</TabsTrigger>
                   <TabsTrigger value="viva" className="group gap-1.5 whitespace-normal hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:text-white"><MessageSquare className="h-4 w-4 shrink-0 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />{t("cockpit.tabVivaReport")}</TabsTrigger>
@@ -484,6 +485,7 @@ export function BlindAssessmentCockpitDialog({
                       {t("cockpit.noBlindCv")}
                     </div>
                   )}
+                {dossier.isBlind && !dossier.unmasked && <BlindReviewTabEnd tab={1} onVisible={review.record} />}
                 </TabsContent>
 
                 <TabsContent value="viva" className="space-y-4">
@@ -666,6 +668,7 @@ export function BlindAssessmentCockpitDialog({
                       {t("cockpit.noVivaProof")}
                     </div>
                   )}
+                {dossier.isBlind && !dossier.unmasked && <BlindReviewTabEnd tab={2} onVisible={review.record} />}
                 </TabsContent>
 
                 <TabsContent value="rubric" className="space-y-4">
@@ -720,7 +723,7 @@ export function BlindAssessmentCockpitDialog({
                     <div className="flex justify-end">
                       <Button
                         onClick={() => void handleSaveRubric()}
-                        disabled={savingRubric}
+                        disabled={savingRubric || (dossier.isBlind && !dossier.unmasked && !review.complete)}
                         className="w-auto bg-[#2463EB] px-5 text-white hover:bg-[#0F3EA3]"
                       >
                         {savingRubric ? (
@@ -737,22 +740,24 @@ export function BlindAssessmentCockpitDialog({
                       </Button>
                     </div>
                   </div>
+                {dossier.isBlind && !dossier.unmasked && <BlindReviewTabEnd tab={3} onVisible={review.record} />}
                 </TabsContent>
               </Tabs>
             </div>
           )}
         </div>
 
+        {dossier?.isBlind && !dossier.unmasked && !review.complete && <p className="border-t px-6 py-2 text-sm text-muted-foreground">{t("recruiter.applications.reviewAllTabs", { count: [1, 2, 4].filter((bit) => review.tabs & bit).length })}</p>}
         <DialogFooter className="shrink-0 gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:justify-between sm:px-6">
           <div className="flex flex-wrap gap-2">
-            {dossier && dossier.applicationStatus !== "REJECTED" && (
+            {dossier && getAllowedRecruiterTransitions({ status: dossier.applicationStatus, isBlind: dossier.isBlind }).includes("REJECTED") && (
               <Button
                 variant="outline"
                 onClick={() => {
                   onOpenChange(false);
                   onRequestReject(dossier.applicationId);
                 }}
-                disabled={acting}
+                disabled={acting || (dossier.isBlind && !dossier.unmasked && !review.complete)}
                 className="w-auto border-red-200 px-4 text-red-700 hover:border-red-600 hover:bg-red-600 hover:text-white"
               >
                 <XCircle className="h-4 w-4" />
@@ -763,6 +768,7 @@ export function BlindAssessmentCockpitDialog({
               <Button
                 variant="outline"
                 onClick={handleExportDossier}
+                disabled={dossier.isBlind && !dossier.unmasked && !review.complete}
                 className="w-auto border-slate-300 px-4 text-slate-700 hover:border-primary hover:bg-primary hover:text-white"
               >
                 {isPartner ? (
@@ -783,7 +789,7 @@ export function BlindAssessmentCockpitDialog({
                 dossier.applicationStatus === "OVERDUE") && (
                 <Button
                   onClick={() => void handleStatusChange("SHORTLISTED")}
-                  disabled={acting}
+                  disabled={acting || (dossier.isBlind && !dossier.unmasked && !review.complete)}
                   className="w-auto bg-[#2463EB] px-5 text-white hover:bg-[#0F3EA3]"
                 >
                   {acting ? (
@@ -798,7 +804,7 @@ export function BlindAssessmentCockpitDialog({
             {dossier && dossier.applicationStatus === "SHORTLISTED" && (
               <Button
                 onClick={() => void handleStatusChange("ACCEPTED")}
-                disabled={acting}
+                disabled={acting || (dossier.isBlind && !dossier.unmasked && !review.complete)}
                 className="w-auto bg-emerald-600 px-5 text-white hover:bg-emerald-700"
               >
                 {acting ? (

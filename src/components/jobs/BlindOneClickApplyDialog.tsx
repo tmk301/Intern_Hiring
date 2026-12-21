@@ -28,6 +28,7 @@ import { useAuth } from "@/context/AuthContext";
 import { isUserMember } from "@/lib/api";
 import { useTestMode } from "@/hooks/useTestMode";
 import { candidateApi, type PublicJobPost } from "@/api/jobs";
+import { isApiError } from "@/api/client";
 import {
   blindPassportApi,
   resolveEffectiveScreeningMode,
@@ -136,7 +137,7 @@ export function BlindOneClickApplyDialog({
       onApplied?.(String(job.id));
       onOpenChange(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("blindPassport.generateError"));
+      toast.error(isApiError(error) && error.rawMessage ? error.rawMessage : error instanceof Error ? error.message : t("blindPassport.generateError"));
     } finally {
       setSubmitting(false);
     }
@@ -178,7 +179,7 @@ export function BlindOneClickApplyDialog({
                     {t("blindPassport.oneClick.readyLabel")}
                   </Badge>
                 ) : (
-                  <Badge className="inline-flex items-center gap-1 border border-amber-300 bg-[#E7B008]/20 text-[#252D37]">
+                  <Badge className="inline-flex items-center gap-1 border border-amber-200 bg-amber-50 text-amber-800">
                     <AlertCircle className="h-3.5 w-3.5" />
                     {t("blindPassport.oneClick.missingLabel")}
                   </Badge>

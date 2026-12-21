@@ -5,6 +5,8 @@ import {
   BookmarkPlus,
   Building2,
   CheckCircle2,
+  ChevronDown,
+  ClipboardCheck,
   Clock,
   Eye,
   FileText,
@@ -68,6 +70,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 type CompanyAddressRecord = {
   headOffice?: string;
@@ -116,6 +120,7 @@ const HiringStudioPage: React.FC = () => {
   const [aiMicroTaskGenerating, setAiMicroTaskGenerating] = useState(false);
   const [templateNameInput, setTemplateNameInput] = useState("");
   const [savingTemplate, setSavingTemplate] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   const [title, setTitle] = useState("");
@@ -129,11 +134,7 @@ const HiringStudioPage: React.FC = () => {
   const [description, setDescription] = useState("");
   const [screeningMode, setScreeningMode] = useState<BlindScreeningMode>("BLIND_CV_WITH_VIVA");
   const [slaDays, setSlaDays] = useState(5);
-  const [focusTags, setFocusTags] = useState<string[]>([
-    "Problem Solving",
-    "Code Ownership",
-    "Communication Clarity",
-  ]);
+  const [focusTags, setFocusTags] = useState<string[]>([]);
   const [customTagInput, setCustomTagInput] = useState("");
   const [microTaskForm, setMicroTaskForm] = useState<MicroTaskFormState>({
     ...emptyMicroTaskFormState,
@@ -326,6 +327,10 @@ const HiringStudioPage: React.FC = () => {
     try {
       const created = await recruiterApi.createStudioTemplate(token, {
         templateName: name,
+        title,
+        experience,
+        currency,
+        salaryRange,
         jobType,
         workMode,
         blindScreeningMode: screeningMode,
@@ -337,6 +342,7 @@ const HiringStudioPage: React.FC = () => {
         prev ? { ...prev, templates: [created, ...prev.templates] } : prev,
       );
       setTemplateNameInput("");
+      setTemplatesOpen(true);
       toast.success(t("partnerPerks.templateSavedToast"));
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, t("partnerPerks.templateSaveError")));
@@ -346,14 +352,18 @@ const HiringStudioPage: React.FC = () => {
   };
 
   const handleApplyTemplate = (tpl: StudioTemplateResponse) => {
+    if (tpl.title != null) setTitle(tpl.title);
+    if (tpl.experience != null) setExperience(tpl.experience);
+    if (tpl.currency != null) setCurrency(tpl.currency);
+    if (tpl.salaryRange != null) setSalaryRange(tpl.salaryRange);
     if (tpl.jobType) setJobType(tpl.jobType);
     if (tpl.workMode) setWorkMode(tpl.workMode);
     if (tpl.blindScreeningMode && tpl.blindScreeningMode !== "STANDARD_CV") {
       setScreeningMode(tpl.blindScreeningMode);
     }
     if (tpl.slaDays >= 3 && tpl.slaDays <= 14) setSlaDays(tpl.slaDays);
-    if (tpl.evaluationFocusTags?.length) setFocusTags(tpl.evaluationFocusTags);
-    if (tpl.descriptionMarkdown) setDescription(tpl.descriptionMarkdown);
+    setFocusTags(tpl.evaluationFocusTags ?? []);
+    setDescription(tpl.descriptionMarkdown ?? "");
     toast.success(t("partnerPerks.templateAppliedToast", { name: tpl.templateName }));
   };
 
@@ -562,6 +572,7 @@ const HiringStudioPage: React.FC = () => {
         </div>
         {isPartner ? (
           <div className="space-y-2.5">
+            <p className="text-xs leading-relaxed text-slate-500">{t("partnerPerks.templateHelp")}</p>
             <div className="flex flex-wrap gap-2">
               <Input
                 value={templateNameInput}
@@ -585,30 +596,45 @@ const HiringStudioPage: React.FC = () => {
               </Button>
             </div>
             {(studioOverview?.templates ?? []).length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
+              <Collapsible open={templatesOpen} onOpenChange={setTemplatesOpen} className="space-y-2">
+              <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 rounded-md py-1 text-left text-xs font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span>{t("partnerPerks.templateList")} ({studioOverview!.templates.length})</span>
+                <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${templatesOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+              <div className="grid gap-2 sm:grid-cols-2">
                 {studioOverview!.templates.map((tpl) => (
                   <div
                     key={tpl.id}
-                    className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-[#0F3EA3]"
+                    className="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2"
                   >
                     <button
                       type="button"
                       onClick={() => handleApplyTemplate(tpl)}
-                      className="hover:underline"
+                      className="min-w-0 flex-1 truncate rounded px-2 py-1 text-left text-xs font-medium text-[#0F3EA3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       {tpl.templateName}
                     </button>
-                    <button
+                    <Tooltip>
+                    <TooltipTrigger asChild>
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="icon"
                       onClick={() => void handleDeleteTemplate(tpl.id)}
-                      aria-label={tpl.templateName}
-                      className="rounded-full p-0.5 text-red-600 transition-colors hover:bg-red-600 hover:text-white"
+                      aria-label={t("partnerPerks.deleteTemplateLabel", { name: tpl.templateName })}
+                      className="h-8 w-8 shrink-0 border-red-200 text-red-600 hover:border-red-600 hover:bg-red-600 hover:text-white"
                     >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{t("partnerPerks.deleteTemplate")}</TooltipContent>
+                    </Tooltip>
                   </div>
                 ))}
               </div>
+              </CollapsibleContent>
+              </Collapsible>
             )}
           </div>
         ) : (
@@ -859,7 +885,6 @@ const HiringStudioPage: React.FC = () => {
               value={{ ...microTaskForm, blindModeEnabled: true, slaDays }}
               onChange={(next) => {
                 setMicroTaskForm({ ...next, blindModeEnabled: true });
-                setSlaDays(next.slaDays);
               }}
               disabled={submitting}
             />
@@ -885,11 +910,22 @@ const HiringStudioPage: React.FC = () => {
             onValueChange={(vals) => setSlaDays(vals[0] ?? 7)}
             aria-label={t("hiringStudio.slaSliderTitle")}
           />
+          <div className="flex justify-between px-2.5" aria-hidden="true">
+            {Array.from({ length: 12 }, (_, index) => index + 3).map((day) => (
+              <span key={day} className="flex w-0 flex-col items-center gap-1 text-[10px] leading-none text-slate-500">
+                <span className="h-1.5 w-px bg-slate-400" />
+                <span>{day}</span>
+              </span>
+            ))}
+          </div>
           <p className="text-xs text-[#65758B]">{t("hiringStudio.slaSliderHint")}</p>
         </div>
 
         <div className="space-y-2.5 border-t border-slate-100 pt-4">
-          <h3 className="text-sm font-bold text-[#252D37]">{t("hiringStudio.focusTagsTitle")}</h3>
+          <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#252D37]">
+            <ClipboardCheck className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+            {t("hiringStudio.focusTagsTitle")}
+          </h3>
           <p className="text-xs text-[#65758B]">{t("hiringStudio.focusTagsHint")}</p>
 
           <div className="flex flex-wrap gap-1.5">

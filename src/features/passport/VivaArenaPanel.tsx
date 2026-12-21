@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Award,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Code2,
   Copy,
@@ -67,7 +68,7 @@ const verdictBadgeStyle = (verdict: AuthenticationVerdict | null) => {
     case "LIKELY_AUTHENTIC":
       return "border-blue-200 bg-blue-50 text-[#0F3EA3]";
     case "NEEDS_LIVE_CHECK":
-      return "border-amber-300 bg-[#E7B008]/20 text-[#252D37]";
+      return "border-amber-300 bg-amber-50 text-amber-700";
     case "SUSPICIOUS_ASSISTANCE":
       return "border-red-200 bg-red-50 text-red-700";
     default:
@@ -96,7 +97,7 @@ export function VivaArenaPanel({
   const [pauseAutoSubmit, setPauseAutoSubmit] = useState(true);
   const [githubUrl, setGithubUrl] = useState("");
   const [title, setTitle] = useState("");
-  const [codeLanguage, setCodeLanguage] = useState("Java / Spring Boot");
+  const [codeLanguage, setCodeLanguage] = useState("");
   const [content, setContent] = useState("");
   const [caseStudyFile, setCaseStudyFile] = useState<File | null>(null);
   const [starting, setStarting] = useState(false);
@@ -783,7 +784,7 @@ export function VivaArenaPanel({
                 </Button>
               </div>
             )}
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="flex gap-3 overflow-x-auto pb-1">
               {(["GITHUB_REPO", "CODE_SNIPPET", "CASE_STUDY_DOC"] as ArtifactType[]).map((type) => {
                 const selected = artifactType === type;
                 return (
@@ -791,15 +792,15 @@ export function VivaArenaPanel({
                     key={type}
                     type="button"
                     onClick={() => setArtifactType(type)}
-                    className={`flex items-center gap-2.5 rounded-lg border p-3 text-left text-sm font-medium transition-colors ${
+                    className={`group flex min-w-max flex-1 items-center gap-2.5 whitespace-nowrap rounded-lg border p-3 text-left text-sm font-medium leading-5 transition-colors hover:border-primary hover:bg-primary hover:text-white ${
                       selected
-                        ? "border-[#2463EB] bg-blue-50 text-[#0F3EA3]"
-                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        ? "border-primary bg-primary text-white"
+                        : "border-slate-200 bg-white text-slate-700"
                     }`}
                   >
-                    {type === "GITHUB_REPO" && <FolderGit2 className="h-4 w-4 shrink-0" />}
-                    {type === "CODE_SNIPPET" && <Code2 className="h-4 w-4 shrink-0" />}
-                    {type === "CASE_STUDY_DOC" && <FileText className="h-4 w-4 shrink-0" />}
+                    {type === "GITHUB_REPO" && <FolderGit2 className={`h-4 w-4 shrink-0 group-hover:text-white ${selected ? "text-white" : "text-primary"}`} />}
+                    {type === "CODE_SNIPPET" && <Code2 className={`h-4 w-4 shrink-0 group-hover:text-white ${selected ? "text-white" : "text-primary"}`} />}
+                    {type === "CASE_STUDY_DOC" && <FileText className={`h-4 w-4 shrink-0 group-hover:text-white ${selected ? "text-white" : "text-primary"}`} />}
                     <span>{t(`viva.artifactTypes.${type}`)}</span>
                   </button>
                 );
@@ -904,7 +905,8 @@ export function VivaArenaPanel({
 
       <Card className="border-slate-200 bg-white shadow-sm">
         <CardHeader>
-          <CardTitle className="text-base text-[#252D37]">
+          <CardTitle className="flex items-start gap-2 text-base leading-snug text-[#252D37]">
+            <Award className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
             {t("viva.existingProofsTitle")}
           </CardTitle>
         </CardHeader>
@@ -916,11 +918,11 @@ export function VivaArenaPanel({
               {completedProofs.map((proof) => (
                 <div
                   key={proof.proofId}
-                  className="flex flex-col justify-between gap-3 rounded-lg border border-slate-200 p-4"
+                  className="flex min-w-0 flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4"
                 >
                   <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="font-medium text-[#252D37]">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1 basis-48 break-words font-semibold leading-6 text-[#252D37]">
                         {localizeProofBlindTitle(proof.blindTitle, i18n.resolvedLanguage)}
                       </div>
                       <Badge
@@ -931,36 +933,47 @@ export function VivaArenaPanel({
                         ) : (
                           <CheckCircle2 className="h-3.5 w-3.5" />
                         )}
-                        {proof.authenticityScore ?? 0}/100
+                        {proof.authenticityScore != null ? `${proof.authenticityScore}/100` : "—"}
                       </Badge>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
-                      <Badge variant="outline">{t(`viva.artifactTypes.${proof.artifactType}`)}</Badge>
+                      <Badge variant="outline" className="max-w-full whitespace-normal border-blue-200 bg-blue-50 text-[#0F3EA3]">{t(`viva.artifactTypes.${proof.artifactType}`)}</Badge>
                       {proof.practiceMode && (
-                        <Badge className="border border-amber-300 bg-[#E7B008]/20 text-[#252D37]">
+                        <Badge className="border border-amber-300 bg-amber-50 text-amber-700">
                           {t("memberPerks.mockVivaBadge")}
                         </Badge>
                       )}
-                      {proof.verdict && (
-                        <span>{t(`viva.verdicts.${proof.verdict}`)}</span>
-                      )}
+                      {proof.techStack.slice(0, 6).map((tech) => (
+                        <span
+                          key={tech}
+                          className="max-w-full break-all rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"
+                        >
+                          {tech}
+                        </span>
+                      ))}
                     </div>
-                    {proof.techStack.length > 0 && (
-                      <div className="flex flex-wrap gap-1">
-                        {proof.techStack.slice(0, 6).map((tech) => (
-                          <span
-                            key={tech}
-                            className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700"
-                          >
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
+                    {proof.verdict && (
+                      <Badge
+                        variant="outline"
+                        className={`max-w-full gap-1.5 whitespace-normal ${
+                          proof.verdict === "SUSPICIOUS_ASSISTANCE" || proof.verdict === "NEEDS_LIVE_CHECK"
+                            ? "border-amber-300 bg-amber-50 text-amber-700"
+                            : verdictBadgeStyle(proof.verdict)
+                        }`}
+                      >
+                        {proof.verdict === "SUSPICIOUS_ASSISTANCE" || proof.verdict === "NEEDS_LIVE_CHECK" ? (
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                        {t(`viva.verdicts.${proof.verdict}`)}
+                      </Badge>
                     )}
                     {testMode && proof.turns && proof.turns.length > 0 && (
-                      <details className="rounded-md border border-amber-300/80 bg-[#E7B008]/10 p-2.5 text-xs">
-                        <summary className="cursor-pointer select-none font-semibold text-[#252D37]">
-                          {t("testMode.viva.inspectTurns")}
+                      <details className="group rounded-lg border border-blue-200 bg-blue-50/50 p-3 text-xs">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-[#0F3EA3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+                          <span>{t("testMode.viva.inspectTurns")}</span>
+                          <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
                         </summary>
                         <div className="mt-2 space-y-2">
                           {proof.turns.map((turn) => (
@@ -982,25 +995,25 @@ export function VivaArenaPanel({
                       </details>
                     )}
                   </div>
-                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-2">
+                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
                     {testMode && proof.artifactType === "GITHUB_REPO" && proof.originalUrl && (
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
                         onClick={() => handleRerunRepo(proof.originalUrl!)}
-                        className="w-auto px-3 text-[#0F3EA3] hover:bg-blue-50"
+                        className="w-auto border-blue-200 px-3 text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white"
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         {t("testMode.viva.rerunRepo")}
                       </Button>
                     )}
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       onClick={() => void handleDeleteProof(proof.proofId)}
                       disabled={deletingId === proof.proofId}
-                      className="w-auto px-3 text-red-600 hover:bg-red-50 hover:text-red-700"
+                      className="w-auto border-red-200 px-3 text-red-600 hover:border-red-600 hover:bg-red-600 hover:text-white"
                     >
                       {deletingId === proof.proofId ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />

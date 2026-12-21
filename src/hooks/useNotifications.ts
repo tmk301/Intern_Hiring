@@ -37,10 +37,14 @@ const getNotificationPath = (notification: ApiNotification, user?: ApiUser | nul
       return "/network?filter=incoming";
     case "SOCIAL_ACCEPT":
       return "/network?filter=connected";
+    case "SOCIAL_MESSAGE":
+      return `/messages/${Number(notification.message)}`;
     case "SOCIAL_COMMENT":
     case "SOCIAL_COMMENT_REPLY":
     case "SOCIAL_MENTION":
     case "SOCIAL_SHARE":
+    case "SOCIAL_POST_LIKE":
+    case "SOCIAL_COMMENT_LIKE":
       return "/feed?post=" + Number(notification.message);
     case "NEW_APPLICATION":
       return isRecruiterRole(user?.role)
@@ -72,6 +76,9 @@ const getNotificationPath = (notification: ApiNotification, user?: ApiUser | nul
     case "APPLICATION_EXPIRED_NO_RESPONSE":
     case "MICRO_TASK_AUTO_SUBMITTED":
       return "/applications";
+    case "PAYMENT_COMPLETED":
+    case "PAYMENT_FAILED":
+      return "/purchase";
     default:
       return notification.jobId ? "/jobs" : "/profile";
   }
@@ -87,10 +94,10 @@ const readStoredSet = (key: string): Set<string> => {
 };
 
 export function useNotifications(user: ApiUser | null, token: string | null) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const userId = user?.id ? String(user.id) : "";
-  const queryKey = useMemo(() => ["notifications", userId] as const, [userId]);
+  const queryKey = useMemo(() => ["notifications", userId, i18n.resolvedLanguage] as const, [userId, i18n.resolvedLanguage]);
 
   const [profileVersion, setProfileVersion] = useState(0);
 
@@ -124,10 +131,13 @@ export function useNotifications(user: ApiUser | null, token: string | null) {
       const isSocialNotice = [
         "SOCIAL_INVITE",
         "SOCIAL_ACCEPT",
+        "SOCIAL_MESSAGE",
         "SOCIAL_COMMENT",
         "SOCIAL_COMMENT_REPLY",
         "SOCIAL_MENTION",
         "SOCIAL_SHARE",
+        "SOCIAL_POST_LIKE",
+        "SOCIAL_COMMENT_LIKE",
       ].includes(notification.type || "");
 
       return {
@@ -270,10 +280,9 @@ export function useNotifications(user: ApiUser | null, token: string | null) {
               void queryClient.invalidateQueries({ queryKey });
             }
           } else {
-            const results = await Promise.allSettled(
-              selectedApiIds.map((id) => notificationApi.markAsRead(token, id)),
-            );
-            if (results.some((r) => r.status === "rejected")) {
+            try {
+              await notificationApi.markManyAsRead(token, selectedApiIds);
+            } catch {
               void queryClient.invalidateQueries({ queryKey });
             }
           }

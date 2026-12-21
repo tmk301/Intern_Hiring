@@ -271,6 +271,11 @@
     },
     "reviewHistory": "Review history",
     "moderationStats": {
+      "viewPost": "View post",
+      "closePost": "Close post",
+      "openPost": "Open post in feed",
+      "showImage": "Click to view image",
+      "revealImage": "View image {{name}}",
       "title": "Community moderation statistics",
       "sectionDescription": "View and review community reports",
       "pending": "Pending reports",
@@ -306,11 +311,14 @@
     "shareJob": "Share to feed",
     "notices": {
       "SOCIAL_INVITE": "You have a connection invitation",
+      "SOCIAL_MESSAGE": "You have a new message",
       "SOCIAL_ACCEPT": "Your connection invitation was accepted",
       "SOCIAL_COMMENT": "Someone commented on your post",
       "SOCIAL_COMMENT_REPLY": "Someone replied to your comment",
       "SOCIAL_MENTION": "Someone mentioned you in a comment",
-      "SOCIAL_SHARE": "Someone shared your post"
+      "SOCIAL_SHARE": "Someone shared your post",
+      "SOCIAL_POST_LIKE": "Someone liked your post",
+      "SOCIAL_COMMENT_LIKE": "Someone liked your comment"
     }
   },
   "purchase": {
@@ -610,7 +618,7 @@
     "partners": "Partners",
     "recruitment": "Recruitment",
     "recruiter": "Recruiter",
-    "aiJobDraft": "Draft jobs with AI",
+    "aiJobDraft": "Create a Job Listing",
     "candidate": "Candidate",
     "auditLog": "Audit log",
     "menu": "Navigation menu",
@@ -782,8 +790,8 @@
     "partnersSubtitle": "Approved hiring companies",
     "partnerRowAria": "Partner row {{number}}",
     "partnersEmpty": "Approved company profiles will appear here after verification.",
-    "recruiterCtaTitle": "Are you a recruiter? Verify with us to continue.",
-    "recruiterCtaButton": "Request verification",
+    "recruiterCtaTitle": "Ready to hire? Become a recruiter with a Partner plan.",
+    "recruiterCtaButton": "Explore",
     "footer": "© 2026 InternHiring. All rights reserved.",
     "employerRequest": {
       "loginRequired": "Please log in before sending a recruiter verification request.",
@@ -1009,9 +1017,11 @@
     "applications": {
       "approve": "Approve",
       "reject": "Reject",
+      "acceptAction": "Accept",
       "title": "Applications",
       "searchPlaceholder": "Search applicant, job title...",
-      "viewBlindFirst": "Review the anonymous application first",
+      "viewBlindFirst": "Review all 3 anonymous application tabs first",
+      "reviewAllTabs": "Read all 3 tabs to the end before taking action ({{count}}/3).",
       "empty": "No candidates have applied yet.",
       "applicant": "Candidate",
       "jobTitle": "Applied position",
@@ -1799,8 +1809,8 @@
   "blindMode": {
     "badge": {
       "label": "Blind Apply",
-      "withDuration": "Blind Task • {{minutes}} min",
-      "blindCvWithViva": "Blind CV + 3-Min Viva",
+      "withDuration": "Practical Assessment",
+      "blindCvWithViva": "Blind CV + Certificate",
       "blindCvOnly": "Blind CV Only",
       "standardCv": "Standard CV",
       "zeroLeakTooltip": "Your name, university, and CV stay completely hidden in Round 1. Employers evaluate your work first before unlocking your profile.",
@@ -2017,7 +2027,7 @@
     "returnJobBanner": "You are preparing your Blind Passport for 1-Click Apply on the selected role.",
     "returnJobButton": "Return to Job & Apply Now",
     "tabBlindCv": "Automated Blind CV Shield",
-    "tabViva": "3-Minute Work Authenticity (AI Viva)",
+    "tabViva": "Work Authenticity Verification (AI Viva)",
     "profileCardTitle": "Blind Application Passport",
     "profileCardDesc": "Scrub bias from your PDF CV and verify real work in 3 minutes for 1-Click Blind Apply.",
     "profileFeaturePrivacy": "Hide identifying details in your CV",
@@ -2156,14 +2166,14 @@
   "hiringStudio": {
     "launchpadBadge": "Next-Gen Hiring Studio",
     "launchpadTitle": "Craft Unbiased Internship Posts in 60 Seconds with AI Co-Pilot",
-    "launchpadDesc": "Replace legacy 24-input forms with a full-screen resizable studio, slash commands, 3 mandatory blind screening modes, and instant live previews.",
+    "launchpadDesc": "Draft job listings in a resizable split-screen editor, insert content sections, configure blind screening, and preview changes live.",
     "launchpadCta": "Open Hiring Studio & Post Job",
     "companyRequiredTitle": "Complete Your Company Profile to Post Jobs",
     "companyRequiredDescription": "Your Partner account is active. Please fill in your company details (company name, tax code, office address) before publishing your first job post.",
     "launchpadFeature1": "AI Co-Pilot drafts full job post from 2–3 sentences",
     "launchpadFeature2": "Mandatory Round-1 Blind (3 modes) + 3–14 day SLA commitment",
     "launchpadFeature3": "Live preview of Marketplace Card & Round-1 Blind Dossier",
-    "pageTitle": "InternHiring Studio",
+    "pageTitle": "Create a Job Listing",
     "editPageTitle": "Edit Job in Hiring Studio",
     "pageSubtitle": "Draft with AI, configure blind screening and preview your job listing as you write.",
     "backToDashboard": "Back to Dashboard",
@@ -2192,9 +2202,9 @@
     "experienceLabel": "Experience Level",
     "currencyLabel": "Currency",
     "salaryLabel": "Stipend / Salary Range",
-    "editorTitle": "Role Description (Markdown & Slash / Blocks)",
-    "slashHint": "Type / on a new line or click Insert Block to add structured sections",
-    "insertBlockButton": "Insert / Block",
+    "editorTitle": "Role Description (Markdown supported)",
+    "slashHint": "Click Insert section to add a content section",
+    "insertBlockButton": "Insert section",
     "slashSearchPlaceholder": "Search content blocks to insert...",
     "slashEmpty": "No matching blocks found.",
     "blocks": {
@@ -2210,7 +2220,7 @@
     "recommendedBadge": "Recommended",
     "modes": {
       "BLIND_CV_WITH_VIVA": {
-        "title": "Blind CV + 3-Min Authenticity Viva",
+        "title": "Blind CV + Certificate",
         "desc": "Scrubs university/GPA/PII + requires Verified Work Proof. 1-Click Apply for candidates, strong AI-cheat resistance."
       },
       "BLIND_CV_ONLY": {
@@ -2218,7 +2228,7 @@
         "desc": "Removes school, GPA, and personal bias in Round 1; candidates can optionally attach a 3-min work proof."
       },
       "MICRO_TASK": {
-        "title": "Blind Micro-Task (10–45 min)",
+        "title": "Practical Assessment",
         "desc": "Best for roles requiring a custom job-specific exercise + 60-second defense question."
       },
       "STANDARD_CV": {
@@ -2358,6 +2368,11 @@
     "aiUnlimitedBadge": "Unlimited AI",
     "aiQuotaBadge": "AI Co-Pilot: {{used}}/{{limit}} drafts (30d) • Become a Partner",
     "templatesTitle": "Company JD & Rubric Templates (Partner)",
+    "templateList": "Saved job templates",
+    "templateHelp": "Save the role details, description and evaluation criteria for reuse. Leave the template name blank to use the role title.",
+    "applyTemplate": "Apply",
+    "deleteTemplate": "Delete",
+    "deleteTemplateLabel": "Delete template {{name}}",
     "templatesLockedDesc": "Upgrade to a Partner plan to save up to 20 reusable job descriptions, focus tags, and SLA presets.",
     "templateNamePlaceholder": "Template name (e.g. Backend Java Intern)...",
     "saveTemplateCta": "Save Template",

@@ -256,7 +256,7 @@ export const managedPage = defineType({
         {name: 'valuesCard', title: 'Core Values Info Box Card'},
         {name: 'featuredJobs', title: 'Featured Job Openings List Header'},
         {name: 'partners', title: 'Partner Grid Section Headers'},
-        {name: 'recruiterCta', title: 'Employer Verification Landing Callout'},
+        {name: 'recruiterCta', title: 'Partner Plan Landing Callout'},
         {name: 'footer', title: 'Site Footer Copyright Info'},
       ],
       fields: [
@@ -303,7 +303,7 @@ export const managedPage = defineType({
         ...localizedTextFields('partnersEmpty', 'Empty Partners Grid Label Placeholder', 'text', 2).map((field) => ({...field, fieldset: 'partners'})),
         defineField({name: 'recruiterCtaVisible', title: 'Show Call-to-action Section', type: 'boolean', initialValue: true, fieldset: 'recruiterCta'}),
         ...localizedTextFields('recruiterCtaTitle', 'Call-to-action Header Prompt Title', 'text', 2).map((field) => ({...field, fieldset: 'recruiterCta'})),
-        ...localizedTextFields('recruiterCtaButton', 'Recruiter Signup Callout Button Label').map((field) => ({...field, fieldset: 'recruiterCta'})),
+        ...localizedTextFields('recruiterCtaButton', 'Partner Plan Callout Button Label').map((field) => ({...field, fieldset: 'recruiterCta'})),
         defineField({name: 'footerVisible', title: 'Show Copyright Footer Section', type: 'boolean', initialValue: true, fieldset: 'footer'}),
         ...localizedTextFields('footerText', 'Footer Info Copyright String').map((field) => ({...field, fieldset: 'footer'})),
       ],

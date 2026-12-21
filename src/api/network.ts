@@ -213,6 +213,15 @@ export interface NetworkReportStats {
   dismissed: number;
 }
 
+export interface ReportedContent {
+  body: string;
+  author: string;
+  createdAt: string;
+  hidden: boolean;
+  visibility?: PostVisibility | null;
+  attachments: PostAttachment[];
+}
+
 export function resolveSocialMediaUrl(url: string): string {
   if (!url) return "";
   if (url.startsWith("/api/")) return `${API_BASE_URL}${url}`;
@@ -319,6 +328,7 @@ export function networkApi(token: string) {
     searchReports: (params: Record<string, string | number | undefined>) =>
       get<{ items: NetworkReport[]; total: number }>("social/reports/search", params),
     reportStats: () => get<NetworkReportStats>("social/reports/stats"),
+    reportedContent: (id: number) => get<ReportedContent>(`social/reports/${id}/content`),
     review: (id: number, hide: boolean) =>
       write("PUT", `social/reports/${id}/${hide ? "hide" : "dismiss"}`),
     inbox: () => get<Conversation[]>("messaging/conversations"),

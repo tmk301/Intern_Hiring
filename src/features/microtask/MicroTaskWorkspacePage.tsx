@@ -117,7 +117,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
   });
 
   const existingApplication = useMemo(
-    () => myApplications.find((app) => String(app.jobId) === String(jobId)) ?? null,
+    () => myApplications.find((app) => String(app.jobId) === String(jobId) && app.status !== "REJECTED") ?? null,
     [myApplications, jobId],
   );
 
@@ -160,7 +160,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
       setAutosaveState("idle");
       setStage("IN_PROGRESS");
     } catch (error) {
-      toast.error(getErrorMessage(error, t("microTask.intro.startError")));
+      toast.error(isApiError(error) && error.rawMessage ? error.rawMessage : getErrorMessage(error, t("microTask.intro.startError")));
     } finally {
       setIsStarting(false);
     }

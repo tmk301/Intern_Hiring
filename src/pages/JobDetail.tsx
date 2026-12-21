@@ -15,7 +15,6 @@ import {
   Loader2,
   DollarSign,
   ClipboardList,
-  GraduationCap,
   Clock,
   ShieldCheck,
   CheckCircle2,
@@ -51,6 +50,7 @@ import {
 import { FavoriteJobButton } from "@/components/jobs/FavoriteJobButton";
 import { ApplyJobDialog } from "@/components/jobs/ApplyJobDialog";
 import { BlindOneClickApplyDialog } from "@/components/jobs/BlindOneClickApplyDialog";
+import { isApiError } from "@/api/client";
 import { BlindModeBadge } from "@/components/jobs/BlindModeBadge";
 import { CompanyLogo } from "@/components/CompanyLogo";
 import { resolveEffectiveScreeningMode } from "@/api/blindPassport";
@@ -113,7 +113,7 @@ const JobDetail: React.FC = () => {
   });
 
   const existingApplication = job
-    ? candidateApplications.find((item) => String(item.jobId) === String(job.id)) ?? null
+    ? candidateApplications.find((item) => String(item.jobId) === String(job.id) && item.status !== "REJECTED") ?? null
     : null;
 
   const errorMsg = jobError ? getErrorMessage(jobError, t("jobs.page.loadError")) : null;
@@ -170,7 +170,7 @@ const JobDetail: React.FC = () => {
       setIsApplyOpen(false);
       setSelectedCvId("");
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, t("jobs.apply.error")));
+      toast.error(isApiError(err) && err.rawMessage ? err.rawMessage : getErrorMessage(err, t("jobs.apply.error")));
     } finally {
       setIsApplying(false);
     }
@@ -259,6 +259,12 @@ const JobDetail: React.FC = () => {
               <p className="text-lg font-medium text-blue-100/90">
                 {company?.companyDisplayName || job.company || job.employerName || "-"}
               </p>
+              {(job.location || job.applicationDeadline) && (
+                <div className="flex flex-wrap gap-2 text-sm">
+                  {job.location && <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-700"><MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{job.location}</span>}
+                  {job.applicationDeadline && <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-700"><CalendarDays className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{formatDateOnly(job.applicationDeadline, i18n.resolvedLanguage)}</span>}
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {isBlindJob && (
                   <BlindModeBadge
@@ -272,14 +278,10 @@ const JobDetail: React.FC = () => {
                   slaMetrics={company?.slaMetrics ?? job.slaMetrics}
                   variant="onDark"
                 />
-                {job.type && <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3] shadow-sm">{jobTypeLabel}</Badge>}
-                {job.mode && <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3] shadow-sm">{workModeLabel}</Badge>}
-                {job.experience && (
-                  <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3] shadow-sm">
-                    <GraduationCap className="mr-1 h-3.5 w-3.5 inline" />
-                    {expLabel}
-                  </Badge>
-                )}
+                {job.type && <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">{jobTypeLabel}</Badge>}
+                {job.mode && <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">{workModeLabel}</Badge>}
+                {job.experience && <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">{expLabel}</Badge>}
+                {job.salary && <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">{salaryLabel}</Badge>}
               </div>
             </div>
 

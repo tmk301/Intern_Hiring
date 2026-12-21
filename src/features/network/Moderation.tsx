@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp, ArrowUpDown, Ban, CheckCircle2, ChevronDown, ChevronUp, Clock, EyeOff, FileText, Flag, Loader2, RotateCcw, Search, Shield } from "lucide-react";
-import type { NetworkReport } from "@/api/network";
+import { Link } from "react-router-dom";
+import { ArrowDown, ArrowUp, ArrowUpDown, Ban, CheckCircle2, ChevronDown, ChevronUp, Clock, Download, EyeOff, FileText, Flag, Loader2, RotateCcw, Search, Shield } from "lucide-react";
+import { formatFileSize, resolveSocialMediaUrl, type NetworkReport } from "@/api/network";
 import { ActionIconButton } from "@/components/ui/action-icon-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,9 @@ export function Moderation({ variant = "moderator" }: { variant?: "admin" | "mod
   const [pageSize, setPageSize] = useState(10);
   const [isOpen, setIsOpen] = useState(true);
   const [selected, setSelected] = useState<NetworkReport | null>(null);
+  const [showPost, setShowPost] = useState(false);
+  const [revealedImages, setRevealedImages] = useState<Set<string>>(new Set());
+  const dialogTitleRef = useRef<HTMLHeadingElement>(null);
   const action = useNetworkAction();
   const stats = useQuery({
     queryKey: ["network", id, "reportStats"],
@@ -40,6 +44,11 @@ export function Moderation({ variant = "moderator" }: { variant?: "admin" | "mod
     queryKey: ["network", id, "reports", status, kind, date, search, sort, direction, page, pageSize],
     queryFn: () => api.searchReports({ status: status === "ALL" ? undefined : status, kind: kind === "ALL" ? undefined : kind, date: date || undefined, search: search.trim() || undefined, sort, direction, page: page - 1, size: pageSize }),
     enabled,
+  });
+  const content = useQuery({
+    queryKey: ["network", id, "reportedContent", selected?.id],
+    queryFn: () => api.reportedContent(selected!.id),
+    enabled: enabled && Boolean(selected && (selected.kind === "MESSAGE" || (selected.kind === "POST" && showPost))),
   });
   const pageCount = Math.max(1, Math.ceil((pages.data?.total ?? 0) / pageSize));
   const safePage = Math.min(page, pageCount);
@@ -71,7 +80,7 @@ export function Moderation({ variant = "moderator" }: { variant?: "admin" | "mod
   };
   const resetFilters = () => { setStatus("ALL"); setKind("ALL"); setDate(""); setSearch(""); setPage(1); };
   const review = (report: NetworkReport, hide: boolean) => {
-    action.mutate(() => api.review(report.id, hide), { onSuccess: () => setSelected(null) });
+    action.mutate(() => api.review(report.id, hide), { onSuccess: () => { setSelected(null); setShowPost(false); setRevealedImages(new Set()); } });
   };
 
   if (loading) return <p role="status">{t("network.loading")}</p>;
@@ -156,12 +165,33 @@ export function Moderation({ variant = "moderator" }: { variant?: "admin" | "mod
           <PaginationControls page={safePage} totalPages={pageCount} onPageChange={setPage} pageSize={pageSize} onPageSizeChange={setPageSize} />
         </CardContent></div>
       </Card>
-      <Dialog open={Boolean(selected)} onOpenChange={(open) => { if (!open) setSelected(null); }}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>{t("network.moderationStats.detailTitle", { id: selected?.id })}</DialogTitle><DialogDescription>{selected && t(`network.kinds.${selected.kind}`)} #{selected?.targetId}</DialogDescription></DialogHeader>
+      <Dialog open={Boolean(selected)} onOpenChange={(open) => { if (!open) { setSelected(null); setShowPost(false); setRevealedImages(new Set()); } }}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto" onOpenAutoFocus={(event) => { event.preventDefault(); dialogTitleRef.current?.focus(); }}>
+          <DialogHeader><DialogTitle ref={dialogTitleRef} tabIndex={-1} className="outline-none">{t("network.moderationStats.detailTitle", { id: selected?.id })}</DialogTitle><DialogDescription>{selected && t(`network.kinds.${selected.kind}`)} #{selected?.targetId}</DialogDescription></DialogHeader>
           {selected && <div className="space-y-4">
             {selected.kind === "MESSAGE" && <p className="flex items-center gap-2 rounded-lg bg-primary/5 p-3 text-sm"><Shield className="h-4 w-4 shrink-0 text-primary" />{t("network.privateReportNotice")}</p>}
             <blockquote className="whitespace-pre-wrap break-words rounded-lg bg-secondary p-4 text-sm">{selected.body || t("network.unavailable")}</blockquote>
+            {selected.kind === "POST" && <Button type="button" variant="outline" className="w-full" onClick={() => setShowPost((value) => !value)}><FileText className="h-4 w-4" />{t(showPost ? "network.moderationStats.closePost" : "network.moderationStats.viewPost")}</Button>}
+            {(selected.kind === "MESSAGE" || (selected.kind === "POST" && showPost)) && <>
+              {content.isLoading && <p role="status" className="text-sm text-muted-foreground">{t("network.loading")}</p>}
+              {content.isError && <p role="alert" className="text-sm text-destructive">{t("network.unavailable")} <Button type="button" variant="link" onClick={() => void content.refetch()}>{t("common.refresh")}</Button></p>}
+              {content.data && (selected.kind === "POST" || content.data.attachments.length > 0) && <div className="space-y-3 rounded-xl border p-4">
+                {selected.kind === "POST" && <><div><p className="font-semibold">{content.data.author}</p><p className="text-xs text-muted-foreground">{formatDateTime(content.data.createdAt, i18n.resolvedLanguage)}</p></div><p className="whitespace-pre-wrap break-words text-sm">{content.data.body}</p>{!content.data.hidden && content.data.visibility === "PUBLIC" && <Link to={`/feed?post=${selected.targetId}`} className="inline-flex text-sm font-medium text-primary hover:underline">{t("network.moderationStats.openPost")}</Link>}</>}
+                {content.data.attachments.map((attachment) => {
+                  const url = resolveSocialMediaUrl(attachment.url);
+                  if (!/^(https?:\/\/|\/)/i.test(url)) return null;
+                  const isImage = attachment.kind === "IMAGE" || attachment.contentType?.toLowerCase().startsWith("image/") || /\.(gif|png|jpe?g|webp)$/i.test(attachment.fileName);
+                  if (isImage) return revealedImages.has(attachment.url)
+                    ? <a key={attachment.url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={attachment.fileName} loading="lazy" className="max-h-80 max-w-full rounded-lg border object-contain" /></a>
+                    : <button key={attachment.url} type="button" onClick={() => setRevealedImages((current) => new Set(current).add(attachment.url))} className="relative block max-w-full overflow-hidden rounded-lg border bg-slate-100 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={t("network.moderationStats.revealImage", { name: attachment.fileName })}>
+                      <img src={url} alt="" loading="lazy" className="max-h-80 max-w-full scale-110 object-contain blur-xl" />
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/40 px-4 text-center text-sm font-medium">{t("network.moderationStats.showImage")}</span>
+                    </button>;
+                  if (attachment.kind === "VIDEO") return <video key={attachment.url} src={url} controls preload="metadata" className="max-h-80 w-full rounded-lg" />;
+                  return <a key={attachment.url} href={url} target="_blank" rel="noreferrer" download={attachment.fileName} className="flex items-center gap-3 rounded-lg border p-3 text-sm hover:border-primary hover:text-primary"><FileText className="h-5 w-5 shrink-0 text-primary" /><span className="min-w-0 flex-1 break-all">{attachment.fileName} <span className="text-muted-foreground">({formatFileSize(attachment.sizeBytes)})</span></span><Download className="h-4 w-4 shrink-0" /></a>;
+                })}
+              </div>}
+            </>}
             <p className="break-words text-sm"><strong>{t("network.reason")}</strong> · {selected.reason}</p>
             {selected.decision && <p className="text-sm text-muted-foreground">{t(`network.decisions.${selected.decision}`)} · {t("network.reviewer", { id: selected.reviewedBy })} · {formatDateTime(selected.reviewedAt, i18n.resolvedLanguage)}</p>}
           </div>}

@@ -330,6 +330,17 @@ export function ConversationThread({
     if (dropped.length) void handleUploadAttachment(dropped);
   };
 
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const images = Array.from(e.clipboardData.items)
+      .filter((item) => item.kind === "file" && item.type.toLowerCase().startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .filter((file): file is File => file !== null);
+    if (!images.length) return;
+    // Preserve accompanying text while sending images through the usual attachment checks.
+    if (!e.clipboardData.getData("text/plain")) e.preventDefault();
+    void handleUploadAttachment(images, "IMAGE");
+  };
+
   return (
     <>
       <section
@@ -750,6 +761,7 @@ export function ConversationThread({
                 disabled={action.isPending}
                 placeholder={t("network.writeMessage")}
                 onChange={(e) => setDraft(e.target.value)}
+                onPaste={handlePaste}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();

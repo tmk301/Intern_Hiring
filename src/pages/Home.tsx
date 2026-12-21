@@ -12,8 +12,7 @@ import { ArrowRight, Briefcase, Users, Award, Eye, MapPin, Heart } from "lucide-
 import { BusinessHeroBackground } from "@/components/home/BusinessHeroBackground";
 import { ProjectTeam } from "@/components/home/ProjectTeam";
 import { useAuth } from "@/context/AuthContext";
-import { isCandidateRole, isRecruiterRole } from "@/lib/roles";
-import { toast } from "sonner";
+import { isCandidateRole } from "@/lib/roles";
 import { companyApi, jobApi, type CompanyProfile, type PublicJobPost } from "@/lib/api";
 import { useFavoriteJobs } from "@/hooks/useFavoriteJobs";
 import { formatNumber } from "@/lib/formatters";
@@ -59,7 +58,15 @@ const Home: React.FC = () => {
     });
 
     const partnerList = approvedCompanies.filter((company) => company.logoUrl?.trim());
-    const canRequestRecruiterVerification = !isAuthenticated || isCandidateRole(user?.role);
+    const showPartnerCta = !isAuthenticated || isCandidateRole(user?.role);
+    const partnerCtaText = (key: "home.recruiterCtaTitle" | "home.recruiterCtaButton") => {
+        const fallback = t(key);
+        const value = uiText(key, fallback);
+        const legacyValues = key === "home.recruiterCtaTitle"
+            ? ["Bạn là nhà tuyển dụng? Hãy tiến hành xác thực với chúng tôi.", "Are you a recruiter? Verify with us to continue."]
+            : ["Yêu cầu xác thực", "Request verification", "Khám phá gói Đối tác", "Explore Partner plans"];
+        return legacyValues.includes(value.trim()) ? fallback : value;
+    };
     const paginatedFeaturedJobs = paginateItems(featuredJobs, featuredJobPage, featuredJobPageSize);
     const partnerRows: Array<{ partners: typeof partnerList; reverse: boolean }> = [];
     if (partnerList.length > 0) {
@@ -97,24 +104,7 @@ const Home: React.FC = () => {
         );
     };
 
-    const openEmployerRequestPage = () => {
-        if (!isAuthenticated) {
-            toast.error(t("home.employerRequest.loginRequired"));
-            navigate("/login");
-            return;
-        }
-
-        if (isRecruiterRole(user?.role)) {
-            navigate("/recruiter");
-            return;
-        }
-
-        if (!isCandidateRole(user?.role)) {
-            return;
-        }
-
-        navigate("/purchase?audience=RECRUITER");
-    };
+    const openPartnerPlans = () => navigate("/purchase?audience=RECRUITER");
 
     return (
         <div className="min-h-screen bg-background">
@@ -371,14 +361,14 @@ const Home: React.FC = () => {
             </section>}
 
             {/* CTA */}
-            {canRequestRecruiterVerification && homeContent.recruiterCtaVisible !== false && (
+            {showPartnerCta && homeContent.recruiterCtaVisible !== false && (
                 <section id="tuyen-dung" className="scroll-mt-16 py-16 hero-gradient">
                     <div className="container mx-auto px-4 text-center text-white">
                         <h2 className="text-3xl font-bold mb-4">
-                            {uiText("home.recruiterCtaTitle", t("home.recruiterCtaTitle"))}
+                            {partnerCtaText("home.recruiterCtaTitle")}
                         </h2>
                         <div className="flex justify-center mt-6">
-                            <Button variant="secondary" onClick={openEmployerRequestPage}>{uiText("home.recruiterCtaButton", t("home.recruiterCtaButton"))}</Button>
+                            <Button variant="outline" className="border border-white bg-white text-slate-900 hover:border-primary hover:bg-white hover:text-primary" onClick={openPartnerPlans}>{partnerCtaText("home.recruiterCtaButton")}</Button>
                         </div>
                     </div>
                 </section>

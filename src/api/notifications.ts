@@ -43,6 +43,13 @@ export const notificationApi = {
       headers: authHeaders(token),
     }),
 
+  markManyAsRead: (token: string, notificationIds: Array<string | number>) =>
+    apiRequest<{ message: string }>("/api/notifications/read-bulk", {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify(notificationIds.map((id) => Number(id)).filter((id) => Number.isFinite(id))),
+    }),
+
   delete: (token: string, notificationId: string | number) =>
     apiRequest<void>(`/api/notifications/${encodeURIComponent(String(notificationId))}`, {
       method: "DELETE",

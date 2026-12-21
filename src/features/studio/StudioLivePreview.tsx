@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   Briefcase,
   CalendarDays,
+  ClipboardCheck,
   EyeOff,
   FileText,
   Lock,
@@ -72,6 +73,13 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
   const workModeLabel = workModeOption?.labelKey ? t(workModeOption.labelKey) : workMode || "-";
   const expLabel = expOption?.labelKey ? t(expOption.labelKey) : experience || "-";
   const salaryLabel = salaryRange ? formatSalaryRangeLabel(salaryRange, currency || "VND", t) : "-";
+  const basicTags = [
+    { key: "type", value: jobType, label: jobTypeLabel },
+    { key: "mode", value: workMode, label: workModeLabel },
+    { key: "experience", value: experience, label: expLabel },
+    { key: "salary", value: salaryRange, label: salaryLabel },
+  ];
+  const basicTagClassName = "border-emerald-200 bg-emerald-50 text-emerald-700";
 
   return (
     <div className="flex min-h-full flex-col bg-[#F3F5F7] p-4 sm:p-5">
@@ -123,13 +131,13 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
               </div>
               <div className="flex flex-wrap gap-2 text-xs text-[#65758B]">
                 {location && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F5F7] px-2.5 py-1">
-                    <MapPin className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
+                  <span className="inline-flex min-w-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2463EB]" aria-hidden="true" />
                     <span className="max-w-[240px] truncate">{location}</span>
                   </span>
                 )}
                 {deadline && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F3F5F7] px-2.5 py-1">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700">
                     <CalendarDays className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
                     {deadline}
                   </span>
@@ -145,13 +153,15 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
                   />
                 )}
                 <SlaCommitmentBadge days={slaDays} />
-                {jobType && <Badge variant="secondary">{jobTypeLabel}</Badge>}
-                {workMode && <Badge variant="secondary">{workModeLabel}</Badge>}
-                {salaryRange && <Badge variant="secondary">{salaryLabel}</Badge>}
+                {basicTags.filter((tag) => tag.value).map((tag) => (
+                  <Badge key={tag.key} variant="outline" className={basicTagClassName}>{tag.label}</Badge>
+                ))}
               </div>
-              <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-5 text-[#65758B]">
-                {stripMarkdownToPlainText(description) || t("jobs.page.emptyDescription")}
-              </p>
+              {description.trim() && (
+                <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-5 text-[#65758B]">
+                  {stripMarkdownToPlainText(description)}
+                </p>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -161,6 +171,12 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
           <div className="hero-gradient rounded-xl p-5 text-white">
             <h3 className="text-xl font-bold">{title.trim() || t("jobs.page.untitled")}</h3>
             <p className="mt-1 text-sm text-blue-100">{companyName || "-"}</p>
+            {(location || deadline) && (
+              <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                {location && <span className="inline-flex min-w-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700"><MapPin className="h-3.5 w-3.5 shrink-0 text-[#2463EB]" aria-hidden="true" /><span className="max-w-[240px] truncate">{location}</span></span>}
+                {deadline && <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700"><CalendarDays className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />{deadline}</span>}
+              </div>
+            )}
             <div className="mt-3 flex flex-wrap gap-2">
               {isBlind && (
                 <BlindModeBadge
@@ -169,21 +185,21 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
                   variant="onDark"
                 />
               )}
-              {jobType && <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3] shadow-sm">{jobTypeLabel}</Badge>}
-              {workMode && <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3] shadow-sm">{workModeLabel}</Badge>}
-              {experience && <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3] shadow-sm">{expLabel}</Badge>}
+              <SlaCommitmentBadge days={slaDays} />
+              {basicTags.filter((tag) => tag.value).map((tag) => (
+                <Badge key={tag.key} variant="outline" className={basicTagClassName}>{tag.label}</Badge>
+              ))}
             </div>
           </div>
 
-          {evaluationFocusTags.length > 0 && (
             <Card className="border-[#E1E7EF] bg-white">
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm font-bold text-[#252D37]">
-                  <Briefcase className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+                  <ClipboardCheck className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
                   {t("hiringStudio.focusTagsTitle")}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="flex flex-wrap gap-1.5">
+              {evaluationFocusTags.length > 0 && <CardContent className="flex flex-wrap gap-1.5">
                 {evaluationFocusTags.map((tag) => (
                   <Badge
                     key={tag}
@@ -193,17 +209,22 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
                     {formatFocusTagLabel(tag, t)}
                   </Badge>
                 ))}
-              </CardContent>
+              </CardContent>}
             </Card>
-          )}
 
           <Card className="border-[#E1E7EF] bg-white">
-            <CardContent className="pt-5">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-sm font-bold text-[#252D37]">
+                <Briefcase className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+                {t("common.description")}
+              </CardTitle>
+            </CardHeader>
+            {description.trim() && <CardContent>
               <SafeMarkdownPreview
                 content={description}
-                emptyMessage={t("jobs.page.emptyDescription")}
+                emptyMessage=""
               />
-            </CardContent>
+            </CardContent>}
           </Card>
         </TabsContent>
 
@@ -224,7 +245,7 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
                   <span>{isBlind ? "CAND-8F4A2C" : t("hiringStudio.modes.STANDARD_CV.title")}</span>
                 </div>
                 {screeningMode === "BLIND_CV_WITH_VIVA" && (
-                  <Badge className="bg-[#21C45D] text-white">
+                  <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
                     <ShieldCheck className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
                     {t("viva.scoreLabel", { score: 91 })}
                   </Badge>

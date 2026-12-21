@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { BlindReviewTabEnd } from "@/features/recruiter/BlindReviewTabEnd";
+import { useBlindReviewProgress } from "@/features/recruiter/useBlindReviewProgress";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -94,6 +96,8 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
   const { t, i18n } = useTranslation();
   const translateRef = useRef(t);
   translateRef.current = t;
+  const reviewScrollRef = useRef<HTMLDivElement>(null);
+  const review = useBlindReviewProgress(open, token, application?.jobId ?? null, application?.id ?? null, Boolean(application?.blindReviewViewedAt), onBlindReviewViewed);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [data, setData] = useState<MicroTaskSubmissionRecruiterResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -113,11 +117,6 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
       .getApplicationSubmission(token, application.jobId, application.id)
       .then(async (response) => {
         if (!active) return;
-        if (response.isBlind && !response.unmasked) {
-          await recruiterApi.markBlindReviewViewed(token, application.jobId, application.id);
-          if (!active) return;
-          onBlindReviewViewed(application.jobId, application.id);
-        }
         setData(response);
       })
       .catch((error: unknown) => {
@@ -133,7 +132,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
     return () => {
       active = false;
     };
-  }, [application, open, reloadTick, token, onBlindReviewViewed]);
+  }, [application, open, reloadTick, token]);
 
   const effectiveStatus = data?.applicationStatus ?? application?.status;
   const effectiveIsBlind = data?.isBlind ?? Boolean(application?.isBlind);
@@ -206,7 +205,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
+        <div ref={reviewScrollRef} data-review-scroll className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
           {loading ? (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-sm text-muted-foreground">
               <Loader2 className="h-8 w-8 animate-spin text-[#2463EB]" />
@@ -282,7 +281,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
               )}
 
               {/* 3 Tabs: Submission & Rubric / 60s Follow-up / Authenticity & Timeline */}
-              <Tabs defaultValue="submission" className="w-full">
+              <Tabs defaultValue="submission" onValueChange={() => { if (reviewScrollRef.current) reviewScrollRef.current.scrollTop = 0; }} className="w-full">
                 <TabsList className="grid w-full grid-cols-1 gap-1 sm:grid-cols-3 h-auto p-1">
                   <TabsTrigger value="submission" className="group gap-1.5 whitespace-normal text-xs hover:bg-primary hover:text-white data-[state=active]:bg-primary data-[state=active]:text-white sm:text-sm">
                     <ClipboardCheck className="h-4 w-4 text-primary group-hover:text-white group-data-[state=active]:text-white" aria-hidden="true" />
@@ -346,6 +345,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                       </div>
                     )}
                   </div>
+                {data.isBlind && !data.unmasked && <BlindReviewTabEnd tab={1} onVisible={review.record} />}
                 </TabsContent>
 
                 {/* Tab 2: 60s Follow-up Defense */}
@@ -399,6 +399,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                       </div>
                     )}
                   </div>
+                {data.isBlind && !data.unmasked && <BlindReviewTabEnd tab={2} onVisible={review.record} />}
                 </TabsContent>
 
                 {/* Tab 3: Process Signals & Snapshot Timeline */}
@@ -557,12 +558,14 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                       </div>
                     )}
                   </div>
+                {data.isBlind && !data.unmasked && <BlindReviewTabEnd tab={3} onVisible={review.record} />}
                 </TabsContent>
               </Tabs>
             </>
           )}
         </div>
 
+        {data?.isBlind && !data.unmasked && !review.complete && <p className="border-t px-6 py-2 text-sm text-muted-foreground">{t("recruiter.applications.reviewAllTabs", { count: [1, 2, 4].filter((bit) => review.tabs & bit).length })}</p>}
         <DialogFooter className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t("common.close")}
@@ -574,7 +577,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                   type="button"
                   variant="outline"
                   className="border-red-200 text-red-700 hover:border-red-600 hover:bg-red-600 hover:text-white"
-                  disabled={actionBusy}
+                  disabled={actionBusy || (data.isBlind && !data.unmasked && !review.complete)}
                   onClick={() => onRequestReject(application)}
                 >
                   <XCircle className="mr-1.5 h-4 w-4" aria-hidden="true" />
@@ -585,7 +588,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                 <Button
                   type="button"
                   variant="cta"
-                  disabled={actionBusy}
+                  disabled={actionBusy || (data.isBlind && !data.unmasked && !review.complete)}
                   onClick={handleShortlistClick}
                 >
                   {actionBusy ? (
@@ -602,7 +605,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                 <Button
                   type="button"
                   className="bg-emerald-600 text-white hover:bg-emerald-700"
-                  disabled={actionBusy}
+                  disabled={actionBusy || (data.isBlind && !data.unmasked && !review.complete)}
                   onClick={handleAcceptClick}
                 >
                   {actionBusy ? (

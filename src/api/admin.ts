@@ -26,6 +26,9 @@ export type AdminJobPost = {
   description?: string;
   createdAt?: string;
   deletedAt?: string | null;
+  blindScreeningMode?: import("@/api/blindPassport").BlindScreeningMode | null;
+  blindModeEnabled?: boolean | null;
+  slaDays?: number | null;
 };
 
 export type AuditAction =

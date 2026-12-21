@@ -29,6 +29,10 @@ export type AiMicroTaskDraftResponse = {
 
 export type StudioTemplatePayload = {
   templateName: string;
+  title?: string | null;
+  experience?: string | null;
+  currency?: string | null;
+  salaryRange?: string | null;
   jobType?: string | null;
   workMode?: string | null;
   blindScreeningMode?: BlindScreeningMode;
@@ -40,6 +44,10 @@ export type StudioTemplatePayload = {
 export type StudioTemplateResponse = {
   id: number;
   templateName: string;
+  title: string | null;
+  experience: string | null;
+  currency: string | null;
+  salaryRange: string | null;
   jobType: string | null;
   workMode: string | null;
   blindScreeningMode: BlindScreeningMode;
@@ -351,8 +359,13 @@ export const recruiterApi = {
       },
     ),
 
-  markBlindReviewViewed: (token: string, jobId: string | number, applicationId: string | number) =>
-    apiRequest<void>(`/api/recruiter/jobs/${encodeURIComponent(String(jobId))}/applications/${encodeURIComponent(String(applicationId))}/blind-review-view`, {
+  getBlindReviewProgress: (token: string, jobId: string | number, applicationId: string | number) =>
+    apiRequest<number>(`/api/recruiter/jobs/${encodeURIComponent(String(jobId))}/applications/${encodeURIComponent(String(applicationId))}/blind-review-view`, {
+      headers: authHeaders(token),
+    }),
+
+  markBlindReviewViewed: (token: string, jobId: string | number, applicationId: string | number, tab: number) =>
+    apiRequest<number>(`/api/recruiter/jobs/${encodeURIComponent(String(jobId))}/applications/${encodeURIComponent(String(applicationId))}/blind-review-view?tab=${tab}`, {
       method: "POST",
       headers: authHeaders(token),
     }),

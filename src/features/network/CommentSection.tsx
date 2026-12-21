@@ -454,7 +454,7 @@ function CommentCard({
               aria-label={t("network.like")}
               onClick={() => onLike(comment)}
               className={cn(
-                "inline-flex h-7 items-center gap-1 rounded-full px-2 font-medium transition-colors hover:bg-primary hover:text-primary-foreground hover:[&_svg]:text-current",
+                "inline-flex h-7 items-center gap-1 rounded-full px-2 font-medium transition-colors hover:bg-red-600 hover:text-white hover:[&_svg]:fill-none hover:[&_svg]:text-white",
                 comment.liked ? "text-rose-600" : "text-muted-foreground",
               )}
             >
