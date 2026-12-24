@@ -2096,6 +2096,8 @@
     }
   },
   "viva": {
+    "gradingDetailsTitle": "Detailed scores for each question",
+    "inspectTurns": "View detailed scores & feedback",
     "sectionTitle": "Verified Work Proof Certificate (3-Minute AI Viva)",
     "sectionSubtitle": "Submit one real piece of work (GitHub repo, code module, or PDF/Markdown case study) and answer 3 adaptive 60-second questions in fullscreen mode.",
     "newProofButton": "Verify New Work Artifact",
@@ -2159,6 +2161,8 @@
     },
     "scoreLabel": "Authenticity Score: {{score}}/100",
     "deleteProof": "Delete certificate",
+    "deleteConfirmTitle": "Delete certificate?",
+    "deleteConfirmDescription": "Are you sure you want to delete the certificate “{{title}}”?",
     "deleteSuccess": "Authenticity certificate deleted.",
     "deleteError": "Cannot delete certificate (it may be attached to an open application).",
     "noVoiceNotice": "Privacy-first anonymity: 0 voice recording and 0 webcam capture — protecting gender and accent neutrality in Round 1."
@@ -2347,7 +2351,7 @@
     "upgradeMemberShort": "Upgrade to Member",
     "upgradeMemberPriceCta": "Unlock Member (30,000 VND/month)",
     "unlimitedProofsBadge": "Member • Unlimited certificates",
-    "freeProofQuotaBadge": "Official certificates: {{count}}/{{max}} (Free)",
+    "freeProofQuotaBadge": "Official certificates: {{count}}/{{max}}",
     "proofLimitReachedDesc": "Free accounts can hold up to 2 Verified Work Proof certificates. Delete an older certificate or upgrade to Member for unlimited proofs.",
     "mockVivaTitle": "Mock Viva Practice Mode (Member Perk)",
     "mockVivaDesc": "Practice 3 adaptive 60-second questions without counting against your official certificate limit.",
@@ -2427,8 +2431,6 @@
       "copiedWithCode": "Question and code excerpt copied to clipboard.",
       "contentOnlyGradingLabel": "Content-only grading (ignore paste & tab penalties)",
       "pauseAutoSubmitLabel": "Pause timer auto-submit",
-      "inspectorTitle": "Per-Turn Grading Inspector (TEST_MODE)",
-      "inspectTurns": "Inspect per-turn scores & observations",
       "rerunRepo": "Re-run on this repository"
     },
     "microTask": {

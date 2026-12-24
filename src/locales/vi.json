@@ -2095,6 +2095,8 @@
     }
   },
   "viva": {
+    "gradingDetailsTitle": "Chi tiết kết quả chấm điểm từng câu",
+    "inspectTurns": "Xem chi tiết điểm & nhận xét từng câu",
     "sectionTitle": "Chứng nhận xác thực dự án thực tế (3 phút)",
     "sectionSubtitle": "Nộp một sản phẩm thực tế (kho mã nguồn GitHub, đoạn mã hoặc bài phân tích PDF/Markdown) và trả lời 3 câu hỏi chuyên môn thích ứng (60 giây/câu) ở chế độ toàn màn hình.",
     "newProofButton": "Xác thực dự án mới",
@@ -2158,6 +2160,8 @@
     },
     "scoreLabel": "Điểm xác thực: {{score}}/100",
     "deleteProof": "Xóa chứng nhận",
+    "deleteConfirmTitle": "Xóa chứng nhận?",
+    "deleteConfirmDescription": "Bạn có chắc muốn xóa chứng nhận “{{title}}” không?",
     "deleteSuccess": "Đã xóa chứng nhận xác thực.",
     "deleteError": "Không thể xóa chứng nhận (có thể đang gắn vào đơn ứng tuyển đang mở).",
     "noVoiceNotice": "Đảm bảo khách quan ở Vòng 1: chỉ trả lời bằng văn bản, không thu âm giọng nói và không sử dụng camera."
@@ -2346,7 +2350,7 @@
     "upgradeMemberShort": "Nâng cấp Hội viên",
     "upgradeMemberPriceCta": "Mở khóa Hội viên (30.000đ/tháng)",
     "unlimitedProofsBadge": "Hội viên • Không giới hạn chứng nhận",
-    "freeProofQuotaBadge": "Chứng nhận chính thức: {{count}}/{{max}} (Miễn phí)",
+    "freeProofQuotaBadge": "Chứng nhận chính thức: {{count}}/{{max}}",
     "proofLimitReachedDesc": "Tài khoản miễn phí hỗ trợ tối đa 2 chứng nhận xác thực dự án. Bạn có thể xóa bớt chứng nhận cũ hoặc nâng cấp Hội viên để tạo không giới hạn.",
     "mockVivaTitle": "Chế độ luyện tập vấn đáp (Đặc quyền Hội viên)",
     "mockVivaDesc": "Luyện tập trả lời 3 câu hỏi chuyên môn (60 giây/câu) không tính vào giới hạn chứng nhận chính thức để làm quen trước khi xác thực thật.",
@@ -2426,8 +2430,6 @@
       "copiedWithCode": "Đã sao chép câu hỏi kèm đoạn mã tham chiếu.",
       "contentOnlyGradingLabel": "Chấm thuần nội dung (bỏ phạt dán & chuyển tab)",
       "pauseAutoSubmitLabel": "Tạm dừng tự nộp khi hết giờ",
-      "inspectorTitle": "Chi tiết kết quả chấm điểm từng câu (TEST_MODE)",
-      "inspectTurns": "Xem chi tiết điểm & nhận xét từng câu",
       "rerunRepo": "Chạy lại trên kho mã này"
     },
     "microTask": {

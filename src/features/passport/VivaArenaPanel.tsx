@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  ClipboardCheck,
   Code2,
   Copy,
   Crown,
@@ -30,6 +31,7 @@ import { useAuth } from "@/context/AuthContext";
 import { isUserMember } from "@/lib/api";
 import { useTestMode } from "@/hooks/useTestMode";
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { BackButton } from "@/components/ui/back-button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +46,7 @@ import {
   type ArtifactType,
   type AuthenticationVerdict,
   type WorkAuthenticityProof,
+  type WorkVivaTurn,
 } from "@/api/blindPassport";
 import { useCognitiveTypingTelemetry } from "./useCognitiveTypingTelemetry";
 import {
@@ -75,6 +78,40 @@ const verdictBadgeStyle = (verdict: AuthenticationVerdict | null) => {
       return "border-slate-200 bg-slate-50 text-slate-700";
   }
 };
+
+const scoreTextColor = (score: number) => {
+  if (score <= 20) return "text-red-600";
+  if (score <= 50) return "text-amber-700";
+  if (score <= 80) return "text-blue-600";
+  return "text-emerald-600";
+};
+
+const scoreBadgeColor = (score: number | null) => {
+  if (score == null) return "border-slate-200 bg-slate-50 text-slate-600";
+  if (score <= 20) return "border-red-200 bg-red-50 text-red-700";
+  if (score <= 50) return "border-amber-300 bg-amber-50 text-amber-700";
+  if (score <= 80) return "border-blue-200 bg-blue-50 text-blue-700";
+  return "border-emerald-200 bg-emerald-50 text-emerald-700";
+};
+
+function VivaTurnDetails({ turns, testMode }: { turns: WorkVivaTurn[]; testMode: boolean }) {
+  const { t } = useTranslation();
+  return <div className="space-y-2.5">
+    {turns.map((turn) => <div key={turn.turnNumber} className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold text-[#0F3EA3]">{t(`viva.dimensions.${turn.focusDimension}`)}</span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {testMode && <Badge variant="outline" className="font-mono text-[11px]">{turn.questionSource}</Badge>}
+          <Badge variant="outline" className={`font-mono text-[11px] ${scoreBadgeColor(turn.turnScore)}`}>{turn.turnScore == null ? "—" : `${turn.turnScore}/100`}</Badge>
+        </div>
+      </div>
+      <p className="whitespace-pre-wrap break-words text-slate-700"><strong className="text-[#252D37]">{t("cockpit.turnQuestionLabel")} </strong>{turn.questionText}</p>
+      <p className="whitespace-pre-wrap break-words rounded bg-white p-2 text-slate-700"><strong className="text-[#252D37]">{t("cockpit.turnAnswerLabel")} </strong>{turn.answerText || "—"}</p>
+      {turn.aiObservation && <p className="whitespace-pre-wrap break-words text-slate-600"><strong className="text-[#252D37]">{t("cockpit.turnObservationLabel")} </strong>{turn.aiObservation}</p>}
+      <p className="font-mono text-[11px] text-slate-500">{t("cockpit.turnTelemetrySummary", { score: turn.turnScore ?? "—", pasteChars: turn.pasteChars, tabSwitches: turn.tabSwitches })}</p>
+    </div>)}
+  </div>;
+}
 
 export function VivaArenaPanel({
   token,
@@ -111,6 +148,7 @@ export function VivaArenaPanel({
   const [submittingTurn, setSubmittingTurn] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState(60);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [proofToDelete, setProofToDelete] = useState<WorkAuthenticityProof | null>(null);
 
   const autoSubmittedTurnRef = useRef<string | null>(null);
 
@@ -273,6 +311,7 @@ export function VivaArenaPanel({
     setDeletingId(proofId);
     try {
       await blindPassportApi.deleteVivaProof(token, proofId);
+      setProofToDelete(null);
       toast.success(t("viva.deleteSuccess"));
       if (activeSession?.proofId === proofId) {
         setActiveSession(null);
@@ -586,20 +625,21 @@ export function VivaArenaPanel({
       )}
 
       {activeSession && activeSession.status === "COMPLETED" && (
-        <Card className="border-emerald-200 bg-emerald-50/40 shadow-sm">
+        <Card className="border-blue-200 bg-blue-50/40 shadow-sm">
           <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CardTitle className="flex items-center gap-2 text-lg text-[#252D37]">
-                  <Award className="h-5 w-5 text-emerald-600" />
+                  <Award className="h-5 w-5 text-primary" />
                   {localizeProofBlindTitle(activeSession.blindTitle, i18n.resolvedLanguage)}
                 </CardTitle>
-                <CardDescription className="mt-1">
-                  {t("viva.scoreLabel", { score: activeSession.authenticityScore ?? 0 })}
-                </CardDescription>
+                <Badge variant="outline" className={`mt-2 gap-1.5 ${scoreBadgeColor(activeSession.authenticityScore)}`}>
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {t("viva.scoreLabel", { score: activeSession.authenticityScore ?? "—" })}
+                </Badge>
               </div>
-              {activeSession.verdict && (
-                <Badge className={`inline-flex items-center gap-1.5 border ${verdictBadgeStyle(activeSession.verdict)}`}>
+              {activeSession.verdict && activeSession.verdict !== "SUSPICIOUS_ASSISTANCE" && activeSession.verdict !== "NEEDS_LIVE_CHECK" && (
+                <Badge variant="outline" className={`inline-flex items-center gap-1.5 border ${verdictBadgeStyle(activeSession.verdict)}`}>
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {t(`viva.verdicts.${activeSession.verdict}`)}
                 </Badge>
@@ -611,31 +651,32 @@ export function VivaArenaPanel({
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-lg border border-slate-200 bg-white p-3">
                   <div className="text-xs text-slate-500">{t("viva.axes.architecturalOwnership")}</div>
-                  <div className="mt-1 font-mono text-xl font-bold text-[#2463EB]">
+                  <div className={`mt-1 font-mono text-xl font-bold ${scoreTextColor(activeSession.scoreBreakdown.architecturalOwnership)}`}>
                     {activeSession.scoreBreakdown.architecturalOwnership}/100
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-200 bg-white p-3">
                   <div className="text-xs text-slate-500">{t("viva.axes.edgeCaseReasoning")}</div>
-                  <div className="mt-1 font-mono text-xl font-bold text-[#0F3EA3]">
+                  <div className={`mt-1 font-mono text-xl font-bold ${scoreTextColor(activeSession.scoreBreakdown.edgeCaseReasoning)}`}>
                     {activeSession.scoreBreakdown.edgeCaseReasoning}/100
                   </div>
                 </div>
                 <div className="rounded-lg border border-slate-200 bg-white p-3">
                   <div className="text-xs text-slate-500">{t("viva.axes.behavioralAuthenticity")}</div>
-                  <div className="mt-1 font-mono text-xl font-bold text-emerald-600">
+                  <div className={`mt-1 font-mono text-xl font-bold ${scoreTextColor(activeSession.scoreBreakdown.behavioralAuthenticity)}`}>
                     {activeSession.scoreBreakdown.behavioralAuthenticity}/100
                   </div>
                 </div>
               </div>
             )}
-            {activeSession.authenticityFlags && activeSession.authenticityFlags.length > 0 && (
+            {(activeSession.verdict === "SUSPICIOUS_ASSISTANCE" || activeSession.verdict === "NEEDS_LIVE_CHECK" || (activeSession.authenticityFlags && activeSession.authenticityFlags.length > 0)) && (
               <div className="flex flex-wrap gap-2">
-                {activeSession.authenticityFlags.map((flag) => (
+                {(activeSession.verdict === "SUSPICIOUS_ASSISTANCE" || activeSession.verdict === "NEEDS_LIVE_CHECK") && <Badge variant="outline" className="inline-flex items-center gap-1.5 border-amber-300 bg-amber-50 text-xs font-medium text-amber-700"><AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{t(`viva.verdicts.${activeSession.verdict}`)}</Badge>}
+                {activeSession.authenticityFlags?.map((flag) => (
                   <Badge
                     key={flag}
                     variant="outline"
-                    className="inline-flex items-center gap-1.5 border-amber-300 bg-[#E7B008]/20 text-xs font-medium text-[#252D37]"
+                    className="inline-flex items-center gap-1.5 border-amber-300 bg-amber-50 text-xs font-medium text-amber-700"
                   >
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" aria-hidden="true" />
                     {t(`viva.flags.${flag}`, { defaultValue: flag })}
@@ -643,55 +684,13 @@ export function VivaArenaPanel({
                 ))}
               </div>
             )}
-            {testMode && activeSession.turns && activeSession.turns.length > 0 && (
-              <div className="space-y-2.5 rounded-lg border border-amber-300 bg-white p-4">
+            {activeSession.turns && activeSession.turns.length > 0 && (
+              <div className="space-y-2.5 rounded-lg border border-blue-200 bg-white p-4">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#252D37]">
-                  <FlaskConical className="h-4 w-4 text-amber-700" aria-hidden="true" />
-                  <span>{t("testMode.viva.inspectorTitle")}</span>
+                  <ClipboardCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <span>{t("viva.gradingDetailsTitle")}</span>
                 </div>
-                <div className="space-y-2.5">
-                  {activeSession.turns.map((turn) => (
-                    <div
-                      key={turn.turnNumber}
-                      className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[#0F3EA3]">
-                          {t(`viva.dimensions.${turn.focusDimension}`)}
-                        </span>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge variant="outline" className="font-mono text-[11px]">
-                            {turn.questionSource}
-                          </Badge>
-                          <Badge className="bg-[#2463EB] font-mono text-[11px] text-white">
-                            {turn.turnScore ?? 0}/100
-                          </Badge>
-                        </div>
-                      </div>
-                      <p className="text-slate-700">
-                        <strong className="text-[#252D37]">{t("cockpit.turnQuestionLabel")} </strong>
-                        {turn.questionText}
-                      </p>
-                      <p className="rounded bg-white p-2 text-slate-700">
-                        <strong className="text-[#252D37]">{t("cockpit.turnAnswerLabel")} </strong>
-                        {turn.answerText || "—"}
-                      </p>
-                      {turn.aiObservation && (
-                        <p className="text-slate-600">
-                          <strong className="text-[#252D37]">{t("cockpit.turnObservationLabel")} </strong>
-                          {turn.aiObservation}
-                        </p>
-                      )}
-                      <p className="font-mono text-[11px] text-slate-500">
-                        {t("cockpit.turnTelemetrySummary", {
-                          score: turn.turnScore ?? 0,
-                          pasteChars: turn.pasteChars,
-                          tabSwitches: turn.tabSwitches,
-                        })}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+                <VivaTurnDetails turns={activeSession.turns} testMode={testMode} />
               </div>
             )}
             <div className="flex flex-wrap justify-end gap-2">
@@ -700,7 +699,7 @@ export function VivaArenaPanel({
                   type="button"
                   variant="outline"
                   onClick={() => handleRerunRepo(activeSession.originalUrl!)}
-                  className="w-auto border-amber-400 bg-[#E7B008]/20 px-4 text-[#252D37] hover:bg-[#E7B008]/35"
+                  className="w-auto border-amber-400 bg-white px-4 text-amber-700 hover:border-amber-400 hover:bg-amber-400 hover:text-slate-950"
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden="true" />
                   {t("testMode.viva.rerunRepo")}
@@ -724,13 +723,13 @@ export function VivaArenaPanel({
               </CardTitle>
               <Badge
                 variant="outline"
-                className={
+                className={`px-3 py-1 text-sm ${
                   isMember
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                     : "border-slate-200 bg-slate-50 text-slate-700"
-                }
+                }`}
               >
-                <Crown className="mr-1 h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+                <Award className={`mr-1.5 h-4 w-4 ${isMember ? "text-emerald-600" : "text-primary"}`} aria-hidden="true" />
                 {isMember
                   ? t("memberPerks.unlimitedProofsBadge")
                   : t("memberPerks.freeProofQuotaBadge", { count: officialProofCount, max: 2 })}
@@ -739,8 +738,8 @@ export function VivaArenaPanel({
             <CardDescription>{t("viva.sectionSubtitle")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50/50 px-3.5 py-2.5">
-              <div className="space-y-0.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50/50 px-4 py-3">
+              <div className="min-w-0 flex-1 basis-64 space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F3EA3]">
                   {isMember ? (
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -762,24 +761,29 @@ export function VivaArenaPanel({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="w-auto border-[#2463EB]/30 bg-white px-3 text-xs text-[#0F3EA3] hover:bg-blue-50"
+                  className="group/upgrade w-auto border-blue-200 bg-white px-3 text-xs text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white"
                   onClick={() => navigate("/purchase")}
                 >
-                  <Crown className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
+                  <Crown className="h-3.5 w-3.5 text-amber-700 group-hover/upgrade:!text-white" aria-hidden="true" />
                   {t("memberPerks.upgradeMemberShort")}
                 </Button>
               )}
             </div>
 
             {reachedFreeProofLimit && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E7B008] bg-[#E7B008]/20 px-3.5 py-2.5 text-xs text-[#252D37]">
-                <span>{t("memberPerks.proofLimitReachedDesc")}</span>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+                <div className="flex min-w-0 flex-1 basis-64 items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                  <span className="leading-5">{t("memberPerks.proofLimitReachedDesc")}</span>
+                </div>
                 <Button
                   type="button"
                   size="sm"
-                  className="w-auto bg-[#2463EB] px-3.5 text-white hover:bg-[#0F3EA3]"
+                  variant="outline"
+                  className="group/upgrade w-auto border-blue-200 bg-white px-3 text-xs text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white"
                   onClick={() => navigate("/purchase")}
                 >
+                  <Crown className="h-3.5 w-3.5 text-amber-700 group-hover/upgrade:!text-white" aria-hidden="true" />
                   {t("memberPerks.upgradeMemberShort")}
                 </Button>
               </div>
@@ -969,29 +973,13 @@ export function VivaArenaPanel({
                         {t(`viva.verdicts.${proof.verdict}`)}
                       </Badge>
                     )}
-                    {testMode && proof.turns && proof.turns.length > 0 && (
+                    {proof.turns && proof.turns.length > 0 && (
                       <details className="group rounded-lg border border-blue-200 bg-blue-50/50 p-3 text-xs">
                         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-[#0F3EA3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
-                          <span>{t("testMode.viva.inspectTurns")}</span>
+                          <span>{t("viva.inspectTurns")}</span>
                           <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
                         </summary>
-                        <div className="mt-2 space-y-2">
-                          {proof.turns.map((turn) => (
-                            <div key={turn.turnNumber} className="space-y-1 rounded border border-slate-200 bg-white p-2">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-semibold text-[#0F3EA3]">
-                                  {t("viva.turnProgress", { current: turn.turnNumber, total: proof.totalTurns })}
-                                </span>
-                                <span className="font-mono font-bold text-[#2463EB]">
-                                  {turn.turnScore ?? 0}/100
-                                </span>
-                              </div>
-                              {turn.aiObservation && (
-                                <p className="text-[11px] text-slate-600">{turn.aiObservation}</p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
+                        <div className="mt-2"><VivaTurnDetails turns={proof.turns} testMode={testMode} /></div>
                       </details>
                     )}
                   </div>
@@ -1002,7 +990,7 @@ export function VivaArenaPanel({
                         variant="outline"
                         size="sm"
                         onClick={() => handleRerunRepo(proof.originalUrl!)}
-                        className="w-auto border-blue-200 px-3 text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white"
+                        className="w-auto border-amber-400 bg-white px-3 text-amber-700 hover:border-amber-400 hover:bg-amber-400 hover:text-slate-950"
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         {t("testMode.viva.rerunRepo")}
@@ -1011,8 +999,8 @@ export function VivaArenaPanel({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => void handleDeleteProof(proof.proofId)}
-                      disabled={deletingId === proof.proofId}
+                      onClick={() => setProofToDelete(proof)}
+                      disabled={deletingId !== null}
                       className="w-auto border-red-200 px-3 text-red-600 hover:border-red-600 hover:bg-red-600 hover:text-white"
                     >
                       {deletingId === proof.proofId ? (
@@ -1029,6 +1017,21 @@ export function VivaArenaPanel({
           )}
         </CardContent>
       </Card>
+      <AlertDialog open={proofToDelete !== null} onOpenChange={(open) => { if (!open && deletingId === null) setProofToDelete(null); }}>
+        <AlertDialogContent className="max-w-lg">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("viva.deleteConfirmTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("viva.deleteConfirmDescription", { title: proofToDelete ? localizeProofBlindTitle(proofToDelete.blindTitle, i18n.resolvedLanguage) : "" })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletingId !== null}>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction className="bg-red-600 text-white hover:bg-red-700" disabled={deletingId !== null} onClick={(event) => { event.preventDefault(); if (proofToDelete && deletingId === null) void handleDeleteProof(proofToDelete.proofId); }}>
+              {deletingId !== null ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
+              {t("viva.deleteProof")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
