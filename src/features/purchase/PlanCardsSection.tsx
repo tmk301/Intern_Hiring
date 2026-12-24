@@ -220,7 +220,7 @@ export const PlanCardsSection = ({
                   key={plan.id}
                 >
                   <div className="mb-[21px] flex items-center justify-between gap-4">
-                    <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-primary/5 text-primary [&>svg]:size-[23px] group-data-[featured=true]/plan:bg-white/10 group-data-[featured=true]/plan:text-accent-light">
+                    <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-primary/5 text-primary [&>svg]:size-[23px] group-data-[featured=true]/plan:bg-primary-foreground/10 group-data-[featured=true]/plan:text-accent-light">
                       {isPartnerAudience ? (
                         <Building2 className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
                       ) : featured ? (
@@ -229,7 +229,7 @@ export const PlanCardsSection = ({
                         <CalendarDays className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
                       )}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-primary px-[9px] py-[5px] text-[11px] font-semibold text-white [&>svg]:size-[13px] group-data-[featured=true]/plan:bg-accent-light group-data-[featured=true]/plan:text-foreground">
+                    <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-primary px-[9px] py-[5px] text-[11px] font-semibold text-white [&>svg]:size-[13px] group-data-[featured=true]/plan:bg-accent-light group-data-[featured=true]/plan:text-accent-foreground">
                       {featured ? (
                         <>
                           <Sparkles className="size-5 shrink-0 stroke-[1.8]" aria-hidden="true" />
@@ -266,7 +266,7 @@ export const PlanCardsSection = ({
                   <div className="mt-2.5 flex min-h-[30px] flex-wrap items-center gap-2 text-xs text-muted-foreground group-data-[featured=true]/plan:text-blue-100">
                     {featured && savings > 0 ? (
                       <>
-                        <span className="rounded border border-white/15 bg-white/10 px-[7px] py-[3px] text-[11px] font-semibold text-accent-light">
+                        <span className="rounded border border-white/15 bg-primary-foreground/10 px-[7px] py-[3px] text-[11px] font-semibold text-accent-light">
                           {t("savePercent", { percent: savingsPercent })}
                         </span>
                         <span>
@@ -279,7 +279,7 @@ export const PlanCardsSection = ({
                       <span>{t("onePayment", { count: plan.durationDays })}</span>
                     )}
                   </div>
-                  <div className="mb-5 mt-6 h-px bg-border group-data-[featured=true]/plan:bg-white/20" />
+                  <div className="mb-5 mt-6 h-px bg-border group-data-[featured=true]/plan:bg-primary-foreground/20" />
                   <p className="mb-[15px] text-[13px] font-semibold">
                     {t(isPartnerAudience ? "partnerIncluded" : "included")}
                   </p>

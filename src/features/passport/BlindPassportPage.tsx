@@ -52,14 +52,14 @@ export default function BlindPassportPage() {
   if (!token || !user) return null;
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] py-8">
+    <div className="min-h-screen bg-page py-8">
       <div className="container mx-auto max-w-6xl space-y-6 px-4">
         <div className="space-y-3">
           <BackButton onClick={() => navigate(-1)} label={t("common.back")} />
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
-              <h1 className="flex items-center gap-2.5 text-2xl font-bold text-[#252D37] sm:text-3xl">
-                <ShieldCheck className="h-7 w-7 text-[#2463EB]" />
+              <h1 className="flex items-center gap-2.5 text-2xl font-bold text-foreground sm:text-3xl">
+                <ShieldCheck className="h-7 w-7 text-primary" />
                 {t("blindPassport.pageTitle")}
               </h1>
               <p className="max-w-3xl text-sm text-slate-600">
@@ -70,7 +70,7 @@ export default function BlindPassportPage() {
         </div>
 
         {returnJobId && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-[#0F3EA3]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-primary-dark">
             <span>{t("blindPassport.returnJobBanner")}</span>
             <BackButton onClick={() => navigate(`/jobs/${encodeURIComponent(returnJobId)}`)} label={t("blindPassport.returnJobButton")} />
           </div>
@@ -78,7 +78,7 @@ export default function BlindPassportPage() {
 
         {loading ? (
           <div className="flex items-center justify-center py-16 text-slate-500">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#2463EB]" />
+            <Loader2 className="mr-2 h-5 w-5 animate-spin text-primary" />
           </div>
         ) : (
           <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">

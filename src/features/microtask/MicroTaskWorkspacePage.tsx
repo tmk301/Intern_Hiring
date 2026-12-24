@@ -398,7 +398,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <BackButton onClick={() => navigate(`/jobs/${job.id}`)} label={t("microTask.intro.backToJob")} onDark className="-ml-2" />
-                <Badge variant="outline" className="border-white/40 bg-white text-[#0F3EA3]">
+                <Badge variant="outline" className="border-white/40 bg-white text-primary-dark">
                   <ShieldCheck className="mr-1 h-3.5 w-3.5" />
                   {session?.anonymousCode
                     ? t("blindMode.badge.anonymousCode", { code: session.anonymousCode })
@@ -417,7 +417,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-3">
                 <div
                   role="status"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-medium text-white"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-primary-foreground/10 px-3 py-1.5 text-xs font-medium text-white"
                 >
                   {autosaveState === "saving" ? (
                     <>
@@ -450,8 +450,8 @@ const MicroTaskWorkspacePage: React.FC = () => {
                     isTimerDanger
                       ? "border-red-300 bg-red-50 text-red-700"
                       : isTimerWarning
-                        ? "border-[#E7B008] bg-[#F8CB44] text-[#252D37]"
-                        : "border-white/30 bg-white text-[#0F3EA3]",
+                        ? "border-[#E7B008] bg-[#F8CB44] text-accent-foreground"
+                        : "border-white/30 bg-white text-primary-dark",
                   )}
                 >
                   <Clock className="h-4 w-4" />
@@ -476,7 +476,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
                   variant="outline"
                   disabled={isResettingApp}
                   onClick={() => void handleResetApplicationForTest()}
-                  className="w-auto border-amber-400 bg-[#E7B008]/20 px-4 text-[#252D37] hover:bg-[#E7B008]/35"
+                  className="w-auto border-amber-400 bg-[#E7B008]/20 px-4 text-foreground hover:bg-[#E7B008]/35"
                 >
                   {isResettingApp ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -504,7 +504,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
                 {t("microTask.intro.subtitle")}
               </CardDescription>
               <div className="flex flex-wrap gap-2 pt-2">
-                <Badge variant="outline" className="border-primary/30 bg-primary/10 text-[#0F3EA3]">
+                <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary-dark">
                   <Clock className="mr-1.5 h-3.5 w-3.5" />
                   {t("blindMode.jobDetail.durationLabel", { minutes: durationMinutes })}
                 </Badge>
@@ -583,7 +583,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
         ) : stage === "IN_PROGRESS" && session ? (
           <div className="space-y-4">
             {testMode && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-[#E7B008]/15 px-4 py-3 text-xs text-[#252D37]">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-[#E7B008]/15 px-4 py-3 text-xs text-foreground">
                 <div className="flex flex-wrap items-center gap-4">
                   <span className="inline-flex items-center gap-1.5 font-semibold">
                     <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -609,7 +609,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
                   size="sm"
                   variant="outline"
                   onClick={() => void handleCopyPrompt()}
-                  className="h-7 w-auto border-amber-400 bg-white px-2.5 text-xs text-[#252D37] hover:bg-amber-50"
+                  className="h-7 w-auto border-amber-400 bg-white px-2.5 text-xs text-foreground hover:bg-amber-50"
                 >
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   {t("testMode.microTask.copyPrompt")}
@@ -725,7 +725,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
                   <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     {t("microTask.completed.anonymousCodeLabel")}
                   </div>
-                  <div className="mt-1 font-mono text-lg font-bold text-[#0F3EA3]">
+                  <div className="mt-1 font-mono text-lg font-bold text-primary-dark">
                     {completedResult.anonymousCode}
                   </div>
                 </div>
@@ -745,7 +745,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
               </div>
 
               {completedResult.defenseMissed && (
-                <div className="flex items-start gap-2.5 rounded-xl border border-[#E7B008] bg-[#E7B008]/20 p-4 text-left text-sm text-[#252D37]">
+                <div className="flex items-start gap-2.5 rounded-xl border border-[#E7B008] bg-[#E7B008]/20 p-4 text-left text-sm text-foreground">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{t("microTask.completed.defenseMissedNote")}</span>
                 </div>
@@ -759,7 +759,7 @@ const MicroTaskWorkspacePage: React.FC = () => {
                     size="lg"
                     disabled={isResettingApp}
                     onClick={() => void handleResetApplicationForTest()}
-                    className="w-auto border-amber-400 bg-[#E7B008]/20 px-4 text-[#252D37] hover:bg-[#E7B008]/35"
+                    className="w-auto border-amber-400 bg-[#E7B008]/20 px-4 text-foreground hover:bg-[#E7B008]/35"
                   >
                     {isResettingApp ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

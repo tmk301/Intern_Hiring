@@ -2,6 +2,17 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Match the ThemeProvider before the app bundle and stylesheet load.
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem("internhiring-theme"); } catch {}
+        const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      })();
+    </script>
+    <style>html.dark { background: hsl(var(--background, 219 52% 10%)); }</style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>InternHiring</title>
     <meta name="description" content="InternHiring - Portal for Intern Recruitment" />

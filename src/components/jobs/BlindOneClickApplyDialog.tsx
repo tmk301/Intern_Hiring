@@ -153,8 +153,8 @@ export function BlindOneClickApplyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="grid-cols-[minmax(0,1fr)] overflow-x-hidden max-w-xl">
         <DialogHeader className="min-w-0 pr-7">
-          <DialogTitle className="flex items-start gap-2 text-left text-lg leading-snug text-[#252D37]">
-            <ShieldCheck className="h-5 w-5 shrink-0 text-[#2463EB]" />
+          <DialogTitle className="flex items-start gap-2 text-left text-lg leading-snug text-foreground">
+            <ShieldCheck className="h-5 w-5 shrink-0 text-primary" />
             {t("blindPassport.oneClick.dialogTitle")}
           </DialogTitle>
           <DialogDescription className="break-words [overflow-wrap:anywhere]">
@@ -164,13 +164,13 @@ export function BlindOneClickApplyDialog({
 
         {loading ? (
           <div className="flex items-center justify-center py-10 text-slate-500">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#2463EB]" />
+            <Loader2 className="mr-2 h-5 w-5 animate-spin text-primary" />
           </div>
         ) : (
           <div className="min-w-0 space-y-4">
             <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-medium text-[#252D37]">
+                <div className="font-medium text-foreground">
                   {t("blindPassport.oneClick.stepBlindCv")}
                 </div>
                 {hasBlindCv ? (
@@ -211,14 +211,14 @@ export function BlindOneClickApplyDialog({
 
             <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-medium text-[#252D37]">
+                <div className="font-medium text-foreground">
                   {t("blindPassport.oneClick.stepViva")}
                 </div>
                 <Badge
                   variant="outline"
                   className={
                     vivaRequired
-                      ? "border-blue-200 bg-blue-50 text-[#0F3EA3]"
+                      ? "border-blue-200 bg-blue-50 text-primary-dark"
                       : "border-slate-200 bg-white text-slate-600"
                   }
                 >
@@ -245,12 +245,12 @@ export function BlindOneClickApplyDialog({
                           }
                           className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors ${
                             selected
-                              ? "border-[#2463EB] bg-blue-50 text-[#0F3EA3]"
+                              ? "border-[#2463EB] bg-blue-50 text-primary-dark"
                               : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                           }`}
                         >
                           <span className="flex min-w-0 flex-1 items-start gap-2">
-                            <Award className="mt-0.5 h-4 w-4 shrink-0 text-[#2463EB]" />
+                            <Award className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                             <span className="min-w-0 break-words font-medium [overflow-wrap:anywhere]">
                               {localizeProofBlindTitle(proof.blindTitle, i18n.resolvedLanguage)}
                             </span>
@@ -283,11 +283,11 @@ export function BlindOneClickApplyDialog({
             {hasBlindCv && (
               <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-sm font-semibold text-[#0F3EA3]">
+                  <div className="flex items-center gap-1.5 text-sm font-semibold text-primary-dark">
                     {isMember ? (
-                      <Sparkles className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+                      <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
                     ) : (
-                      <Lock className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+                      <Lock className="h-4 w-4 text-primary" aria-hidden="true" />
                     )}
                     <span>{t("memberPerks.fitCheckTitle")}</span>
                   </div>
@@ -304,7 +304,7 @@ export function BlindOneClickApplyDialog({
                           variant="outline"
                           onClick={() => void handleRunFitCheck()}
                           disabled={checkingFit}
-                          className="h-auto w-auto max-w-full whitespace-normal border-[#2463EB]/30 bg-white px-3.5 py-2 text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white"
+                          className="h-auto w-auto max-w-full whitespace-normal border-[#2463EB]/30 bg-white px-3.5 py-2 text-primary-dark hover:border-primary hover:bg-primary hover:text-white"
                         >
                           {checkingFit ? (
                             <>
@@ -322,8 +322,8 @@ export function BlindOneClickApplyDialog({
                     ) : (
                       <div className="space-y-2.5">
                         <div className="flex items-center justify-between text-xs font-semibold">
-                          <span className="text-[#252D37]">{t("memberPerks.fitScoreLabel")}</span>
-                          <span className="font-mono text-sm text-[#2463EB]">
+                          <span className="text-foreground">{t("memberPerks.fitScoreLabel")}</span>
+                          <span className="font-mono text-sm text-primary">
                             {fitResult.matchScore}%
                           </span>
                         </div>
@@ -384,7 +384,7 @@ export function BlindOneClickApplyDialog({
               </div>
             )}
 
-            <div className="flex items-start gap-2 rounded-md border border-blue-100 bg-blue-50/60 px-3 py-2 text-xs text-[#0F3EA3]">
+            <div className="flex items-start gap-2 rounded-md border border-blue-100 bg-blue-50/60 px-3 py-2 text-xs text-primary-dark">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{t("blindPassport.oneClick.zeroLeakFooter")}</span>
             </div>

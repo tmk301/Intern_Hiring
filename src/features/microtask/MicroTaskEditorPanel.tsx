@@ -58,7 +58,7 @@ function renderInlineMarkdown(text: string, keyPrefix: string, depth = 0): React
       nodes.push(
         <code
           key={key}
-          className="rounded border border-slate-200/80 bg-slate-100 px-1.5 py-0.5 font-mono text-[0.85em] text-[#0F3EA3]"
+          className="rounded border border-slate-200/80 bg-slate-100 px-1.5 py-0.5 font-mono text-[0.85em] text-primary-dark"
         >
           {match[1]}
         </code>,
@@ -89,7 +89,7 @@ function renderInlineMarkdown(text: string, keyPrefix: string, depth = 0): React
           href={match[7]}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium text-[#2463EB] underline hover:text-[#0F3EA3]"
+          className="font-medium text-primary underline hover:text-primary-dark"
         >
           {renderInlineMarkdown(match[6], `${key}-a`, depth + 1)}
         </a>,
@@ -351,7 +351,7 @@ export const MicroTaskEditorPanel: React.FC<MicroTaskEditorPanelProps> = ({
           {t("microTask.workspace.editorHeading")}
         </span>
         {isCodeEditor && codeLanguage && (
-          <Badge variant="outline" className="border-primary/30 bg-primary/10 font-mono text-xs text-[#0F3EA3]">
+          <Badge variant="outline" className="border-primary/30 bg-primary/10 font-mono text-xs text-primary-dark">
             {codeLanguage}
           </Badge>
         )}
@@ -410,13 +410,13 @@ export const MicroTaskEditorPanel: React.FC<MicroTaskEditorPanelProps> = ({
             <TabsList className="h-8 border border-slate-200 bg-slate-200/75 p-0.5">
               <TabsTrigger
                 value="write"
-                className="text-xs data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#0F3EA3] data-[state=active]:shadow-sm"
+                className="text-xs data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-primary-dark data-[state=active]:shadow-sm"
               >
                 {t("microTask.workspace.writeTab")}
               </TabsTrigger>
               <TabsTrigger
                 value="preview"
-                className="text-xs data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-[#0F3EA3] data-[state=active]:shadow-sm"
+                className="text-xs data-[state=active]:bg-white data-[state=active]:font-semibold data-[state=active]:text-primary-dark data-[state=active]:shadow-sm"
               >
                 {t("microTask.workspace.previewTab")}
               </TabsTrigger>

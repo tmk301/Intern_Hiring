@@ -14,6 +14,7 @@ export function CompanyLogo({
 }) {
   const { t } = useTranslation();
   const partnerLabel = t("nav.partnerBadgeLabel");
+  const hasLogo = isSafeImageUrl(url);
 
   return (
     <span
@@ -26,8 +27,8 @@ export function CompanyLogo({
       )}
       title={isPartner ? partnerLabel : undefined}
     >
-      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-lg bg-white p-1">
-        {isSafeImageUrl(url) ? (
+      <span className={cn("flex h-full w-full items-center justify-center overflow-hidden rounded-lg p-1", hasLogo ? "bg-primary-foreground" : "bg-card")}>
+        {hasLogo ? (
           <img className="h-full w-full object-contain" src={url} alt="" />
         ) : (
           <Building2 className={cn("text-primary", size === "lg" ? "h-10 w-10" : "h-6 w-6")} aria-hidden="true" />

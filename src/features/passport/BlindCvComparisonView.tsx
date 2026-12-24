@@ -132,8 +132,8 @@ export function BlindCvComparisonView({
         <CardHeader className="pb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <CardTitle className="flex items-center gap-2 text-lg text-[#252D37]">
-                <ShieldCheck className="h-5 w-5 text-[#2463EB]" />
+              <CardTitle className="flex items-center gap-2 text-lg text-foreground">
+                <ShieldCheck className="h-5 w-5 text-primary" />
                 {t("blindPassport.sourceSectionTitle")}
               </CardTitle>
               <CardDescription className="mt-1">
@@ -194,7 +194,7 @@ export function BlindCvComparisonView({
               }`}
             >
               <span className="flex items-center gap-2 truncate">
-                <Upload className="h-4 w-4 shrink-0 text-[#2463EB]" />
+                <Upload className="h-4 w-4 shrink-0 text-primary" />
                 <span className="truncate">
                   {uploadedFile ? uploadedFile.name : t("blindPassport.uploadNewPdf")}
                 </span>
@@ -215,7 +215,7 @@ export function BlindCvComparisonView({
                 <button
                   type="button"
                   onClick={() => navigate("/profile")}
-                  className="font-semibold text-[#2463EB] hover:underline"
+                  className="font-semibold text-primary hover:underline"
                 >
                   {t("blindPassport.manageProfileCvsLink")}
                 </button>
@@ -253,8 +253,8 @@ export function BlindCvComparisonView({
         <div className="grid gap-6 lg:grid-cols-12">
           <Card className="border-slate-200 bg-white shadow-sm lg:col-span-5">
             <CardHeader className="border-b border-slate-100 pb-4">
-              <CardTitle className="flex items-start gap-2 text-base leading-snug text-[#252D37]">
-                <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2463EB]" />
+              <CardTitle className="flex items-start gap-2 text-base leading-snug text-foreground">
+                <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 {t("blindPassport.leftColumnTitle")}
               </CardTitle>
               <CardDescription className="break-all">
@@ -268,7 +268,7 @@ export function BlindCvComparisonView({
                   className="min-w-0 rounded-xl border border-slate-200 bg-slate-50/70 p-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-                    <span className="min-w-0 flex-1 basis-44 text-sm font-medium leading-5 text-[#252D37]">
+                    <span className="min-w-0 flex-1 basis-44 text-sm font-medium leading-5 text-foreground">
                       {categoryLabel(item.category)}
                     </span>
                     <Badge
@@ -304,11 +304,11 @@ export function BlindCvComparisonView({
           <Card className="border-blue-200 bg-white shadow-sm lg:col-span-7">
             <CardHeader className="border-b border-blue-100 bg-blue-50/40 pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2 text-base text-[#0F3EA3]">
+                <CardTitle className="flex items-center gap-2 text-base text-primary-dark">
                   <FileText className="h-4 w-4" />
                   {t("blindPassport.rightColumnTitle")}
                 </CardTitle>
-                <Badge className="inline-flex items-center gap-1 border border-blue-200 bg-white text-[#0F3EA3]">
+                <Badge className="inline-flex items-center gap-1 border border-blue-200 bg-white text-primary-dark">
                   <Cpu className="h-3.5 w-3.5" />
                   {localizeHeadlineRole(activeBlindCv.headlineRole, t)}
                 </Badge>
@@ -336,7 +336,7 @@ export function BlindCvComparisonView({
                       <Badge
                         key={skill}
                         variant="secondary"
-                        className="border border-blue-100 bg-blue-50 text-[#0F3EA3]"
+                        className="border border-blue-100 bg-blue-50 text-primary-dark"
                       >
                         {skill}
                       </Badge>
@@ -348,7 +348,7 @@ export function BlindCvComparisonView({
               {activeBlindCv.projects.length > 0 && (
                 <section className="space-y-3">
                   <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    <FolderGit2 className="h-3.5 w-3.5 text-[#2463EB]" />
+                    <FolderGit2 className="h-3.5 w-3.5 text-primary" />
                     {t("blindPassport.cvSections.projects")}
                   </h4>
                   <div className="space-y-3">
@@ -358,13 +358,13 @@ export function BlindCvComparisonView({
                         className="rounded-lg border border-slate-200 p-3.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="font-medium text-[#252D37]">{project.title}</div>
+                          <div className="font-medium text-foreground">{project.title}</div>
                           {project.duration && (
                             <span className="text-xs text-slate-500">{project.duration}</span>
                           )}
                         </div>
                         {project.role && (
-                          <p className="mt-0.5 text-xs font-medium text-[#2463EB]">{project.role}</p>
+                          <p className="mt-0.5 text-xs font-medium text-primary">{project.role}</p>
                         )}
                         {project.techStack.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1">
@@ -394,7 +394,7 @@ export function BlindCvComparisonView({
               {activeBlindCv.experience.length > 0 && (
                 <section className="space-y-3">
                   <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    <Briefcase className="h-3.5 w-3.5 text-[#2463EB]" />
+                    <Briefcase className="h-3.5 w-3.5 text-primary" />
                     {t("blindPassport.cvSections.experience")}
                   </h4>
                   <div className="space-y-3">
@@ -404,7 +404,7 @@ export function BlindCvComparisonView({
                         className="rounded-lg border border-slate-200 p-3.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="font-medium text-[#252D37]">{exp.role}</div>
+                          <div className="font-medium text-foreground">{exp.role}</div>
                           {exp.duration && (
                             <span className="text-xs text-slate-500">{exp.duration}</span>
                           )}
@@ -428,7 +428,7 @@ export function BlindCvComparisonView({
               {activeBlindCv.achievements.length > 0 && (
                 <section className="space-y-2">
                   <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    <Trophy className="h-3.5 w-3.5 text-[#2463EB]" />
+                    <Trophy className="h-3.5 w-3.5 text-primary" />
                     {t("blindPassport.cvSections.achievements")}
                   </h4>
                   <ul className="list-disc space-y-1 pl-4 text-sm text-slate-700">
@@ -442,7 +442,7 @@ export function BlindCvComparisonView({
               {activeBlindCv.spokenLanguages.length > 0 && (
                 <section className="space-y-2">
                   <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    <Globe className="h-3.5 w-3.5 text-[#2463EB]" />
+                    <Globe className="h-3.5 w-3.5 text-primary" />
                     {t("blindPassport.cvSections.languages")}
                   </h4>
                   <div className="flex flex-wrap gap-1.5">

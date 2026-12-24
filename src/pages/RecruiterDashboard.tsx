@@ -845,7 +845,7 @@ const RecruiterDashboard: React.FC = () => {
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="inline-flex items-center gap-1.5 border border-blue-200 bg-blue-50 text-[#0F3EA3]">
+                  <Badge className="inline-flex items-center gap-1.5 border border-blue-200 bg-blue-50 text-primary-dark">
                     <Sparkles className="h-3.5 w-3.5" />
                     {t("hiringStudio.launchpadBadge")}
                   </Badge>
@@ -858,14 +858,14 @@ const RecruiterDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate("/purchase")}
-                      className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-[#E7B008]/20 px-2.5 py-0.5 text-xs font-semibold text-[#252D37] hover:bg-[#E7B008]/30"
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-[#E7B008]/20 px-2.5 py-0.5 text-xs font-semibold text-foreground hover:bg-[#E7B008]/30"
                     >
                       {t("partnerPerks.freeJobsQuotaBadge", { count: visibleJobs.length, max: 3 })}
                     </button>
                   )}
                 </div>
                 <div className="space-y-1">
-                  <h2 className="flex items-center gap-2 text-xl font-bold text-[#252D37]">
+                  <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
                     <Wand2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                     {t("hiringStudio.launchpadTitle")}
                   </h2>
@@ -914,15 +914,15 @@ const RecruiterDashboard: React.FC = () => {
             </div>
             <div className="mt-4 grid grid-cols-1 gap-3 text-xs font-medium text-slate-700 sm:grid-cols-2 lg:grid-cols-3">
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#2463EB]" />
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" />
                 {t("hiringStudio.launchpadFeature1")}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2">
-                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#2463EB]" />
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" />
                 {t("hiringStudio.launchpadFeature2")}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2">
-                <Eye className="h-3.5 w-3.5 shrink-0 text-[#2463EB]" />
+                <Eye className="h-3.5 w-3.5 shrink-0 text-primary" />
                 {t("hiringStudio.launchpadFeature3")}
               </span>
             </div>
@@ -1063,7 +1063,7 @@ const RecruiterDashboard: React.FC = () => {
                             className="h-10 w-full bg-white pr-9 text-sm [&::-webkit-calendar-picker-indicator]:hidden"
                             aria-label={t("recruiter.jobs.createdAt")}
                           />
-                          <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-black" aria-label={t("recruiter.jobs.createdAt")} onClick={() => { const input = jobCreatedDateRef.current; if (input?.showPicker) input.showPicker(); else input?.focus(); }}><CalendarDays className="h-4 w-4" aria-hidden="true" /></button>
+                          <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-black dark:text-foreground" aria-label={t("recruiter.jobs.createdAt")} onClick={() => { const input = jobCreatedDateRef.current; if (input?.showPicker) input.showPicker(); else input?.focus(); }}><CalendarDays className="h-4 w-4" aria-hidden="true" /></button>
                           </div>
                         </TooltipTrigger>
                         <TooltipContent>{t("recruiter.jobs.createdAt")}</TooltipContent>
@@ -1080,7 +1080,7 @@ const RecruiterDashboard: React.FC = () => {
                           className="h-10 w-full bg-white pr-9 text-sm [&::-webkit-calendar-picker-indicator]:hidden"
                           aria-label={t("recruiter.jobs.applicationDeadline")}
                         />
-                        <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-black" aria-label={t("recruiter.jobs.applicationDeadline")} onClick={() => { const input = jobDeadlineDateRef.current; if (input?.showPicker) input.showPicker(); else input?.focus(); }}><Hourglass className="h-4 w-4" aria-hidden="true" /></button>
+                        <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-black dark:text-foreground" aria-label={t("recruiter.jobs.applicationDeadline")} onClick={() => { const input = jobDeadlineDateRef.current; if (input?.showPicker) input.showPicker(); else input?.focus(); }}><Hourglass className="h-4 w-4" aria-hidden="true" /></button>
                       </div>
                       </TooltipTrigger>
                       <TooltipContent>{t("recruiter.jobs.applicationDeadline")}</TooltipContent>
@@ -1323,7 +1323,7 @@ const RecruiterDashboard: React.FC = () => {
                       {appFilterJobId && filteringJobTitle && (
                         <Badge
                           variant="outline"
-                          className="flex h-10 items-center gap-1.5 border-[#2463EB]/30 bg-[#2463EB]/10 px-3 text-xs font-medium text-[#0F3EA3]"
+                          className="flex h-10 items-center gap-1.5 border-[#2463EB]/30 bg-[#2463EB]/10 px-3 text-xs font-medium text-primary-dark"
                         >
                           <span className="max-w-[180px] truncate">
                             {t("sla.recruiterBanner.filteringByJob", { title: filteringJobTitle })}
@@ -1412,7 +1412,7 @@ const RecruiterDashboard: React.FC = () => {
                         className={
                           isPartner
                             ? "h-8 w-auto bg-[#2463EB] px-3.5 text-xs text-white hover:bg-[#0F3EA3]"
-                            : "h-8 w-auto border-[#2463EB]/30 bg-white px-3.5 text-xs text-[#0F3EA3]"
+                            : "h-8 w-auto border-[#2463EB]/30 bg-white px-3.5 text-xs text-primary-dark"
                         }
                         onClick={() => {
                           if (!isPartner) {
@@ -1502,13 +1502,13 @@ const RecruiterDashboard: React.FC = () => {
                             disabled={needsBlindReview}
                             onChange={toggleCompareSelect}
                             aria-label={needsBlindReview ? t("recruiter.applications.viewBlindFirst") : t("partnerPerks.compareSelectRow")}
-                            className="h-4 w-4 cursor-pointer rounded border-slate-300 text-[#2463EB] focus:ring-[#2463EB] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="h-4 w-4 cursor-pointer rounded border-slate-300 text-primary focus:ring-[#2463EB] disabled:cursor-not-allowed disabled:opacity-50"
                           />
                         </TableCell>
                         <TableCell className="max-w-[220px]">
                           {isMaskedBlind ? (
                             <div className="space-y-0.5">
-                              <div className="flex items-center gap-1.5 font-mono text-sm font-semibold text-[#0F3EA3]">
+                              <div className="flex items-center gap-1.5 font-mono text-sm font-semibold text-primary-dark">
                                 <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                 <span className="truncate">
                                   {app.anonymousCode || t("microTask.review.anonymousCandidateLabel")}
@@ -1546,7 +1546,7 @@ const RecruiterDashboard: React.FC = () => {
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white"
+                                className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-primary-dark hover:border-primary hover:bg-primary hover:text-white"
                                 onClick={() => setCockpitApp(app)}
                               >
                                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1558,7 +1558,7 @@ const RecruiterDashboard: React.FC = () => {
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white"
+                                className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-primary-dark hover:border-primary hover:bg-primary hover:text-white"
                                 onClick={() => setReviewingApp(app)}
                               >
                                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1566,7 +1566,7 @@ const RecruiterDashboard: React.FC = () => {
                               </Button>
                             )}
                             {!useCockpit && !hasMicroTaskSubmission && !isMaskedBlind && app.appliedCvUrl ? (
-                              <Button type="button" size="sm" variant="outline" className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white" onClick={() => setStandardCvApp(app)}>
+                              <Button type="button" size="sm" variant="outline" className="h-8 w-auto border-[#2463EB]/30 bg-white px-3 text-xs font-medium text-primary-dark hover:border-primary hover:bg-primary hover:text-white" onClick={() => setStandardCvApp(app)}>
                                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                                 {t("cockpit.openCockpitCta")}
                               </Button>

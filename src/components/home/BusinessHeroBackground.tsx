@@ -4,7 +4,7 @@ export const BusinessHeroBackground: React.FC = () => {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-br from-[#0a1938] via-[#123582] to-[#1d4ed8]"
+      className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-br from-[#0a1938] via-[#123582] to-[#1d4ed8] dark:from-background dark:via-[#102653] dark:to-primary-dark"
     >
       {/* Crisp architectural business grid */}
       <div
@@ -31,7 +31,7 @@ export const BusinessHeroBackground: React.FC = () => {
         style={{ animationDelay: "0s" }}
       />
       <span
-        className="hero-biz-beam-x absolute left-0 top-[52%] h-px w-44 bg-gradient-to-r from-transparent via-white/60 to-transparent"
+        className="hero-biz-beam-x absolute left-0 top-[52%] h-px w-44 bg-gradient-to-r from-transparent via-primary-foreground/60 to-transparent"
         style={{ animationDelay: "-1.8s", animationDuration: "5.2s" }}
       />
       <span
@@ -43,7 +43,7 @@ export const BusinessHeroBackground: React.FC = () => {
         style={{ animationDelay: "-0.8s" }}
       />
       <span
-        className="hero-biz-beam-y absolute left-[48%] top-0 h-36 w-px bg-gradient-to-b from-transparent via-white/45 to-transparent"
+        className="hero-biz-beam-y absolute left-[48%] top-0 h-36 w-px bg-gradient-to-b from-transparent via-primary-foreground/45 to-transparent"
         style={{ animationDelay: "-2.4s", animationDuration: "4.6s" }}
       />
       <span
@@ -128,7 +128,7 @@ export const BusinessHeroBackground: React.FC = () => {
       </div>
 
       {/* Left floating frosted glass squares, circles & diamonds */}
-      <div className="hero-biz-float absolute left-[5%] top-[16%] h-14 w-14 rounded-xl border border-white/30 bg-white/10 shadow-lg backdrop-blur-sm">
+      <div className="hero-biz-float absolute left-[5%] top-[16%] h-14 w-14 rounded-xl border border-white/30 bg-primary-foreground/10 shadow-lg backdrop-blur-sm">
         <div className="m-2.5 h-9 w-9 rounded-md border border-sky-300/40 bg-sky-300/15" />
       </div>
       <div
@@ -140,23 +140,23 @@ export const BusinessHeroBackground: React.FC = () => {
         style={{ animationDelay: "-2.1s" }}
       />
       <div
-        className="hero-biz-float-reverse absolute left-[23%] top-[18%] hidden h-9 w-9 rounded-full border-2 border-sky-300/40 bg-white/10 lg:block"
+        className="hero-biz-float-reverse absolute left-[23%] top-[18%] hidden h-9 w-9 rounded-full border-2 border-sky-300/40 bg-primary-foreground/10 lg:block"
         style={{ animationDelay: "-0.7s" }}
       />
       <div
-        className="hero-biz-float absolute left-[4%] bottom-[22%] hidden h-6 w-6 rounded-md border border-white/30 bg-white/15 md:block"
+        className="hero-biz-float absolute left-[4%] bottom-[22%] hidden h-6 w-6 rounded-md border border-white/30 bg-primary-foreground/15 md:block"
         style={{ animationDelay: "-1.9s" }}
       />
 
       {/* Right floating frosted glass squares, circles & diamonds */}
       <div
-        className="hero-biz-float-reverse absolute right-[7%] top-[20%] flex h-16 w-16 items-center justify-center rounded-2xl border border-white/30 bg-white/10 shadow-lg backdrop-blur-sm"
+        className="hero-biz-float-reverse absolute right-[7%] top-[20%] flex h-16 w-16 items-center justify-center rounded-2xl border border-white/30 bg-primary-foreground/10 shadow-lg backdrop-blur-sm"
         style={{ animationDelay: "-0.9s" }}
       >
         <div className="h-8 w-8 rotate-45 rounded-md border border-amber-300/65 bg-amber-300/20" />
       </div>
       <div
-        className="hero-biz-diamond absolute bottom-[22%] right-[11%] h-12 w-12 rounded-lg border border-sky-300/45 bg-white/10 shadow-md backdrop-blur-[2px]"
+        className="hero-biz-diamond absolute bottom-[22%] right-[11%] h-12 w-12 rounded-lg border border-sky-300/45 bg-primary-foreground/10 shadow-md backdrop-blur-[2px]"
         style={{ animationDelay: "-1.6s" }}
       />
       <div
@@ -168,7 +168,7 @@ export const BusinessHeroBackground: React.FC = () => {
         style={{ animationDelay: "-1.1s" }}
       />
       <div
-        className="hero-biz-float-reverse absolute bottom-[44%] right-[4%] hidden h-8 w-8 rounded-lg border border-white/30 bg-white/10 lg:block"
+        className="hero-biz-float-reverse absolute bottom-[44%] right-[4%] hidden h-8 w-8 rounded-lg border border-white/30 bg-primary-foreground/10 lg:block"
         style={{ animationDelay: "-2.3s" }}
       />
 
@@ -186,7 +186,7 @@ export const BusinessHeroBackground: React.FC = () => {
         className="absolute inset-x-0 bottom-0 h-36"
         style={{
           background:
-            "linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.18) 38%, rgba(255, 255, 255, 0.68) 76%, #ffffff 100%)",
+            "linear-gradient(to bottom, transparent, hsl(var(--background) / 0.18) 38%, hsl(var(--background) / 0.68) 76%, hsl(var(--background)))",
         }}
       />
     </div>

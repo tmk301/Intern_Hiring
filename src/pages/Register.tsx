@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useTheme } from "next-themes";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -69,6 +70,7 @@ const SIGNUP_TOKEN_LENGTH = 8;
 
 const Register = () => {
   const { t, i18n } = useTranslation();
+  const { resolvedTheme } = useTheme();
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -228,6 +230,7 @@ const Register = () => {
     );
   }
 
+  const heroColor = resolvedTheme === "dark" ? "#0F3EA3" : registerHero.backgroundColor;
   return (
     <main className="min-h-[calc(100dvh-4rem)] bg-gradient-subtle">
       <div className="container mx-auto flex min-h-[calc(100dvh-4rem)] items-center justify-center px-3 py-4 sm:px-4">
@@ -240,11 +243,11 @@ const Register = () => {
           <section
             className="hidden bg-secondary/70 bg-cover bg-center p-6 md:flex md:flex-col md:justify-between"
             style={{
-              backgroundColor: registerHero.backgroundColor,
+              backgroundColor: heroColor,
               backgroundImage: isSafeImageUrl(registerHero.imageUrl)
-                ? `linear-gradient(180deg, ${registerHero.backgroundColor}e6, ${registerHero.backgroundColor}f5), url(${registerHero.imageUrl})`
+                ? `linear-gradient(180deg, ${heroColor}e6, ${heroColor}f5), url(${registerHero.imageUrl})`
                 : undefined,
-              color: registerHero.textColor,
+              color: resolvedTheme === "dark" ? "white" : registerHero.textColor,
             }}
           >
             <div>

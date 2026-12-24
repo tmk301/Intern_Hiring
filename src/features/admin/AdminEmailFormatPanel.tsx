@@ -362,7 +362,7 @@ export const AdminEmailFormatPanel: React.FC<AdminEmailFormatPanelProps> = ({
           style={{ backgroundColor: emailTemplate.backgroundColor }}
         >
           <div
-            className="mx-auto rounded-md border border-slate-200 p-5"
+            className="mx-auto rounded-md border border-[#e2e8f0] p-5"
             style={{ backgroundColor: emailTemplate.cardColor }}
           >
             {emailTemplate.headerImageUrl && (
@@ -375,7 +375,7 @@ export const AdminEmailFormatPanel: React.FC<AdminEmailFormatPanelProps> = ({
             <div className="mb-4 text-sm font-bold" style={{ color: emailTemplate.accentColor }}>
               {emailTemplate.brandName || "InternHiring"}
             </div>
-            <h3 className="mb-3 text-xl font-semibold text-slate-950">
+            <h3 className="mb-3 text-xl font-semibold text-[#020617]">
               {t("admin.emailFormat.previewTitle")}
             </h3>
             <div
@@ -389,8 +389,8 @@ export const AdminEmailFormatPanel: React.FC<AdminEmailFormatPanelProps> = ({
                 })}
               </p>
             </div>
-            <div className="my-5 h-px bg-slate-200" />
-            <p className="text-center text-xs text-slate-500">
+            <div className="my-5 h-px bg-[#e2e8f0]" />
+            <p className="text-center text-xs text-[#64748b]">
               {emailTemplate.footerText || t("admin.emailFormat.defaultFooter")}
             </p>
           </div>

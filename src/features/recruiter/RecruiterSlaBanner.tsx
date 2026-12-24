@@ -37,7 +37,7 @@ export const RecruiterSlaBanner: React.FC<RecruiterSlaBannerProps> = ({
   const containerStyle = isBlocked
     ? "border-red-300 bg-red-50/90 text-red-950"
     : hasAttention
-      ? "border-[#E7B008] bg-[#E7B008]/15 text-[#252D37]"
+      ? "border-[#E7B008] bg-[#E7B008]/15 text-foreground"
       : hasNoData
         ? "border-blue-200 bg-blue-50/50 text-slate-900"
         : "border-emerald-200 bg-emerald-50/80 text-slate-900";
@@ -46,7 +46,7 @@ export const RecruiterSlaBanner: React.FC<RecruiterSlaBannerProps> = ({
   const iconStyle = isBlocked
     ? "text-red-600"
     : hasAttention
-      ? "text-[#252D37]"
+      ? "text-foreground"
       : hasNoData ? "text-primary" : "text-emerald-600";
 
   return (

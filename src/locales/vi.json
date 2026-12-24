@@ -594,6 +594,9 @@
   "nav": {
     "me": "Tôi",
     "accountMenu": "Menu tài khoản",
+    "darkMode": "Chế độ tối",
+    "switchToDark": "Chuyển sang chế độ tối",
+    "switchToLight": "Chuyển sang chế độ sáng",
     "membership": "Gói Hội viên",
     "upgradeMembership": "Nâng cấp Hội viên",
     "partnerPlan": "Gói Đối tác",

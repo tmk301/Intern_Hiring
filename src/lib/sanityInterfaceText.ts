@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTheme } from "next-themes";
+import { withoutColorOverrides } from "./theme";
 import { useTranslation } from "react-i18next";
 
 type SanityInterfaceTextItem = {
@@ -630,6 +632,7 @@ export const useSanityInterfaceText = (routePath: string) => {
 };
 
 export const useSanityManagedInterface = (routePath: string) => {
+  const { resolvedTheme } = useTheme();
   const [managedInterface, setManagedInterface] = useState<SanityManagedInterface>(() => managedInterfaceCache.get(routePath) || { texts: {}, textItems: {}, theme: {}, navbar: {}, homeHero: {}, profileDefaults: {} });
   const [isLoading, setIsLoading] = useState(() => !managedInterfaceCache.has(routePath));
   const { i18n } = useTranslation();
@@ -668,9 +671,15 @@ export const useSanityManagedInterface = (routePath: string) => {
     [i18n.language, i18n.resolvedLanguage, isLoading, managedInterface.textItems, managedInterface.texts],
   );
 
+  const dark = resolvedTheme === "dark";
+  const content = useMemo(() => ({
+    homeContent: dark ? withoutColorOverrides(managedInterface.homeContent || {}) : managedInterface.homeContent || {},
+    pageContent: dark ? withoutColorOverrides(managedInterface.pageContent || {}) : managedInterface.pageContent || {},
+  }), [dark, managedInterface]);
+
   const textColor = useCallback(
-    (key: string) => managedInterface.textItems[key]?.textColor,
-    [managedInterface.textItems],
+    (key: string) => dark ? undefined : managedInterface.textItems[key]?.textColor,
+    [dark, managedInterface.textItems],
   );
 
   const textImage = useCallback(
@@ -680,14 +689,15 @@ export const useSanityManagedInterface = (routePath: string) => {
 
   const textStyle = useCallback(
     (key: string) => {
-      const color = managedInterface.textItems[key]?.textColor;
+      const color = textColor(key);
       return color ? { color } : undefined;
     },
-    [managedInterface.textItems],
+    [textColor],
   );
 
   const textBoxStyle = useCallback(
     (key: string) => {
+      if (dark) return {};
       const item = managedInterface.textItems[key];
       return {
         ...(item?.backgroundColor ? { backgroundColor: item.backgroundColor } : {}),
@@ -695,7 +705,7 @@ export const useSanityManagedInterface = (routePath: string) => {
         ...(item?.textColor ? { color: item.textColor } : {}),
       };
     },
-    [managedInterface.textItems],
+    [dark, managedInterface.textItems],
   );
 
   return {
@@ -704,17 +714,17 @@ export const useSanityManagedInterface = (routePath: string) => {
     textImage,
     textStyle,
     textBoxStyle,
-    theme: managedInterface.theme,
-    navbar: managedInterface.navbar,
+    theme: dark ? withoutColorOverrides(managedInterface.theme) : managedInterface.theme,
+    navbar: dark ? withoutColorOverrides(managedInterface.navbar) : managedInterface.navbar,
     homeHero: {
       ...managedInterface.homeHero,
       title: selectLocalizedField(managedInterface.homeHero as Record<string, unknown>, "title", i18n.language),
       subtitle: selectLocalizedField(managedInterface.homeHero as Record<string, unknown>, "subtitle", i18n.language),
       description: selectLocalizedField(managedInterface.homeHero as Record<string, unknown>, "description", i18n.language),
     },
-    homeContent: managedInterface.homeContent || {},
+    homeContent: content.homeContent,
     profileDefaults: managedInterface.profileDefaults,
-    pageContent: managedInterface.pageContent || {},
+    pageContent: content.pageContent,
     isLoading,
   };
 };

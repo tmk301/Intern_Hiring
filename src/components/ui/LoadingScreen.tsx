@@ -50,7 +50,7 @@ export const LoadingScreen = ({ config, label }: LoadingScreenProps) => {
 
   return (
     <div
-      className="flex min-h-screen items-center justify-center px-4"
+      className="flex min-h-screen items-center justify-center px-4 dark:!bg-background dark:!text-foreground"
       style={{ backgroundColor: normalizedConfig.backgroundColor, color: normalizedConfig.textColor }}
       aria-label={label || message}
     >
@@ -68,7 +68,7 @@ export const LoadingScreen = ({ config, label }: LoadingScreenProps) => {
         )}
         <LoadingAnimation config={normalizedConfig} />
         <h1 className="mt-6 text-2xl font-semibold">{title}</h1>
-        <p className="mt-2 text-sm leading-6" style={{ color: normalizedConfig.secondaryTextColor }}>
+        <p className="mt-2 text-sm leading-6 dark:!text-muted-foreground" style={{ color: normalizedConfig.secondaryTextColor }}>
           {message}
         </p>
       </div>

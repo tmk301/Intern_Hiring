@@ -69,7 +69,7 @@ const verdictBadgeStyle = (verdict: AuthenticationVerdict | null) => {
     case "VERIFIED_AUTHOR":
       return "border-emerald-200 bg-emerald-50 text-emerald-700";
     case "LIKELY_AUTHENTIC":
-      return "border-blue-200 bg-blue-50 text-[#0F3EA3]";
+      return "border-blue-200 bg-blue-50 text-primary-dark";
     case "NEEDS_LIVE_CHECK":
       return "border-amber-300 bg-amber-50 text-amber-700";
     case "SUSPICIOUS_ASSISTANCE":
@@ -99,15 +99,15 @@ function VivaTurnDetails({ turns, testMode }: { turns: WorkVivaTurn[]; testMode:
   return <div className="space-y-2.5">
     {turns.map((turn) => <div key={turn.turnNumber} className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-[#0F3EA3]">{t(`viva.dimensions.${turn.focusDimension}`)}</span>
+        <span className="font-semibold text-primary-dark">{t(`viva.dimensions.${turn.focusDimension}`)}</span>
         <div className="flex flex-wrap items-center gap-1.5">
           {testMode && <Badge variant="outline" className="font-mono text-[11px]">{turn.questionSource}</Badge>}
           <Badge variant="outline" className={`font-mono text-[11px] ${scoreBadgeColor(turn.turnScore)}`}>{turn.turnScore == null ? "—" : `${turn.turnScore}/100`}</Badge>
         </div>
       </div>
-      <p className="whitespace-pre-wrap break-words text-slate-700"><strong className="text-[#252D37]">{t("cockpit.turnQuestionLabel")} </strong>{turn.questionText}</p>
-      <p className="whitespace-pre-wrap break-words rounded bg-white p-2 text-slate-700"><strong className="text-[#252D37]">{t("cockpit.turnAnswerLabel")} </strong>{turn.answerText || "—"}</p>
-      {turn.aiObservation && <p className="whitespace-pre-wrap break-words text-slate-600"><strong className="text-[#252D37]">{t("cockpit.turnObservationLabel")} </strong>{turn.aiObservation}</p>}
+      <p className="whitespace-pre-wrap break-words text-slate-700"><strong className="text-foreground">{t("cockpit.turnQuestionLabel")} </strong>{turn.questionText}</p>
+      <p className="whitespace-pre-wrap break-words rounded bg-white p-2 text-slate-700"><strong className="text-foreground">{t("cockpit.turnAnswerLabel")} </strong>{turn.answerText || "—"}</p>
+      {turn.aiObservation && <p className="whitespace-pre-wrap break-words text-slate-600"><strong className="text-foreground">{t("cockpit.turnObservationLabel")} </strong>{turn.aiObservation}</p>}
       <p className="font-mono text-[11px] text-slate-500">{t("cockpit.turnTelemetrySummary", { score: turn.turnScore ?? "—", pasteChars: turn.pasteChars, tabSwitches: turn.tabSwitches })}</p>
     </div>)}
   </div>;
@@ -348,7 +348,7 @@ export function VivaArenaPanel({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-3 text-sm text-[#0F3EA3]">
+      <div className="flex items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-3 text-sm text-primary-dark">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
         <span>{t("viva.noVoiceNotice")}</span>
       </div>
@@ -362,13 +362,13 @@ export function VivaArenaPanel({
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="flex items-center gap-2 text-lg font-semibold text-[#252D37]">
-                    <Maximize2 className="h-5 w-5 text-[#2463EB]" />
+                  <h3 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+                    <Maximize2 className="h-5 w-5 text-primary" />
                     {t("viva.fullscreenGateTitle")}
                   </h3>
                   <p className="mt-1 text-sm text-slate-600">{t("viva.fullscreenGateDesc")}</p>
                 </div>
-                <Badge className="inline-flex items-center gap-1 border border-blue-200 bg-blue-50 text-[#0F3EA3]">
+                <Badge className="inline-flex items-center gap-1 border border-blue-200 bg-blue-50 text-primary-dark">
                   <Sparkles className="h-3.5 w-3.5" />
                   {localizeProofBlindTitle(activeSession.blindTitle, i18n.resolvedLanguage)}
                 </Badge>
@@ -396,7 +396,7 @@ export function VivaArenaPanel({
                     variant="outline"
                     size="lg"
                     onClick={() => setGateAccepted(true)}
-                    className="w-auto border-amber-400 bg-[#E7B008]/20 px-5 text-[#252D37] hover:bg-[#E7B008]/35"
+                    className="w-auto border-amber-400 bg-[#E7B008]/20 px-5 text-foreground hover:bg-[#E7B008]/35"
                   >
                     <FlaskConical className="h-4 w-4" aria-hidden="true" />
                     {t("testMode.viva.startWithoutFullscreen")}
@@ -425,7 +425,7 @@ export function VivaArenaPanel({
                       })}
                     </Badge>
                     {activeSession.currentQuestion && (
-                      <span className="text-sm font-medium text-[#252D37]">
+                      <span className="text-sm font-medium text-foreground">
                         {t(`viva.dimensions.${activeSession.currentQuestion.focusDimension}`)}
                       </span>
                     )}
@@ -451,7 +451,7 @@ export function VivaArenaPanel({
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-sm ${
                       remainingSeconds <= 15
                         ? "border border-red-300 bg-red-50 text-red-700"
-                        : "border border-blue-200 bg-blue-50 text-[#0F3EA3]"
+                        : "border border-blue-200 bg-blue-50 text-primary-dark"
                     }`}
                   >
                     <Clock className="h-4 w-4" />
@@ -466,14 +466,14 @@ export function VivaArenaPanel({
               />
 
               {telemetry.fullscreenExits > 0 && (
-                <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-[#E7B008]/20 px-3 py-2 text-xs font-medium text-[#252D37]">
+                <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-[#E7B008]/20 px-3 py-2 text-xs font-medium text-foreground">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
                   <span>{t("viva.fullscreenExitedWarning")}</span>
                 </div>
               )}
 
               {testMode && activeSession.currentQuestion && (
-                <div className="space-y-3 rounded-lg border border-amber-300 bg-[#E7B008]/15 p-3.5 text-xs text-[#252D37]">
+                <div className="space-y-3 rounded-lg border border-amber-300 bg-[#E7B008]/15 p-3.5 text-xs text-foreground">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 font-semibold">
                       <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -484,7 +484,7 @@ export function VivaArenaPanel({
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="h-7 w-auto border-amber-400 bg-white px-2.5 text-xs text-[#252D37] hover:bg-amber-50"
+                        className="h-7 w-auto border-amber-400 bg-white px-2.5 text-xs text-foreground hover:bg-amber-50"
                         onClick={() =>
                           void handleCopyText(
                             activeSession.currentQuestion!.questionText,
@@ -500,7 +500,7 @@ export function VivaArenaPanel({
                           type="button"
                           size="sm"
                           variant="outline"
-                          className="h-7 w-auto border-amber-400 bg-white px-2.5 text-xs text-[#252D37] hover:bg-amber-50"
+                          className="h-7 w-auto border-amber-400 bg-white px-2.5 text-xs text-foreground hover:bg-amber-50"
                           onClick={() =>
                             void handleCopyText(
                               [
@@ -571,7 +571,7 @@ export function VivaArenaPanel({
                   className={`${testMode ? "select-text" : "select-none"} rounded-lg border border-blue-200 bg-blue-50/50 p-4`}
                   onCopy={testMode ? undefined : (e) => e.preventDefault()}
                 >
-                  <p className="text-base font-medium leading-relaxed text-[#252D37]">
+                  <p className="text-base font-medium leading-relaxed text-foreground">
                     {activeSession.currentQuestion.questionText}
                   </p>
                 </div>
@@ -629,7 +629,7 @@ export function VivaArenaPanel({
           <CardHeader className="pb-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <CardTitle className="flex items-center gap-2 text-lg text-[#252D37]">
+                <CardTitle className="flex items-center gap-2 text-lg text-foreground">
                   <Award className="h-5 w-5 text-primary" />
                   {localizeProofBlindTitle(activeSession.blindTitle, i18n.resolvedLanguage)}
                 </CardTitle>
@@ -686,7 +686,7 @@ export function VivaArenaPanel({
             )}
             {activeSession.turns && activeSession.turns.length > 0 && (
               <div className="space-y-2.5 rounded-lg border border-blue-200 bg-white p-4">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#252D37]">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-foreground">
                   <ClipboardCheck className="h-4 w-4 text-primary" aria-hidden="true" />
                   <span>{t("viva.gradingDetailsTitle")}</span>
                 </div>
@@ -699,7 +699,7 @@ export function VivaArenaPanel({
                   type="button"
                   variant="outline"
                   onClick={() => handleRerunRepo(activeSession.originalUrl!)}
-                  className="w-auto border-amber-400 bg-white px-4 text-amber-700 hover:border-amber-400 hover:bg-amber-400 hover:text-slate-950"
+                  className="w-auto border-amber-400 bg-white px-4 text-amber-700 hover:border-amber-400 hover:bg-amber-400 hover:text-black"
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden="true" />
                   {t("testMode.viva.rerunRepo")}
@@ -717,8 +717,8 @@ export function VivaArenaPanel({
         <Card className="border-slate-200 bg-white shadow-sm">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="flex items-center gap-2 text-lg text-[#252D37]">
-                <Sparkles className="h-5 w-5 text-[#2463EB]" />
+              <CardTitle className="flex items-center gap-2 text-lg text-foreground">
+                <Sparkles className="h-5 w-5 text-primary" />
                 {t("viva.newProofButton")}
               </CardTitle>
               <Badge
@@ -740,7 +740,7 @@ export function VivaArenaPanel({
           <CardContent className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50/50 px-4 py-3">
               <div className="min-w-0 flex-1 basis-64 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F3EA3]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-primary-dark">
                   {isMember ? (
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   ) : (
@@ -761,7 +761,7 @@ export function VivaArenaPanel({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="group/upgrade w-auto border-blue-200 bg-white px-3 text-xs text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white"
+                  className="group/upgrade w-auto border-blue-200 bg-white px-3 text-xs text-primary-dark hover:border-primary hover:bg-primary hover:text-white"
                   onClick={() => navigate("/purchase")}
                 >
                   <Crown className="h-3.5 w-3.5 text-amber-700 group-hover/upgrade:!text-white" aria-hidden="true" />
@@ -780,7 +780,7 @@ export function VivaArenaPanel({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="group/upgrade w-auto border-blue-200 bg-white px-3 text-xs text-[#0F3EA3] hover:border-primary hover:bg-primary hover:text-white"
+                  className="group/upgrade w-auto border-blue-200 bg-white px-3 text-xs text-primary-dark hover:border-primary hover:bg-primary hover:text-white"
                   onClick={() => navigate("/purchase")}
                 >
                   <Crown className="h-3.5 w-3.5 text-amber-700 group-hover/upgrade:!text-white" aria-hidden="true" />
@@ -854,7 +854,7 @@ export function VivaArenaPanel({
                       htmlFor="viva-pdf-upload"
                       className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 hover:border-[#2463EB]"
                     >
-                      <Upload className="h-4 w-4 text-[#2463EB]" />
+                      <Upload className="h-4 w-4 text-primary" />
                       <span className="truncate">
                         {caseStudyFile ? caseStudyFile.name : t("viva.caseStudyPdfLabel")}
                       </span>
@@ -909,7 +909,7 @@ export function VivaArenaPanel({
 
       <Card className="border-slate-200 bg-white shadow-sm">
         <CardHeader>
-          <CardTitle className="flex items-start gap-2 text-base leading-snug text-[#252D37]">
+          <CardTitle className="flex items-start gap-2 text-base leading-snug text-foreground">
             <Award className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
             {t("viva.existingProofsTitle")}
           </CardTitle>
@@ -926,7 +926,7 @@ export function VivaArenaPanel({
                 >
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1 basis-48 break-words font-semibold leading-6 text-[#252D37]">
+                      <div className="min-w-0 flex-1 basis-48 break-words font-semibold leading-6 text-foreground">
                         {localizeProofBlindTitle(proof.blindTitle, i18n.resolvedLanguage)}
                       </div>
                       <Badge
@@ -941,7 +941,7 @@ export function VivaArenaPanel({
                       </Badge>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
-                      <Badge variant="outline" className="max-w-full whitespace-normal border-blue-200 bg-blue-50 text-[#0F3EA3]">{t(`viva.artifactTypes.${proof.artifactType}`)}</Badge>
+                      <Badge variant="outline" className="max-w-full whitespace-normal border-blue-200 bg-blue-50 text-primary-dark">{t(`viva.artifactTypes.${proof.artifactType}`)}</Badge>
                       {proof.practiceMode && (
                         <Badge className="border border-amber-300 bg-amber-50 text-amber-700">
                           {t("memberPerks.mockVivaBadge")}
@@ -975,7 +975,7 @@ export function VivaArenaPanel({
                     )}
                     {proof.turns && proof.turns.length > 0 && (
                       <details className="group rounded-lg border border-blue-200 bg-blue-50/50 p-3 text-xs">
-                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-[#0F3EA3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold text-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
                           <span>{t("viva.inspectTurns")}</span>
                           <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
                         </summary>
@@ -990,7 +990,7 @@ export function VivaArenaPanel({
                         variant="outline"
                         size="sm"
                         onClick={() => handleRerunRepo(proof.originalUrl!)}
-                        className="w-auto border-amber-400 bg-white px-3 text-amber-700 hover:border-amber-400 hover:bg-amber-400 hover:text-slate-950"
+                        className="w-auto border-amber-400 bg-white px-3 text-amber-700 hover:border-amber-400 hover:bg-amber-400 hover:text-black"
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         {t("testMode.viva.rerunRepo")}

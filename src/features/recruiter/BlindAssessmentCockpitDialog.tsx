@@ -66,6 +66,18 @@ import type {
   RecruiterBlindDossierResponse,
 } from "@/api/blindPassport";
 
+const chartAxis = { stroke: "hsl(var(--muted-foreground))", tick: { fontSize: 11 } };
+const chartTooltip = {
+  contentStyle: {
+    backgroundColor: "hsl(var(--popover))",
+    color: "hsl(var(--popover-foreground))",
+    border: "1px solid hsl(var(--border))",
+    borderRadius: "var(--radius)",
+  },
+  itemStyle: { color: "hsl(var(--popover-foreground))" },
+  cursor: { fill: "hsl(var(--muted))" },
+};
+
 const DEFAULT_RUBRIC_TAGS = [
   "System Thinking",
   "Code & Deliverable Quality",
@@ -90,7 +102,7 @@ const verdictBadgeClasses = (verdict: AuthenticationVerdict | null) => {
     case "VERIFIED_AUTHOR":
       return "border-emerald-200 bg-emerald-50 text-emerald-700";
     case "LIKELY_AUTHENTIC":
-      return "border-blue-200 bg-blue-50 text-[#0F3EA3]";
+      return "border-blue-200 bg-blue-50 text-primary-dark";
     case "NEEDS_LIVE_CHECK":
       return "border-amber-200 bg-amber-50 text-amber-800";
     case "SUSPICIOUS_ASSISTANCE":
@@ -187,7 +199,7 @@ export function BlindAssessmentCockpitDialog({
       {
         name: t("viva.axes.edgeCaseReasoning"),
         score: breakdown.edgeCaseReasoning,
-        fill: "#0F3EA3",
+        fill: "hsl(var(--link-strong))",
       },
       {
         name: t("viva.axes.behavioralAuthenticity"),
@@ -287,11 +299,11 @@ export function BlindAssessmentCockpitDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[92dvh] max-w-5xl flex-col gap-0 overflow-hidden p-0" onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }}>
         <DialogHeader className="shrink-0 border-b border-slate-200 px-4 py-4 pr-12 sm:px-6 sm:pr-12">
-          <DialogTitle ref={titleRef} tabIndex={-1} className="flex flex-wrap items-center gap-2 text-lg text-[#252D37] outline-none">
-            <ShieldCheck className="h-5 w-5 text-[#2463EB]" />
+          <DialogTitle ref={titleRef} tabIndex={-1} className="flex flex-wrap items-center gap-2 text-lg text-foreground outline-none">
+            <ShieldCheck className="h-5 w-5 text-primary" />
             <span>{t("cockpit.dialogTitle")}</span>
             {dossier?.anonymousCode && (
-              <Badge className="border border-blue-200 bg-blue-50 font-mono text-[#0F3EA3]">
+              <Badge className="border border-blue-200 bg-blue-50 font-mono text-primary-dark">
                 {dossier.anonymousCode}
               </Badge>
             )}
@@ -306,14 +318,14 @@ export function BlindAssessmentCockpitDialog({
         <div ref={reviewScrollRef} data-review-scroll className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
           {loading ? (
             <div className="flex items-center justify-center py-16 text-slate-500">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#2463EB]" />
+              <Loader2 className="mr-2 h-5 w-5 animate-spin text-primary" />
             </div>
           ) : !dossier ? (
             <p className="py-10 text-center text-sm text-slate-500">{t("cockpit.loadError")}</p>
           ) : (
             <div className="space-y-5">
               {dossier.isBlind && !dossier.unmasked ? (
-                <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50/70 p-4 text-sm text-[#0F3EA3]">
+                <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50/70 p-4 text-sm text-primary-dark">
                   <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
                   <div>
                     <p className="font-semibold">{t("cockpit.blindBannerTitle")}</p>
@@ -328,17 +340,17 @@ export function BlindAssessmentCockpitDialog({
                         <Unlock className="h-4 w-4" />
                         {t("cockpit.unmaskedBannerTitle")}
                       </div>
-                      <div className="flex flex-wrap items-center gap-4 text-sm text-[#252D37]">
+                      <div className="flex flex-wrap items-center gap-4 text-sm text-foreground">
                         <span className="font-medium">{dossier.applicantName || "—"}</span>
                         {dossier.applicantEmail && (
                           <span className="inline-flex items-center gap-1 text-slate-700">
-                            <Mail className="h-3.5 w-3.5 text-[#2463EB]" />
+                            <Mail className="h-3.5 w-3.5 text-primary" />
                             {dossier.applicantEmail}
                           </span>
                         )}
                         {dossier.applicantPhone && (
                           <span className="inline-flex items-center gap-1 text-slate-700">
-                            <Phone className="h-3.5 w-3.5 text-[#2463EB]" />
+                            <Phone className="h-3.5 w-3.5 text-primary" />
                             {dossier.applicantPhone}
                           </span>
                         )}
@@ -388,7 +400,7 @@ export function BlindAssessmentCockpitDialog({
                   {dossier.blindCv ? (
                     <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <h3 className="text-base font-semibold text-[#252D37]">
+                        <h3 className="text-base font-semibold text-foreground">
                           {dossier.blindCv.headlineRole
                             ? localizeHeadlineRole(dossier.blindCv.headlineRole, t)
                             : dossier.anonymousCode}
@@ -417,7 +429,7 @@ export function BlindAssessmentCockpitDialog({
                               <Badge
                                 key={skill}
                                 variant="secondary"
-                                className="border border-blue-100 bg-blue-50 text-[#0F3EA3]"
+                                className="border border-blue-100 bg-blue-50 text-primary-dark"
                               >
                                 {skill}
                               </Badge>
@@ -434,11 +446,11 @@ export function BlindAssessmentCockpitDialog({
                           {dossier.blindCv.projects.map((proj, idx) => (
                             <div key={idx} className="rounded-lg border border-slate-200 p-3">
                               <div className="flex flex-wrap justify-between gap-2">
-                                <span className="font-medium text-[#252D37]">{proj.title}</span>
+                                <span className="font-medium text-foreground">{proj.title}</span>
                                 <span className="text-xs text-slate-500">{proj.duration}</span>
                               </div>
                               {proj.role && (
-                                <p className="text-xs font-medium text-[#2463EB]">{proj.role}</p>
+                                <p className="text-xs font-medium text-primary">{proj.role}</p>
                               )}
                               {proj.highlights.length > 0 && (
                                 <ul className="mt-1.5 list-disc space-y-1 pl-4 text-sm text-slate-700">
@@ -460,7 +472,7 @@ export function BlindAssessmentCockpitDialog({
                           {dossier.blindCv.experience.map((exp, idx) => (
                             <div key={idx} className="rounded-lg border border-slate-200 p-3">
                               <div className="flex flex-wrap justify-between gap-2">
-                                <span className="font-medium text-[#252D37]">{exp.role}</span>
+                                <span className="font-medium text-foreground">{exp.role}</span>
                                 <span className="text-xs text-slate-500">{exp.duration}</span>
                               </div>
                               {exp.organizationDescriptor && (
@@ -493,8 +505,8 @@ export function BlindAssessmentCockpitDialog({
                     <div className="space-y-5">
                       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4">
                         <div className="space-y-1">
-                          <div className="flex items-center gap-2 font-semibold text-[#252D37]">
-                            <Award className="h-4 w-4 text-[#2463EB]" />
+                          <div className="flex items-center gap-2 font-semibold text-foreground">
+                            <Award className="h-4 w-4 text-primary" />
                             {localizeProofBlindTitle(
                               dossier.authenticityProof.blindTitle,
                               i18n.resolvedLanguage,
@@ -540,16 +552,16 @@ export function BlindAssessmentCockpitDialog({
                       <div className="grid gap-4 lg:grid-cols-2">
                         {axesChartData.length > 0 && (
                           <div className="rounded-lg border border-slate-200 bg-white p-4">
-                            <h4 className="mb-3 text-sm font-semibold text-[#252D37]">
+                            <h4 className="mb-3 text-sm font-semibold text-foreground">
                               {t("cockpit.chartAxesTitle")}
                             </h4>
                             <div className="h-56 w-full">
                               <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={axesChartData} margin={{ top: 8, right: 12, left: -12, bottom: 8 }}>
-                                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                                  <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                                  <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
-                                  <Tooltip />
+                                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                  <XAxis dataKey="name" {...chartAxis} />
+                                  <YAxis domain={[0, 100]} {...chartAxis} />
+                                  <Tooltip {...chartTooltip} />
                                   <Bar dataKey="score" radius={[6, 6, 0, 0]}>
                                     {axesChartData.map((entry, idx) => (
                                       <Cell key={idx} fill={entry.fill} />
@@ -563,21 +575,21 @@ export function BlindAssessmentCockpitDialog({
 
                         {turnRhythmChartData.length > 0 && (
                           <div className="rounded-lg border border-slate-200 bg-white p-4">
-                            <h4 className="mb-3 text-sm font-semibold text-[#252D37]">
+                            <h4 className="mb-3 text-sm font-semibold text-foreground">
                               {t("cockpit.chartRhythmTitle")}
                             </h4>
                             <div className="h-56 w-full">
                               <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={turnRhythmChartData} margin={{ top: 8, right: 12, left: -12, bottom: 8 }}>
-                                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                                  <XAxis dataKey="turn" tick={{ fontSize: 11 }} />
-                                  <YAxis tick={{ fontSize: 11 }} />
-                                  <Tooltip />
+                                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                  <XAxis dataKey="turn" {...chartAxis} />
+                                  <YAxis {...chartAxis} />
+                                  <Tooltip {...chartTooltip} />
                                   <Legend wrapperStyle={{ fontSize: 11 }} />
                                   <Bar
                                     dataKey="turnScore"
                                     name={t("cockpit.chartTurnScoreLegend")}
-                                    fill="#2463EB"
+                                    fill="hsl(var(--link))"
                                     radius={[4, 4, 0, 0]}
                                   />
                                   <Bar
@@ -609,7 +621,7 @@ export function BlindAssessmentCockpitDialog({
                       )}
 
                       <div className="space-y-3">
-                        <h4 className="text-sm font-semibold text-[#252D37]">
+                        <h4 className="text-sm font-semibold text-foreground">
                           {t("cockpit.transcriptTitle")}
                         </h4>
                         {dossier.authenticityProof.turns.map((turn) => (
@@ -618,7 +630,7 @@ export function BlindAssessmentCockpitDialog({
                             className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 text-sm"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <Badge variant="outline" className="text-[#0F3EA3]">
+                              <Badge variant="outline" className="text-primary-dark">
                                 {t(`viva.dimensions.${turn.focusDimension}`)}
                               </Badge>
                               <span className="font-mono text-xs text-slate-600">
@@ -631,7 +643,7 @@ export function BlindAssessmentCockpitDialog({
                             </div>
                             {turn.referenceExcerpt && (
                               <details className="overflow-hidden rounded-md border border-slate-200 bg-slate-50 text-xs">
-                                <summary className="cursor-pointer select-none px-3 py-1.5 font-medium text-[#0F3EA3] hover:bg-blue-50/50">
+                                <summary className="cursor-pointer select-none px-3 py-1.5 font-medium text-primary-dark hover:bg-blue-50/50">
                                   {t("cockpit.viewReferencedExcerpt", {
                                     path: turn.referencePath || `#${turn.turnNumber}`,
                                   })}
@@ -642,13 +654,13 @@ export function BlindAssessmentCockpitDialog({
                               </details>
                             )}
                             <p className="text-slate-800">
-                              <strong className="text-[#252D37]">
+                              <strong className="text-foreground">
                                 {t("cockpit.turnQuestionLabel")}{" "}
                               </strong>
                               {turn.questionText}
                             </p>
                             <p className="rounded bg-slate-50 p-2.5 text-slate-700">
-                              <strong className="text-[#252D37]">
+                              <strong className="text-foreground">
                                 {t("cockpit.turnAnswerLabel")}{" "}
                               </strong>
                               {turn.answerText || "—"}
@@ -674,10 +686,10 @@ export function BlindAssessmentCockpitDialog({
                 <TabsContent value="rubric" className="space-y-4">
                   <div className="space-y-5 rounded-lg border border-slate-200 bg-white p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                      <h3 className="text-base font-semibold text-[#252D37]">
+                      <h3 className="text-base font-semibold text-foreground">
                         {t("cockpit.rubricTitle")}
                       </h3>
-                      <Badge className="border border-blue-200 bg-blue-50 font-mono text-sm text-[#0F3EA3]">
+                      <Badge className="border border-blue-200 bg-blue-50 font-mono text-sm text-primary-dark">
                         {t("cockpit.rubricAvgLabel")}: {rubricAverage}/100
                       </Badge>
                     </div>
@@ -688,10 +700,10 @@ export function BlindAssessmentCockpitDialog({
                         return (
                           <div key={tag} className="space-y-2">
                             <div className="flex items-center justify-between text-sm">
-                              <span className="font-medium text-[#252D37]">
+                              <span className="font-medium text-foreground">
                                 {formatFocusTagLabel(tag, t)}
                               </span>
-                              <span className="font-mono font-semibold text-[#2463EB]">
+                              <span className="font-mono font-semibold text-primary">
                                 {value}/100
                               </span>
                             </div>

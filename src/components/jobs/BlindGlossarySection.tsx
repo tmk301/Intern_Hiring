@@ -27,15 +27,15 @@ export function BlindGlossarySection({ compact = false }: BlindGlossarySectionPr
       aria-labelledby="blind-glossary-title"
     >
       <div>
-        <span className="mb-2 block text-[10px] font-bold uppercase leading-normal tracking-[0.13em] text-[#2463EB]">
+        <span className="mb-2 block text-[10px] font-bold uppercase leading-normal tracking-[0.13em] text-primary">
           {t("blindGlossary.eyebrow")}
         </span>
         <h2
           id="blind-glossary-title"
           className={
             compact
-              ? "text-balance text-lg font-bold leading-tight tracking-[-0.02em] text-[#252D37]"
-              : "text-balance text-[clamp(22px,2.4vw,28px)] font-bold leading-tight tracking-[-0.03em] text-[#252D37]"
+              ? "text-balance text-lg font-bold leading-tight tracking-[-0.02em] text-foreground"
+              : "text-balance text-[clamp(22px,2.4vw,28px)] font-bold leading-tight tracking-[-0.03em] text-foreground"
           }
         >
           {t("blindGlossary.title")}
@@ -43,7 +43,7 @@ export function BlindGlossarySection({ compact = false }: BlindGlossarySectionPr
         <p>{t("blindGlossary.description")}</p>
       </div>
 
-      <div className="[&>details]:border-b [&>details]:border-slate-200 [&>details:first-child]:border-t [&_summary]:flex [&_summary]:min-h-14 [&_summary]:cursor-pointer [&_summary]:list-none [&_summary]:items-center [&_summary]:justify-between [&_summary]:gap-4 [&_summary]:py-4 [&_summary]:text-[13px] [&_summary]:font-semibold [&_summary]:text-[#252D37] md:[&_summary]:text-sm [&_summary::-webkit-details-marker]:hidden [&_summary>svg]:size-4 [&_summary>svg]:text-slate-500 [&_summary>svg]:transition-transform [&_summary>svg]:duration-200 [&_details[open]_summary>svg]:rotate-180 [&_details>p]:mb-5 [&_details>p]:mr-4 [&_details>p]:text-sm [&_details>p]:leading-[1.75] [&_details>p]:text-slate-600">
+      <div className="[&>details]:border-b [&>details]:border-slate-200 [&>details:first-child]:border-t [&_summary]:flex [&_summary]:min-h-14 [&_summary]:cursor-pointer [&_summary]:list-none [&_summary]:items-center [&_summary]:justify-between [&_summary]:gap-4 [&_summary]:py-4 [&_summary]:text-[13px] [&_summary]:font-semibold [&_summary]:text-foreground md:[&_summary]:text-sm [&_summary::-webkit-details-marker]:hidden [&_summary>svg]:size-4 [&_summary>svg]:text-slate-500 [&_summary>svg]:transition-transform [&_summary>svg]:duration-200 [&_details[open]_summary>svg]:rotate-180 [&_details>p]:mb-5 [&_details>p]:mr-4 [&_details>p]:text-sm [&_details>p]:leading-[1.75] [&_details>p]:text-slate-600">
         {GLOSSARY_KEYS.map((key, index) => (
           <details key={key} open={index === 0 && !compact}>
             <summary>

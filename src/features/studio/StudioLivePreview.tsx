@@ -82,10 +82,10 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
   const basicTagClassName = "border-emerald-200 bg-emerald-50 text-emerald-700";
 
   return (
-    <div className="flex min-h-full flex-col bg-[#F3F5F7] p-4 sm:p-5">
+    <div className="flex min-h-full flex-col bg-secondary p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-[#252D37]">
-          <Sparkles className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+        <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
+          <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
           {t("hiringStudio.previewTitle")}
         </h2>
         {headerAction}
@@ -118,27 +118,27 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
 
         {/* Tab 1: Marketplace Card */}
         <TabsContent value="card" className="mt-4">
-          <Card className="relative overflow-hidden rounded-xl border-[#E1E7EF] bg-white shadow-sm">
+          <Card className="relative overflow-hidden rounded-xl border-border bg-white shadow-sm">
             <div className="h-1 bg-gradient-to-r from-[#2463EB] to-[#5C8BF0]" />
             <CardHeader className="space-y-3">
               <div>
-                <CardTitle className="text-lg font-bold text-[#252D37]">
+                <CardTitle className="text-lg font-bold text-foreground">
                   {title.trim() || t("jobs.page.untitled")}
                 </CardTitle>
-                <p className="mt-1 text-sm font-medium text-[#65758B]">
+                <p className="mt-1 text-sm font-medium text-muted-foreground">
                   {companyName || "-"}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2 text-xs text-[#65758B]">
+              <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                 {location && (
                   <span className="inline-flex min-w-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#2463EB]" aria-hidden="true" />
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                     <span className="max-w-[240px] truncate">{location}</span>
                   </span>
                 )}
                 {deadline && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700">
-                    <CalendarDays className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
+                    <CalendarDays className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                     {deadline}
                   </span>
                 )}
@@ -158,7 +158,7 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
                 ))}
               </div>
               {description.trim() && (
-                <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-5 text-[#65758B]">
+                <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
                   {stripMarkdownToPlainText(description)}
                 </p>
               )}
@@ -173,8 +173,8 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
             <p className="mt-1 text-sm text-blue-100">{companyName || "-"}</p>
             {(location || deadline) && (
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                {location && <span className="inline-flex min-w-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700"><MapPin className="h-3.5 w-3.5 shrink-0 text-[#2463EB]" aria-hidden="true" /><span className="max-w-[240px] truncate">{location}</span></span>}
-                {deadline && <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700"><CalendarDays className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />{deadline}</span>}
+                {location && <span className="inline-flex min-w-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700"><MapPin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" /><span className="max-w-[240px] truncate">{location}</span></span>}
+                {deadline && <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700"><CalendarDays className="h-3.5 w-3.5 text-primary" aria-hidden="true" />{deadline}</span>}
               </div>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
@@ -192,10 +192,10 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
             </div>
           </div>
 
-            <Card className="border-[#E1E7EF] bg-white">
+            <Card className="border-border bg-white">
               <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-sm font-bold text-[#252D37]">
-                  <ClipboardCheck className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+                <CardTitle className="flex items-center gap-2 text-sm font-bold text-foreground">
+                  <ClipboardCheck className="h-4 w-4 text-primary" aria-hidden="true" />
                   {t("hiringStudio.focusTagsTitle")}
                 </CardTitle>
               </CardHeader>
@@ -204,7 +204,7 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
                   <Badge
                     key={tag}
                     variant="outline"
-                    className="border-[#2463EB]/30 bg-[#2463EB]/5 text-xs text-[#0F3EA3]"
+                    className="border-[#2463EB]/30 bg-[#2463EB]/5 text-xs text-primary-dark"
                   >
                     {formatFocusTagLabel(tag, t)}
                   </Badge>
@@ -212,10 +212,10 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
               </CardContent>}
             </Card>
 
-          <Card className="border-[#E1E7EF] bg-white">
+          <Card className="border-border bg-white">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm font-bold text-[#252D37]">
-                <Briefcase className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+              <CardTitle className="flex items-center gap-2 text-sm font-bold text-foreground">
+                <Briefcase className="h-4 w-4 text-primary" aria-hidden="true" />
                 {t("common.description")}
               </CardTitle>
             </CardHeader>
@@ -232,15 +232,15 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
         <TabsContent value="dossier" className="mt-4 space-y-4">
           <Card className="border-[#2463EB]/30 bg-white">
             <CardHeader className="border-b border-slate-100 pb-3">
-              <CardTitle className="flex items-center gap-2 text-sm font-bold text-[#0F3EA3]">
-                <EyeOff className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+              <CardTitle className="flex items-center gap-2 text-sm font-bold text-primary-dark">
+                <EyeOff className="h-4 w-4 text-primary" aria-hidden="true" />
                 {t("hiringStudio.simulatedDossierTitle")}
               </CardTitle>
-              <p className="text-xs text-[#65758B]">{t("hiringStudio.simulatedDossierDesc")}</p>
+              <p className="text-xs text-muted-foreground">{t("hiringStudio.simulatedDossierDesc")}</p>
             </CardHeader>
             <CardContent className="space-y-4 pt-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2463EB]/25 bg-[#2463EB]/5 p-3">
-                <div className="flex items-center gap-2 font-mono font-bold text-[#0F3EA3]">
+                <div className="flex items-center gap-2 font-mono font-bold text-primary-dark">
                   <Lock className="h-4 w-4" aria-hidden="true" />
                   <span>{isBlind ? "CAND-8F4A2C" : t("hiringStudio.modes.STANDARD_CV.title")}</span>
                 </div>
@@ -254,20 +254,20 @@ export const StudioLivePreview: React.FC<StudioLivePreviewProps> = ({
 
               <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#252D37]">
+                  <span className="font-semibold text-foreground">
                     {t("hiringStudio.modes." + screeningMode + ".title")}
                   </span>
                   <SlaCommitmentBadge days={slaDays} />
                 </div>
-                <p className="text-[#65758B]">{t("hiringStudio.modes." + screeningMode + ".desc")}</p>
+                <p className="text-muted-foreground">{t("hiringStudio.modes." + screeningMode + ".desc")}</p>
               </div>
 
               {evaluationFocusTags.length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="font-semibold text-[#252D37]">{t("cockpit.rubricTitle")}</p>
+                  <p className="font-semibold text-foreground">{t("cockpit.rubricTitle")}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {evaluationFocusTags.map((tag) => (
-                      <Badge key={tag} variant="outline" className="border-[#2463EB]/30 bg-[#2463EB]/5 text-xs text-[#0F3EA3]">
+                      <Badge key={tag} variant="outline" className="border-[#2463EB]/30 bg-[#2463EB]/5 text-xs text-primary-dark">
                         {formatFocusTagLabel(tag, t)}
                       </Badge>
                     ))}

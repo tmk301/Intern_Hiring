@@ -41,9 +41,9 @@ export const getReviewStatusBadgeClassName = (status?: string | null) => {
     case "APPROVED":
       return "whitespace-nowrap border-emerald-200 bg-emerald-50 text-emerald-700";
     case "SHORTLISTED":
-      return "whitespace-nowrap border-blue-200 bg-blue-50 text-[#0F3EA3]";
+      return "whitespace-nowrap border-blue-200 bg-blue-50 text-primary-dark";
     case "BLIND_REVIEW":
-      return "whitespace-nowrap border-[#2463EB]/30 bg-[#2463EB]/10 text-[#0F3EA3]";
+      return "whitespace-nowrap border-[#2463EB]/30 bg-[#2463EB]/10 text-primary-dark";
     case "IN_PROGRESS":
     case "AWAITING_DEFENSE":
       return "whitespace-nowrap border-amber-200 bg-amber-50 text-amber-800";

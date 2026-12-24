@@ -52,8 +52,8 @@ export const StudioBlockEditor: React.FC<StudioBlockEditorProps> = ({
     <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-[#252D37]">{t("hiringStudio.editorTitle")}</h3>
-          <p className="text-xs text-[#65758B]">{t("hiringStudio.slashHint")}</p>
+          <h3 className="text-sm font-bold text-foreground">{t("hiringStudio.editorTitle")}</h3>
+          <p className="text-xs text-muted-foreground">{t("hiringStudio.slashHint")}</p>
         </div>
 
         <Popover open={slashOpen} onOpenChange={(open) => {
@@ -104,7 +104,7 @@ export const StudioBlockEditor: React.FC<StudioBlockEditorProps> = ({
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
         placeholder={t("recruiter.form.jobDescriptionPlaceholder")}
-        className="min-h-[240px] resize-y border-slate-200 bg-slate-50/40 text-sm leading-6 text-[#252D37]"
+        className="min-h-[240px] resize-y border-slate-200 bg-slate-50/40 text-sm leading-6 text-foreground"
       />
     </div>
   );

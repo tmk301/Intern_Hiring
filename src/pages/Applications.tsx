@@ -108,13 +108,13 @@ const ApplicationCard = ({ application }: { application: CandidateApplication })
               {t(`recruiter.applications.statuses.${getReviewStatusTranslationKey(application.status)}`)}
             </Badge>
             {application.isBlind && application.anonymousCode && (
-              <Badge variant="outline" className="inline-flex items-center gap-1 border-primary/30 bg-primary/10 font-mono text-xs text-[#0F3EA3]">
+              <Badge variant="outline" className="inline-flex items-center gap-1 border-primary/30 bg-primary/10 font-mono text-xs text-primary-dark">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {t("blindMode.badge.anonymousCode", { code: application.anonymousCode })}
               </Badge>
             )}
             {application.hasBlindCv && (
-              <Badge variant="outline" className="inline-flex items-center gap-1 border-blue-200 bg-blue-50 text-xs text-[#0F3EA3]">
+              <Badge variant="outline" className="inline-flex items-center gap-1 border-blue-200 bg-blue-50 text-xs text-primary-dark">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {t("blindMode.badge.blindCvOnly")}
               </Badge>
@@ -160,14 +160,14 @@ const ApplicationCard = ({ application }: { application: CandidateApplication })
             <div className="flex items-start gap-2.5 rounded-lg border border-primary/25 bg-primary/5 p-3 text-xs text-slate-700">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div>
-                <p className="font-semibold text-[#0F3EA3]">{t("sla.candidateFeedback.shortlistedBannerTitle")}</p>
+                <p className="font-semibold text-primary-dark">{t("sla.candidateFeedback.shortlistedBannerTitle")}</p>
                 <p className="mt-0.5">{t("sla.candidateFeedback.shortlistedBannerDesc")}</p>
               </div>
             </div>
           )}
 
           {(application.status === "OVERDUE" || application.isOverdue) && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-[#E7B008] bg-[#E7B008]/20 p-3 text-xs text-[#252D37]">
+            <div className="flex items-start gap-2.5 rounded-lg border border-[#E7B008] bg-[#E7B008]/20 p-3 text-xs text-foreground">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <div>
                 <p className="font-semibold">{t("sla.candidateFeedback.overdueBannerTitle")}</p>
@@ -227,7 +227,7 @@ const ApplicationCard = ({ application }: { application: CandidateApplication })
             <Button
               type="button"
               variant="cta"
-              className="w-auto gap-1.5 bg-[#E7B008] text-[#252D37] hover:bg-[#F8CB44]"
+              className="w-auto gap-1.5 bg-[#E7B008] text-accent-foreground hover:bg-[#F8CB44]"
               onClick={() => navigate(`/jobs/${application.jobId}/micro-task`)}
             >
               <MessageSquareQuote className="h-4 w-4" />
@@ -513,7 +513,7 @@ const Applications = () => {
                       className={
                         blindPassportOverview?.activeBlindCv
                           ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                          : "border-amber-300 bg-[#E7B008]/20 text-[#252D37]"
+                          : "border-amber-300 bg-[#E7B008]/20 text-foreground"
                       }
                     >
                       <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
@@ -525,7 +525,7 @@ const Applications = () => {
                     </Badge>
                     <Badge
                       variant="outline"
-                      className="border-blue-200 bg-blue-50 text-[#0F3EA3]"
+                      className="border-blue-200 bg-blue-50 text-primary-dark"
                     >
                       <Sparkles className="mr-1 h-3.5 w-3.5" />
                       {t("blindPassport.profileProofCount", {
@@ -537,7 +537,7 @@ const Applications = () => {
                   </div>
                 )}
                 <div className="space-y-1">
-                  <h2 className="flex items-center gap-2 text-xl font-bold text-[#252D37]">
+                  <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
                     <ShieldCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                     {t("blindPassport.profileCardTitle")}
                   </h2>

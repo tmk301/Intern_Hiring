@@ -95,7 +95,7 @@ export const MicroTaskDefenseStep: React.FC<MicroTaskDefenseStepProps> = ({
     <Card className="mx-auto max-w-3xl border-slate-200 bg-white shadow-soft">
       <CardHeader className="space-y-3 border-b border-slate-100 pb-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Badge variant="outline" className="inline-flex items-center gap-1.5 border-[#2463EB]/30 bg-[#2463EB]/10 text-[#0F3EA3]">
+          <Badge variant="outline" className="inline-flex items-center gap-1.5 border-[#2463EB]/30 bg-[#2463EB]/10 text-primary-dark">
             <ShieldCheck className="h-3.5 w-3.5" />
             <span>{t("blindMode.badge.anonymousCode", { code: anonymousCode })}</span>
           </Badge>
@@ -108,8 +108,8 @@ export const MicroTaskDefenseStep: React.FC<MicroTaskDefenseStepProps> = ({
               isDanger
                 ? "border-red-300 bg-red-50 text-red-700"
                 : isWarning
-                  ? "border-[#E7B008] bg-[#E7B008]/20 text-[#252D37]"
-                  : "border-primary/30 bg-primary/10 text-[#0F3EA3]",
+                  ? "border-[#E7B008] bg-[#E7B008]/20 text-foreground"
+                  : "border-primary/30 bg-primary/10 text-primary-dark",
             )}
           >
             <Clock className="h-4 w-4" />
@@ -132,7 +132,7 @@ export const MicroTaskDefenseStep: React.FC<MicroTaskDefenseStepProps> = ({
 
       <CardContent className="space-y-5 p-6">
         {testMode && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-[#E7B008]/15 px-3.5 py-2.5 text-xs text-[#252D37]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-[#E7B008]/15 px-3.5 py-2.5 text-xs text-foreground">
             <div className="flex flex-wrap items-center gap-4">
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <FlaskConical className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -151,7 +151,7 @@ export const MicroTaskDefenseStep: React.FC<MicroTaskDefenseStepProps> = ({
               size="sm"
               variant="outline"
               onClick={() => void handleCopyQuestion()}
-              className="h-7 w-auto border-amber-400 bg-white px-2.5 text-xs text-[#252D37] hover:bg-amber-50"
+              className="h-7 w-auto border-amber-400 bg-white px-2.5 text-xs text-foreground hover:bg-amber-50"
             >
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               {t("testMode.viva.copyQuestionOnly")}
@@ -159,7 +159,7 @@ export const MicroTaskDefenseStep: React.FC<MicroTaskDefenseStepProps> = ({
           </div>
         )}
         <div className="rounded-xl border border-[#2463EB]/25 bg-[#2463EB]/5 p-4">
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#0F3EA3]">
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary-dark">
             <MessageSquareQuote className="h-4 w-4" />
             <span>{t("microTask.defense.questionLabel")}</span>
           </div>
@@ -167,7 +167,7 @@ export const MicroTaskDefenseStep: React.FC<MicroTaskDefenseStepProps> = ({
         </div>
 
         {autoSubmitting && (
-          <div className="flex items-center gap-2 rounded-lg border border-[#E7B008] bg-[#E7B008]/20 px-4 py-2.5 text-sm font-medium text-[#252D37]">
+          <div className="flex items-center gap-2 rounded-lg border border-[#E7B008] bg-[#E7B008]/20 px-4 py-2.5 text-sm font-medium text-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>{t("microTask.defense.timeExpiredAutoSubmit")}</span>
           </div>

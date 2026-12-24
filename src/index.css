@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Business Semester 2025 Design System - Vietnamese Corporate Education Theme */
+/* InternHiring. Keep brand fills independent from text on neutral surfaces. */
 
 @layer base {
   :root {
@@ -23,6 +23,10 @@
     --primary-foreground: 0 0% 100%;
     --primary-light: 221 83% 65%;
     --primary-dark: 221 83% 35%;
+    --link: var(--primary);
+    --link-strong: var(--primary-dark);
+    --danger-text: var(--destructive);
+    --page: 216 33% 97%;
 
     /* Secondary - Clean neutral */
     --secondary: 210 20% 96%;
@@ -86,42 +90,77 @@
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --background: 219 52% 10%;
+    --foreground: 214 44% 96%;
+    --page: var(--background);
+    --card: 218 42% 15%;
+    --card-foreground: var(--foreground);
+    --popover: 218 39% 18%;
+    --popover-foreground: var(--foreground);
+    --secondary: 218 34% 21%;
+    --secondary-foreground: var(--foreground);
+    --muted: var(--secondary);
+    --muted-foreground: 215 26% 73%;
+    --border: 217 30% 27%;
+    --input: 216 26% 41%;
+    --ring: 216 100% 73%;
+    --gradient-subtle: linear-gradient(180deg, hsl(var(--background)), hsl(var(--card)));
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --link: 215 100% 76%;
+    --link-strong: 214 100% 83%;
+    --danger-text: 0 92% 79%;
+    --destructive: 0 74% 49%;
+    --destructive-dark: 0 70% 41%;
+    --gradient-hero: linear-gradient(135deg, hsl(var(--primary-dark)), hsl(221 69% 21%));
+    --gradient-primary: linear-gradient(135deg, hsl(var(--link)), hsl(var(--link-strong)));
+    --shadow-soft: 0 4px 16px hsl(222 70% 3% / 0.24);
+    --shadow-medium: 0 8px 32px hsl(222 70% 3% / 0.32);
+    --shadow-strong: 0 16px 48px hsl(222 70% 3% / 0.42);
+    --shadow-accent: 0 8px 32px hsl(var(--accent) / 0.12);
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --sidebar-background: var(--card);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--secondary);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    /* RGB channels for the existing Tailwind shade utilities and their /opacity variants. */
+    --canvas: 12 21 38;
+    --subtle: 31 46 69;
+    --raised: 44 61 86;
+    --divider: 48 65 90;
+    --neutral: 72 91 118;
+    --hint: 169 187 212;
+    --body: 203 216 235;
+    --heading: 240 245 252;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --destructive-dark: 0 62.8% 24%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --blue-surface: 24 49 86;
+    --blue-border: 54 94 151;
+    --blue-text: 155 198 255;
+    --sky-surface: 16 51 72;
+    --sky-border: 39 103 139;
+    --sky-text: 125 211 252;
+    --emerald-surface: 12 57 52;
+    --emerald-border: 26 111 90;
+    --emerald-text: 110 231 183;
+    --amber-surface: 63 47 16;
+    --amber-border: 143 104 28;
+    --amber-text: 252 211 99;
+    --orange-surface: 70 40 22;
+    --orange-border: 152 82 35;
+    --orange-text: 253 186 116;
+    --red-surface: 69 30 43;
+    --red-border: 149 57 71;
+    --red-text: 252 165 165;
+    --rose-surface: 73 27 48;
+    --rose-border: 152 50 78;
+    --rose-text: 253 125 151;
+    --purple-surface: 50 35 78;
+    --purple-border: 105 73 153;
+    --purple-text: 216 180 254;
   }
 }
 
@@ -162,12 +201,25 @@
     @apply bg-background text-foreground font-sans;
     overflow-x: hidden;
   }
+
+  .dark :is(input, textarea, select) {
+    accent-color: hsl(var(--primary));
+  }
+
+  .dark ::selection {
+    color: white;
+    background-color: hsl(var(--primary));
+  }
 }
 
 /* Custom component styles */
 @layer components {
   .hero-gradient {
     background: var(--gradient-hero);
+  }
+
+  .dark .bg-gradient-subtle {
+    background-image: var(--gradient-subtle);
   }
   
   .accent-gradient {
@@ -399,6 +451,8 @@
     transition: none;
   }
 
+  .transition-smooth,
+  .transition-bounce,
   .sanity-section-shell {
     transition: none;
   }

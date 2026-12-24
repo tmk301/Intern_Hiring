@@ -156,8 +156,8 @@ export function BlindCandidateCompareDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[90dvh] max-w-6xl flex-col gap-0 overflow-hidden p-0" onOpenAutoFocus={(event) => { event.preventDefault(); titleRef.current?.focus(); }}>
         <DialogHeader className="shrink-0 border-b border-slate-200 px-4 py-4 pr-12 sm:px-6 sm:pr-12">
-          <DialogTitle ref={titleRef} tabIndex={-1} className="flex items-center gap-2 text-lg text-[#252D37] outline-none">
-            <ShieldCheck className="h-5 w-5 text-[#2463EB]" aria-hidden="true" />
+          <DialogTitle ref={titleRef} tabIndex={-1} className="flex items-center gap-2 text-lg text-foreground outline-none">
+            <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
             {t("partnerPerks.compareDialogTitle")}
           </DialogTitle>
           <DialogDescription>
@@ -168,7 +168,7 @@ export function BlindCandidateCompareDialog({
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
           {loading ? (
             <div className="flex items-center justify-center py-14 text-slate-500">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#2463EB]" />
+              <Loader2 className="mr-2 h-5 w-5 animate-spin text-primary" />
             </div>
           ) : dossiers.length === 0 ? (
             <p className="py-10 text-center text-sm text-slate-500">
@@ -186,7 +186,7 @@ export function BlindCandidateCompareDialog({
                   >
                     <div className="space-y-1 border-b border-slate-100 pb-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="min-w-0 break-words font-mono text-sm font-bold text-[#0F3EA3]">
+                        <span className="min-w-0 break-words font-mono text-sm font-bold text-primary-dark">
                           {d.unmasked && d.applicantName
                             ? d.applicantName
                             : d.anonymousCode || `#${d.applicationId}`}
@@ -214,11 +214,11 @@ export function BlindCandidateCompareDialog({
 
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs font-semibold">
-                        <span className="flex items-center gap-1 text-[#252D37]">
-                          <Award className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
+                        <span className="flex items-center gap-1 text-foreground">
+                          <Award className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                           {t("partnerPerks.compareVivaScore")}
                         </span>
-                        <span className="font-mono text-sm text-[#2463EB]">
+                        <span className="font-mono text-sm text-primary">
                           {d.authenticityProof?.authenticityScore != null ? `${d.authenticityProof.authenticityScore}/100` : "—"}
                         </span>
                       </div>
@@ -255,7 +255,7 @@ export function BlindCandidateCompareDialog({
 
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs font-semibold">
-                        <span className="text-[#252D37]">{t("cockpit.rubricAvgLabel")}</span>
+                        <span className="text-foreground">{t("cockpit.rubricAvgLabel")}</span>
                         <span className="font-mono text-sm text-emerald-700">
                           {rubricAvg !== null ? `${rubricAvg}/100` : "—"}
                         </span>
@@ -263,7 +263,7 @@ export function BlindCandidateCompareDialog({
                       {d.rubricScores && Object.keys(d.rubricScores).length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {Object.entries(d.rubricScores).map(([tag, score]) => (
-                            <Badge key={tag} variant="outline" className="border-[#2463EB]/30 bg-[#2463EB]/5 text-[11px] text-[#0F3EA3]">
+                            <Badge key={tag} variant="outline" className="border-[#2463EB]/30 bg-[#2463EB]/5 text-[11px] text-primary-dark">
                               {formatFocusTagLabel(tag, t)}: {score}
                             </Badge>
                           ))}
@@ -281,7 +281,7 @@ export function BlindCandidateCompareDialog({
                           <Badge
                             key={skill}
                             variant="secondary"
-                            className="border border-blue-100 bg-blue-50 text-[11px] text-[#0F3EA3]"
+                            className="border border-blue-100 bg-blue-50 text-[11px] text-primary-dark"
                           >
                             <CheckCircle2 className="mr-1 h-3 w-3" aria-hidden="true" />
                             {skill}

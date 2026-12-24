@@ -1359,7 +1359,7 @@ const AdminDashboard: React.FC = () => {
               <CardTitle className="text-sm font-medium leading-snug">
                 {t("sla.admin.sectionNav")}
               </CardTitle>
-              <SlidersHorizontal className="h-5 w-5 shrink-0 text-[#2463EB]" />
+              <SlidersHorizontal className="h-5 w-5 shrink-0 text-primary" />
             </CardHeader>
             <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
               <p className="text-sm text-slate-500">

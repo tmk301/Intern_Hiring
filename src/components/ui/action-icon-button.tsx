@@ -23,7 +23,7 @@ const actionIconClassNames: Record<ActionIconVariant, string> = {
   reject: "border-red-200 text-red-700 hover:border-destructive hover:bg-destructive hover:text-destructive-foreground",
   delete: "border-red-200 text-red-700 hover:border-destructive hover:bg-destructive hover:text-destructive-foreground",
   restore: "border-blue-200 text-blue-700 hover:border-primary hover:bg-primary hover:text-primary-foreground",
-  warning: "border-amber-200 text-amber-700 hover:border-amber-500 hover:bg-amber-500 hover:text-white",
+  warning: "border-amber-200 text-amber-700 hover:border-amber-500 hover:bg-amber-500 hover:text-accent-foreground",
 };
 
 type ActionIconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {

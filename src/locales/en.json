@@ -595,6 +595,9 @@
   "nav": {
     "me": "Me",
     "accountMenu": "Account menu",
+    "darkMode": "Dark mode",
+    "switchToDark": "Switch to dark mode",
+    "switchToLight": "Switch to light mode",
     "membership": "Membership",
     "upgradeMembership": "Upgrade to Member",
     "partnerPlan": "Partner Plan",

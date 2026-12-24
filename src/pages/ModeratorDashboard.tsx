@@ -1309,8 +1309,8 @@ const ModeratorDashboard: React.FC = () => {
               {/* SLA & Blind Micro-Task Moderation Section */}
               <div className="space-y-3 rounded-xl border border-[#2463EB]/25 bg-blue-50/30 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
-                  <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#0F3EA3]">
-                    <ShieldCheck className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+                  <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-primary-dark">
+                    <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
                     {t("blindMode.moderator.sectionTitle")}
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1342,7 +1342,7 @@ const ModeratorDashboard: React.FC = () => {
                         <Badge
                           key={tag}
                           variant="outline"
-                          className="border-blue-200 bg-white text-xs text-[#0F3EA3]"
+                          className="border-blue-200 bg-white text-xs text-primary-dark"
                         >
                           {tag}
                         </Badge>
@@ -1368,9 +1368,9 @@ const ModeratorDashboard: React.FC = () => {
                         </span>
                         <span className="inline-flex items-center gap-1 font-medium text-slate-900">
                           {selectedJob.microTask.taskFormat === "CODE_EDITOR" ? (
-                            <Code2 className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
+                            <Code2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                           ) : (
-                            <FileText className="h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
+                            <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                           )}
                           {selectedJob.microTask.taskFormat === "CODE_EDITOR"
                             ? t("blindMode.jobDetail.formatCodeEditor")

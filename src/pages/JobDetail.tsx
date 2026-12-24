@@ -392,7 +392,7 @@ const JobDetail: React.FC = () => {
                           <Badge
                             key={tag}
                             variant="outline"
-                            className="border-blue-200 bg-blue-50 text-[#0F3EA3]"
+                            className="border-blue-200 bg-blue-50 text-primary-dark"
                           >
                             {formatFocusTagLabel(tag, t)}
                           </Badge>
@@ -412,7 +412,7 @@ const JobDetail: React.FC = () => {
                       <ShieldCheck className="h-5 w-5 text-primary" />
                       {t("blindMode.jobDetail.overviewTitle")}
                     </CardTitle>
-                    <Badge variant="outline" className="border-primary/30 bg-primary/10 text-[#0F3EA3]">
+                    <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary-dark">
                       <Clock className="mr-1.5 h-3.5 w-3.5" />
                       {t("blindMode.jobDetail.durationLabel", { minutes: job.microTask.durationMinutes })}
                     </Badge>

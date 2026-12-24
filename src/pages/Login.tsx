@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useTheme } from "next-themes";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -39,6 +40,7 @@ type LoginFormValues = {
 };
 
 const Login = () => {
+  const { resolvedTheme } = useTheme();
   const { t, i18n } = useTranslation();
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
@@ -177,34 +179,38 @@ const Login = () => {
     return null;
   }
 
-  const loginInputStyle = {
+  const dark = resolvedTheme === "dark";
+  const loginInputStyle = dark ? undefined : {
     backgroundColor: loginHero.inputBackgroundColor,
     borderColor: loginHero.inputBorderColor,
     color: loginHero.inputTextColor,
   };
-  const loginLabelStyle = { color: loginHero.labelTextColor };
+  const loginLabelStyle = dark ? undefined : { color: loginHero.labelTextColor };
+  const loginLinkStyle = dark ? undefined : { color: loginHero.linkTextColor };
+  const formStyle = dark ? undefined : { backgroundColor: loginHero.formBackgroundColor };
+  const heroColor = dark ? "#0F3EA3" : loginHero.backgroundColor;
 
   return (
     <main
       className="min-h-[calc(100dvh-4rem)] bg-gradient-subtle"
-      style={{ backgroundColor: loginHero.pageBackgroundColor }}
+      style={dark ? undefined : { backgroundColor: loginHero.pageBackgroundColor }}
     >
       <div className="container mx-auto flex min-h-[calc(100dvh-4rem)] items-center justify-center px-3 py-4 sm:px-4">
         <motion.div
           initial={{ opacity: 0.92, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.15 }}
-          className="grid w-full max-w-5xl overflow-hidden rounded-xl border shadow-strong md:grid-cols-[1fr_0.85fr]"
-          style={{ backgroundColor: loginHero.formBackgroundColor }}
+          className="grid w-full max-w-5xl overflow-hidden rounded-xl border bg-card shadow-strong md:grid-cols-[1fr_0.85fr]"
+          style={formStyle}
         >
           <section
             className="hidden bg-cover bg-center p-8 md:flex md:flex-col md:justify-between"
             style={{
-              backgroundColor: loginHero.backgroundColor,
+              backgroundColor: heroColor,
               backgroundImage: isSafeImageUrl(loginHero.imageUrl)
-                ? `linear-gradient(180deg, ${loginHero.backgroundColor}dd, ${loginHero.backgroundColor}f2), url(${loginHero.imageUrl})`
+                ? `linear-gradient(180deg, ${heroColor}dd, ${heroColor}f2), url(${loginHero.imageUrl})`
                 : undefined,
-              color: loginHero.textColor,
+              color: dark ? "white" : loginHero.textColor,
             }}
           >
             <div>
@@ -215,7 +221,7 @@ const Login = () => {
                 {loginHero.description || t("login.heroDescription")}
               </p>
             </div>
-            <div className="flex items-center gap-3 rounded-lg bg-white/10 p-4">
+            <div className="flex items-center gap-3 rounded-lg bg-primary-foreground/10 p-4">
               <ShieldCheck className="h-6 w-6 text-yellow-300" />
               <p className="text-sm opacity-90">
                 {loginHero.securityText || t("login.heroSecurity")}
@@ -223,15 +229,15 @@ const Login = () => {
             </div>
           </section>
 
-          <Card className="border-0 shadow-none" style={{ backgroundColor: loginHero.formBackgroundColor }}>
+          <Card className="border-0 shadow-none" style={formStyle}>
             <CardHeader className="space-y-2 px-6 pb-4 pt-6 sm:px-8">
               <CardTitle
                 className="text-2xl font-bold text-foreground"
-                style={{ color: loginHero.formTitleTextColor }}
+                style={dark ? undefined : { color: loginHero.formTitleTextColor }}
               >
                 {loginHero.formTitle || t("login.title")}
               </CardTitle>
-              <CardDescription style={{ color: loginHero.formDescriptionTextColor }}>
+              <CardDescription style={dark ? undefined : { color: loginHero.formDescriptionTextColor }}>
                 {loginHero.formDescription || t("login.description")}
               </CardDescription>
             </CardHeader>
@@ -298,7 +304,7 @@ const Login = () => {
                       type="button"
                       onClick={() => setIsResetOpen(true)}
                       className="text-sm text-primary hover:underline"
-                      style={{ color: loginHero.linkTextColor }}
+                      style={loginLinkStyle}
                     >
                       {t("login.forgotPassword")}
                     </button>
@@ -321,12 +327,12 @@ const Login = () => {
               </Form>
             </CardContent>
             <CardFooter className="flex justify-center border-t bg-secondary/40 px-6 py-4 sm:px-8">
-              <p className="text-sm text-muted-foreground" style={{ color: loginHero.footerTextColor }}>
+              <p className="text-sm text-muted-foreground" style={dark ? undefined : { color: loginHero.footerTextColor }}>
                 {t("login.noAccount")}{" "}
                 <Link
                   to="/register"
                   className="font-medium text-primary hover:underline"
-                  style={{ color: loginHero.linkTextColor }}
+                  style={loginLinkStyle}
                 >
                   {t("login.registerNow")}
                 </Link>

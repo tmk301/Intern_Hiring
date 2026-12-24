@@ -666,7 +666,7 @@ const Profile = () => {
                     className="relative h-28 shrink-0 transition-colors duration-300"
                     style={{ background: `linear-gradient(135deg, ${previewThemeColor}cc, ${previewThemeColor})` }}
                   >
-                    <div className="group absolute right-3 top-3 flex max-w-[40px] flex-row-reverse items-center overflow-hidden rounded-full bg-white/95 p-1 shadow transition-all duration-300 hover:max-w-[240px] focus-within:max-w-[240px]">
+                    <div className="group absolute right-3 top-3 flex max-w-[40px] flex-row-reverse items-center overflow-hidden rounded-full bg-white/95 p-1 shadow transition-all duration-300 hover:max-w-[240px] focus-within:max-w-[240px] dark:[&>button]:!text-foreground">
                       <button
                         type="button"
                         onClick={() => handleThemeColorDialogOpenChange(true)}
@@ -764,7 +764,7 @@ const Profile = () => {
                                   cx="45"
                                   cy="45"
                                   r="38"
-                                  className="stroke-slate-100 fill-transparent"
+                                  className="stroke-slate-100 fill-transparent dark:stroke-border"
                                   strokeWidth="6"
                                 />
                                 <circle
@@ -1039,7 +1039,7 @@ const Profile = () => {
                           <button
                             type="button"
                             onClick={() => navigate("/purchase")}
-                            className="mt-0.5 text-xs font-medium text-[#2463EB] hover:underline"
+                            className="mt-0.5 text-xs font-medium text-primary hover:underline"
                           >
                             {t("memberPerks.upgradeCvQuotaHint")}
                           </button>

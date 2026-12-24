@@ -64,7 +64,7 @@ function SharedPostBubbleCard({
         className={cn(
           "mb-1.5 rounded-lg border border-dashed px-3 py-2 text-xs",
           mine
-            ? "border-white/30 bg-white/10 text-blue-100"
+            ? "border-white/30 bg-primary-foreground/10 text-blue-100"
             : "border-border bg-white/70 text-muted-foreground",
         )}
       >
@@ -538,7 +538,7 @@ export function ConversationThread({
                         className={cn(
                           "mb-1.5 flex items-center justify-between gap-2.5 rounded-lg border px-2.5 py-2 text-xs transition-colors",
                           mine
-                            ? "border-white/25 bg-white/15 text-white hover:bg-white/25"
+                            ? "border-white/25 bg-primary-foreground/15 text-white hover:bg-primary-foreground/25"
                             : "border-border bg-white text-foreground hover:border-primary/40 hover:bg-primary/5",
                         )}
                       >

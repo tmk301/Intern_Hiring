@@ -155,7 +155,7 @@ export function PersonActions({
     action.mutate(() => api.connect(person.id, next));
 
   const whiteBlackBlueHover =
-    "border-slate-300 bg-white text-black hover:border-primary hover:bg-primary hover:text-white";
+    "border-slate-300 bg-white text-foreground hover:border-primary hover:bg-primary hover:text-white";
   const iconBtnBase = "h-8 w-8 rounded-full";
 
   return (
@@ -223,7 +223,7 @@ export function PersonActions({
                   disabled={action.isPending}
                   className={cn(
                     iconBtnBase,
-                    "border-slate-300 bg-white text-slate-700 hover:border-accent hover:bg-accent hover:text-white",
+                    "border-slate-300 bg-white text-slate-700 hover:border-accent hover:bg-accent hover:text-accent-foreground",
                   )}
                   onClick={() => change("remove")}
                 >
@@ -247,7 +247,7 @@ export function PersonActions({
                 type="button"
                 variant="outline"
                 disabled={action.isPending}
-                className={`gap-1.5 hover:border-accent hover:bg-accent hover:text-white ${widthClass}`.trim()}
+                className={`gap-1.5 hover:border-accent hover:bg-accent hover:text-accent-foreground ${widthClass}`.trim()}
                 onClick={() => change("remove")}
               >
                 <X size={16} aria-hidden="true" />

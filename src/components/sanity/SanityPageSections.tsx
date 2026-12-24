@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useTheme } from "next-themes";
+import { withoutColorOverrides } from "@/lib/theme";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -349,7 +351,7 @@ const HeroSection = ({ section, language }: { section: SanityHeroSection; langua
             style={{ backgroundImage: `url(${section.imageUrl})` }}
             aria-hidden="true"
           />
-          <div className="absolute inset-0 bg-black/45" aria-hidden="true" />
+          <div className="absolute inset-0 bg-black/45 dark:bg-black/60" aria-hidden="true" />
         </>
       )}
       <div className="container relative z-10 mx-auto px-4">
@@ -626,7 +628,14 @@ const SpacerSection = ({ section }: { section: SanitySpacerSection }) => (
   />
 );
 
-const renderSection = (section: SanityPageSection, language?: string) => {
+const renderSection = (source: SanityPageSection, language: string, dark: boolean) => {
+  const section = dark ? withoutColorOverrides(source) : source;
+  if (dark && section._type === "pageCardGridSection") {
+    section.cards = section.cards?.map(withoutColorOverrides);
+  }
+  if (dark && section._type === "pageFlexibleSection") {
+    section.items = section.items?.map(withoutColorOverrides);
+  }
   let content: React.ReactNode = null;
 
   switch (section._type) {
@@ -663,6 +672,7 @@ const renderSection = (section: SanityPageSection, language?: string) => {
 };
 
 export const SanityPageSections = ({ routePath, placement }: SanityPageSectionsProps) => {
+  const { resolvedTheme } = useTheme();
   const [sections, setSections] = useState<SanityPageSection[]>([]);
   const { i18n } = useTranslation();
 
@@ -684,7 +694,7 @@ export const SanityPageSections = ({ routePath, placement }: SanityPageSectionsP
   return (
     <>
       {sections.map((section, index) => {
-        const content = renderSection(section, i18n.language);
+        const content = renderSection(section, i18n.language, resolvedTheme === "dark");
         if (!content) return null;
 
         return (
@@ -706,6 +716,7 @@ type CustomSectionPortal = {
 };
 
 export const SanityCustomSections = () => {
+  const { resolvedTheme } = useTheme();
   const { pathname } = useLocation();
   const { i18n } = useTranslation();
   const [portals, setPortals] = useState<CustomSectionPortal[]>([]);
@@ -776,7 +787,7 @@ export const SanityCustomSections = () => {
       {portals.map(({section, host}, index) =>
         createPortal(
           <div className={cn("sanity-section-shell", section._type === "pageSpacerSection" && "sanity-section-shell-spacer")}>
-            {renderSection(section, i18n.language)}
+            {renderSection(section, i18n.language, resolvedTheme === "dark")}
           </div>,
           host,
           section._key || `${section._type}-${index}`,

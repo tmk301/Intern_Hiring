@@ -257,7 +257,7 @@ export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token 
         <CollapsibleCardHeader open={thresholdOpen} onToggle={() => setThresholdOpen((current) => !current)}>
           <div className="space-y-2">
           <CardTitle className="flex items-center gap-2 text-lg">
-            <ShieldCheck className="h-5 w-5 text-[#2463EB]" aria-hidden="true" />
+            <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
             {t("sla.admin.thresholdCardTitle")}
           </CardTitle>
           <CardDescription>{t("sla.admin.thresholdCardDesc")}</CardDescription>
@@ -266,7 +266,7 @@ export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token 
         <div hidden={!thresholdOpen}><CardContent>
           {loadingThreshold ? (
             <div className="flex items-center justify-center py-6">
-              <Loader2 className="h-6 w-6 animate-spin text-[#2463EB]" />
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
             </div>
           ) : (
             <form
@@ -420,7 +420,7 @@ export const AdminSlaConfigPanel: React.FC<AdminSlaConfigPanelProps> = ({ token 
 
           {loadingReasons ? (
             <div className="flex items-center justify-center py-10">
-              <Loader2 className="h-7 w-7 animate-spin text-[#2463EB]" />
+              <Loader2 className="h-7 w-7 animate-spin text-primary" />
             </div>
           ) : filteredReasons.length === 0 ? (
             <EmptyStateMessage className="rounded-xl border border-dashed border-slate-200 py-10">

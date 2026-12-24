@@ -31,9 +31,9 @@ export const MicroTaskFormFields: React.FC<MicroTaskFormFieldsProps> = ({
     <div className="space-y-4 rounded-xl border border-[#2463EB]/25 bg-white p-4 sm:p-5">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
             {value.taskFormat === "CODE_EDITOR" ? (
-              <Code2 className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+              <Code2 className="h-4 w-4 text-primary" aria-hidden="true" />
             ) : (
-              <FileText className="h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+              <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
             )}
             <h4 className="text-sm font-bold text-slate-900">{t("blindMode.form.taskSectionTitle")}</h4>
           </div>

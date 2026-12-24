@@ -40,10 +40,10 @@ export const SlaReputationBadge: React.FC<SlaReputationBadgeProps> = ({
         : hasEvaluated && (slaMetrics?.onTimeRatePercent ?? 0) >= 90
           ? "border-emerald-200 bg-white text-emerald-800"
           : hasEvaluated && (slaMetrics?.onTimeRatePercent ?? 0) >= 70
-            ? "border-[#E7B008] bg-[#F8CB44] text-[#252D37]"
+            ? "border-[#E7B008] bg-[#F8CB44] text-accent-foreground"
             : hasEvaluated
               ? "border-red-200 bg-white text-red-700"
-              : "border-white/40 bg-white text-[#0F3EA3]"
+              : "border-white/40 bg-white text-primary-dark"
       : getSlaRateBadgeClassName(
           hasEvaluated ? slaMetrics?.onTimeRatePercent ?? null : null,
           isBlocked,

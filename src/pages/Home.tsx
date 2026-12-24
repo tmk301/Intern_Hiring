@@ -136,7 +136,7 @@ const Home: React.FC = () => {
                 id="gioi-thieu"
                 className="relative z-10 scroll-mt-16 border-b pb-12 pt-4"
                 style={{
-                    backgroundColor: homeColor("aboutSectionBackgroundColor") || "#ffffff",
+                    backgroundColor: homeColor("aboutSectionBackgroundColor"),
                     borderColor: homeColor("aboutSectionBorderColor") || undefined,
                 }}
             >
@@ -144,7 +144,7 @@ const Home: React.FC = () => {
                     <div
                         className="mx-auto max-w-6xl rounded-xl border bg-white shadow-sm"
                         style={{
-                            backgroundColor: homeColor("aboutCardBackgroundColor") || "#ffffff",
+                            backgroundColor: homeColor("aboutCardBackgroundColor"),
                             borderColor: homeColor("aboutCardBorderColor") || undefined,
                         }}
                     >
@@ -300,7 +300,7 @@ const Home: React.FC = () => {
                         <h2 className="text-4xl md:text-5xl font-extrabold mb-2 text-primary">
                             {uiText("home.partnersTitle", t("home.partnersTitle"))}
                         </h2>
-                        <p className="text-2xl md:text-3xl font-medium text-black">
+                        <p className="text-2xl md:text-3xl font-medium text-black dark:text-foreground">
                             {uiText("home.partnersSubtitle", t("home.partnersSubtitle"))}
                         </p>
                     </div>
@@ -342,7 +342,7 @@ const Home: React.FC = () => {
                                                         }
                                                     }}
                                                 >
-                                                    <img src={company.logoUrl} alt={isDuplicate ? "" : companyName} className="max-h-12 object-contain" />
+                                                    <img src={company.logoUrl} alt={isDuplicate ? "" : companyName} className="max-h-12 rounded object-contain dark:bg-primary-foreground dark:p-1" />
                                                 </motion.div>
                                             );
                                         })}

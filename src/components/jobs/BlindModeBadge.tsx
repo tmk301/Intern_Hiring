@@ -39,8 +39,8 @@ export const BlindModeBadge: React.FC<BlindModeBadgeProps> = ({
 
   const badgeStyle =
     variant === "onDark"
-      ? "border-white/40 bg-white text-[#0F3EA3] shadow-sm"
-      : "border-[#2463EB]/30 bg-[#2463EB]/10 text-[#0F3EA3]";
+      ? "border-white/40 bg-white text-primary-dark shadow-sm"
+      : "border-[#2463EB]/30 bg-[#2463EB]/10 text-primary-dark";
 
   return (
     <Tooltip>

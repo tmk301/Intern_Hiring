@@ -184,7 +184,7 @@ export const RejectionFeedbackDialog: React.FC<RejectionFeedbackDialogProps> = (
 
             {loadingOptions ? (
               <div className="flex items-center justify-center py-6">
-                <Loader2 className="h-5 w-5 animate-spin text-[#2463EB]" />
+                <Loader2 className="h-5 w-5 animate-spin text-primary" />
               </div>
             ) : (
               <div className="flex flex-wrap gap-2 pt-1">

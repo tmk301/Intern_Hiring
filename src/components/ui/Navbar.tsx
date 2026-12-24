@@ -53,6 +53,7 @@ import { getRoleBadgeClassName, normalizeRoleName } from "@/lib/dashboardStyles"
 import { normalizeLanguage } from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { useNetwork } from "@/features/network/hooks";
 import { countNotificationUnreadMessages } from "@/features/network/presenceUtils";
 import { useNotificationDocumentBadge, useNotifications } from "@/hooks/useNotifications";
@@ -196,25 +197,25 @@ const Navbar = () => {
 
   return (
     <nav
-      className="fixed left-0 right-0 top-0 z-50 w-full border-b border-border shadow-sm"
-      style={{ backgroundColor: navbar.isEnabled ? navbar.backgroundColor || "#ffffff" : "#ffffff" }}
+      className="fixed left-0 right-0 top-0 z-50 w-full border-b border-border bg-card shadow-sm"
+      style={{ backgroundColor: navbar.isEnabled ? navbar.backgroundColor : undefined }}
     >
-      <div className="container mx-auto flex h-16 items-center justify-between gap-3 px-4">
+      <div className="container mx-auto flex h-16 items-center justify-between gap-1 px-2 sm:gap-3 sm:px-4">
         {/* Left: InternHiring logo (→ /) + Test Mode badge + Global Search box */}
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 flex-col items-start gap-0.5 sm:shrink-0 sm:flex-row sm:items-center sm:gap-2">
             <Link
               to="/"
-              className="flex shrink-0 items-center font-bold text-xl tracking-tight text-primary transition hover:opacity-90"
+              className="max-w-full truncate text-base font-bold tracking-tight text-primary transition hover:opacity-90 min-[375px]:text-lg sm:text-xl dark:text-white"
             >
               {brandName}
             </Link>
             {testMode && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-400 bg-[#E7B008]/25 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wide text-[#252D37]">
-                    <FlaskConical className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span>{t("testMode.badge")}</span>
+                  <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-amber-400 bg-[#E7B008]/25 px-1 py-0.5 font-mono text-[9px] font-bold text-foreground min-[360px]:tracking-wide sm:px-2 sm:text-[10px] dark:text-amber-700">
+                    <FlaskConical className="hidden h-3 w-3 shrink-0 min-[360px]:inline" aria-hidden="true" />
+                    <span className="truncate">{t("testMode.badge")}</span>
                   </span>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs text-xs">
@@ -303,9 +304,9 @@ const Navbar = () => {
           </div>
         )}
 
-        {/* Right: Account/Guest actions + LanguageSwitcher + Mobile Sheet */}
-        <div className="flex flex-1 items-center justify-end gap-2 sm:gap-3">
-          <div className={cn("order-last xl:order-none", !isAuthenticated && "hidden xl:block")}>
+        {/* Keep the day/night switch reachable outside the mobile sheet. */}
+        <div className="flex items-center justify-end gap-1 sm:gap-3 xl:flex-1">
+          <div className={cn("order-1 xl:order-none", !isAuthenticated && "hidden xl:block")}>
             {isAuthenticated ? (
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
@@ -313,7 +314,7 @@ const Navbar = () => {
                     type="button"
                     aria-label={t("nav.accountMenu")}
                     className={cn(
-                      "group flex h-16 min-w-[56px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 border-b-2 px-2 text-[11px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary data-[state=open]:text-primary xl:min-w-[64px]",
+                      "group flex h-16 min-w-8 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 border-b-2 px-1 text-[11px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary data-[state=open]:text-primary sm:min-w-[56px] sm:px-2 xl:min-w-[64px]",
                       location.pathname === "/profile"
                         ? "border-primary text-primary"
                         : "border-transparent text-slate-600 hover:text-primary",
@@ -441,12 +442,12 @@ const Navbar = () => {
           </div>
 
           {/* Mobile quick search icon + Sheet menu (< xl) */}
-          <div className="flex items-center gap-1 xl:hidden">
+          <div className="flex items-center sm:gap-1 xl:hidden">
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="md:hidden"
+              className="w-8 min-[375px]:w-10 md:hidden"
               aria-label={t("nav.search")}
               onClick={() => navigate("/search")}
             >
@@ -458,7 +459,7 @@ const Navbar = () => {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="relative"
+                className="relative w-8 min-[375px]:w-10"
                 aria-label={t("nav.notifications")}
                 onClick={() => navigate("/notifications")}
               >
@@ -473,7 +474,7 @@ const Navbar = () => {
 
             <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={t("nav.menu")}>
+                <Button variant="ghost" size="icon" className="w-8 min-[375px]:w-10" aria-label={t("nav.menu")}>
                   <Menu className="h-5 w-5" aria-hidden="true" />
                 </Button>
               </SheetTrigger>
@@ -552,6 +553,9 @@ const Navbar = () => {
                 </div>
               </SheetContent>
             </Sheet>
+          </div>
+          <div className="order-last flex items-center">
+            <ThemeSwitch />
           </div>
         </div>
       </div>

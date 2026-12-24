@@ -184,7 +184,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
             {(data?.anonymousCode || application?.anonymousCode) && (
               <Badge
                 variant="outline"
-                className="border-[#2463EB]/30 bg-[#2463EB]/10 font-mono text-xs font-semibold text-[#0F3EA3]"
+                className="border-[#2463EB]/30 bg-[#2463EB]/10 font-mono text-xs font-semibold text-primary-dark"
               >
                 {t("blindMode.badge.anonymousCode", {
                   code: data?.anonymousCode || application?.anonymousCode,
@@ -208,7 +208,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
         <div ref={reviewScrollRef} data-review-scroll className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
           {loading ? (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-sm text-muted-foreground">
-              <Loader2 className="h-8 w-8 animate-spin text-[#2463EB]" />
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
               <span>{t("common.loading")}</span>
             </div>
           ) : loadError || !data ? (
@@ -220,9 +220,9 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
               {/* Identity / Zero-Leak Banner */}
               {data.isBlind && !data.unmasked ? (
                 <div className="flex items-start gap-3 rounded-xl border border-[#2463EB]/30 bg-[#2463EB]/5 p-4 text-slate-900">
-                  <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-[#2463EB]" aria-hidden="true" />
+                  <EyeOff className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                   <div className="space-y-1 text-sm">
-                    <p className="font-semibold text-[#0F3EA3]">
+                    <p className="font-semibold text-primary-dark">
                       {t("microTask.review.blindBannerTitle")}
                     </p>
                     <p className="text-xs leading-5 text-slate-700">
@@ -267,7 +267,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                     {data.appliedCvUrl ? (
                       <Button asChild size="sm" variant="outline" className="shrink-0 bg-white">
                         <a href={data.appliedCvUrl} target="_blank" rel="noopener noreferrer">
-                          <FileText className="mr-1.5 h-4 w-4 text-[#2463EB]" aria-hidden="true" />
+                          <FileText className="mr-1.5 h-4 w-4 text-primary" aria-hidden="true" />
                           {t("microTask.review.viewCv")}
                         </a>
                       </Button>
@@ -318,9 +318,9 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                         className="border-slate-200 bg-white text-xs text-slate-700"
                       >
                         {data.taskFormat === "CODE_EDITOR" ? (
-                          <Code2 className="mr-1 h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
+                          <Code2 className="mr-1 h-3.5 w-3.5 text-primary" aria-hidden="true" />
                         ) : (
-                          <FileText className="mr-1 h-3.5 w-3.5 text-[#2463EB]" aria-hidden="true" />
+                          <FileText className="mr-1 h-3.5 w-3.5 text-primary" aria-hidden="true" />
                         )}
                         {data.taskFormat === "CODE_EDITOR"
                           ? data.codeLanguage || t("blindMode.jobDetail.formatCodeEditor")
@@ -352,7 +352,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                 <TabsContent value="defense" className="mt-4 space-y-4">
                   <div className="rounded-xl border border-[#2463EB]/20 bg-blue-50/40 p-4 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="text-xs font-bold uppercase tracking-wide text-[#0F3EA3]">
+                      <h4 className="text-xs font-bold uppercase tracking-wide text-primary-dark">
                         {t("microTask.review.defenseQuestionTitle")}
                       </h4>
                       {data.defenseSource && (
@@ -360,7 +360,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                           variant="outline"
                           className={
                             data.defenseSource === "LLM_GEMINI"
-                              ? "border-[#2463EB]/30 bg-[#2463EB]/10 text-[#0F3EA3]"
+                              ? "border-[#2463EB]/30 bg-[#2463EB]/10 text-primary-dark"
                               : "border-slate-300 bg-white text-slate-700"
                           }
                         >
@@ -446,7 +446,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
                         {t("microTask.review.telemetryDuration")}
                       </p>
                       <p className="mt-1 flex items-center gap-1.5 text-2xl font-bold text-slate-900">
-                        <Clock className="h-5 w-5 text-[#2463EB]" aria-hidden="true" />
+                        <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
                         {elapsedSeconds !== null ? formatCountdownSeconds(elapsedSeconds) : "-"}
                       </p>
                     </div>
@@ -543,7 +543,7 @@ export const BlindSubmissionReviewDialog: React.FC<BlindSubmissionReviewDialogPr
 
                     {selectedSnapshot && (
                       <div className="space-y-1.5 rounded-xl border border-[#2463EB]/25 bg-slate-50 p-3.5">
-                        <p className="text-xs font-bold text-[#0F3EA3]">
+                        <p className="text-xs font-bold text-primary-dark">
                           {t("microTask.review.timelinePreviewTitle", { seq: selectedSnapshot.seqNo })}
                         </p>
                         {selectedSnapshot.contentSnapshot ? (
